@@ -20,9 +20,12 @@ jobs:
         # which older releases cannot open, so GUI/integration tests need R2026b.
         # The +quant4d package and readers are still unit-tested on R2024b.
         # ubuntu-latest is Ubuntu 26.04, which MATLAB does not support yet: pin 24.04.
+        # Hosted Windows has no GPU and runs out of Java/graphics memory after ~170 GUI
+        # tests in one MATLAB session, so it runs unit tests only; the GUI suite runs on
+        # Ubuntu, and the self-hosted Windows GPU runner exercises the app on Windows.
         include:
           - { os: ubuntu-24.04,   release: R2026b, task: test }
-          - { os: windows-latest, release: R2026b, task: test }
+          - { os: windows-latest, release: R2026b, task: testUnit }
           - { os: ubuntu-24.04,   release: R2024b, task: testUnit }
 
     steps:
