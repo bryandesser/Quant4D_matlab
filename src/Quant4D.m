@@ -1167,8 +1167,8 @@ classdef Quant4D < matlab.apps.App
                 % One frame at a time
                 for frame_y = 0 : n_frames(2) - 1
                     for frame_x = 0 : n_frames(1) - 1
-                        % Break when progress windows closed
-                        if ~isvalid(app.tmp_variables.progress_dialog)
+                        % Break when Cancel pressed in the progress dialog
+                        if ~isvalid(app.tmp_variables.progress_dialog) || app.tmp_variables.progress_dialog.Cancelled
                             err = -1;
                             break;
                         end
@@ -1209,8 +1209,8 @@ classdef Quant4D < matlab.apps.App
                 % One frame at a time
                 for frame_y = 0 : n_frames(2)-1
                     for frame_x = 0 : n_frames(1)-1
-                        % Break when progress windows closed
-                        if ~isvalid(app.tmp_variables.progress_dialog)
+                        % Break when Cancel pressed in the progress dialog
+                        if ~isvalid(app.tmp_variables.progress_dialog) || app.tmp_variables.progress_dialog.Cancelled
                             err = -1;
                             break;
                         end
@@ -1818,17 +1818,17 @@ classdef Quant4D < matlab.apps.App
 
         function keep_going = import_progress(app, done)
             % Progress callback for quant4d.readRaw / quant4d.readHDF5: updates the
-            % import progress bar and cancels the import when its window is closed
+            % import progress bar and cancels the import when Cancel is pressed
             %
             % Parameters:
             %    app (Quant4D)
             %    done (int) : blocks read so far
             %
             % Returns:
-            %    keep_going (bool) : false once the progress window has been closed
+            %    keep_going (bool) : false once Cancel has been pressed
 
             app.tmp_variables.frame_number(1) = done;
-            keep_going = isvalid(app.tmp_variables.progress_dialog);
+            keep_going = isvalid(app.tmp_variables.progress_dialog) && ~app.tmp_variables.progress_dialog.Cancelled;
         end
 
         function prepare_data(app, event)
@@ -1842,12 +1842,7 @@ classdef Quant4D < matlab.apps.App
             % Returns:
             %    None
 
-            app.tmp_variables.progress_dialog = progress_dialog(app, 'Preparing data ...', "Data Preparation");
-            
-            % center the waitbar in the preview window
-            app.tmp_variables.progress_dialog.Units = 'pixels';
-            app.tmp_variables.progress_dialog.Position(1) = app.figures.Preview.Position(1) + app.figures.Preview.Position(3)/2 - app.tmp_variables.progress_dialog.Position(3)/2;
-            app.tmp_variables.progress_dialog.Position(2) = app.figures.Preview.Position(2) + app.figures.Preview.Position(4)/2 - app.tmp_variables.progress_dialog.Position(4)/2;
+            app.tmp_variables.progress_dialog = progress_dialog(app, 'Preparing data ...', "Data Preparation", false, app.figures.Preview);
 
             % Detector controls
 
@@ -2672,17 +2667,12 @@ classdef Quant4D < matlab.apps.App
             %    frame_size (int) : frame size in bytes
             %
             % Returns:
-            %    wait_bar (matlab.ui.Figure) : waitbar to display progress
+            %    wait_bar (quant4d.ProgressDialog) : dialog to display progress
             %    tmr (timer) : 1 Hz timer to update progress bar information (i.e. import rate)
 
 
             % `process` will be 'Import'/'Export', and used for texts like "Import/Export" + "ing/ed"
-            wait_bar = progress_dialog(app, sprintf("\n%sing ...\n",process), "Data "+process, true);
-            
-            % center the waitbar in the preview window
-            wait_bar.Units = 'pixels';
-            wait_bar.Position(1) = app.figures.Preview.Position(1) + app.figures.Preview.Position(3)/2 - wait_bar.Position(3)/2;
-            wait_bar.Position(2) = app.figures.Preview.Position(2) + app.figures.Preview.Position(4)/2 - wait_bar.Position(4)/2;
+            wait_bar = progress_dialog(app, sprintf("\n%sing ...\n",process), "Data "+process, true, app.figures.Preview);
 
             % Total time and global variable for processed frames of
             % [this second, last second]
@@ -2716,9 +2706,11 @@ classdef Quant4D < matlab.apps.App
                                      (current_frame - previous_frame);
                 end
 
-                % update waitbar
-                waitbar(current_frame/n_frames, ...
-                        wait_bar, ...
+                % update the progress dialog (the timer can fire once more after it closed)
+                if ~isvalid(wait_bar)
+                    return
+                end
+                wait_bar.update(current_frame/n_frames, ...
                         sprintf("%sed frames: %d/%d\nSpeed: %.2f MiB/s\nElapsed: %s \t|\t Remaining: %s", ...
                                 process, current_frame, n_frames, (current_frame - previous_frame) * frame_size/1024^2, ...
                                 duration(seconds(floor(toc(total_time))),'Format','mm:ss'), ...
@@ -3432,23 +3424,25 @@ classdef Quant4D < matlab.apps.App
             set(0, "DefaultUIControlFontSize", default_font_size)
         end
 
-        function wait_bar = progress_dialog(app, msg, title_name, interruptible)
-            % Wrapper for `waitbar`
+        function wait_bar = progress_dialog(app, msg, title_name, interruptible, parent)
+            % Progress dialog (uiprogressdlg) shown inside one of the app windows
             %
             % Parameters:
             %    app (Quant4D)
             %    msg (str) : dialog message
             %    title_name (str) : dialog title
-            %    interruptible (bool) : can the dialog be interrupted
+            %    interruptible (bool) : can the dialog be interrupted (Cancel button)
+            %    parent (matlab.ui.Figure) : window to show it in (default: Diffraction)
             %
             % Returns:
-            %    wait_bar (matlab.ui.Figure) – waitbar to display progress
+            %    wait_bar (quant4d.ProgressDialog) : dialog to display progress
             
             arguments
                 app;
                 msg {mustBeText} = "";
                 title_name {mustBeText} = ""; 
                 interruptible (1,1) {mustBeNumericOrLogical} = false;
+                parent = app.figures.Diffraction;
             end
 
             % Disable all windows
@@ -3461,32 +3455,14 @@ classdef Quant4D < matlab.apps.App
                 title_name = "(Uninterruptible) "+title_name;
             end
 
-            wait_bar = waitbar(0, ...
-                               msg, ...
-                               "Name", title_name, ...
-                               "WindowStyle", "modal", ...
-                               "Visible",false);
-            
-            % center the waitbar in the diffraction window
-            wait_bar.Units = 'pixels';
-            wait_bar.Position(1) = app.figures.Diffraction.Position(1) + app.figures.Diffraction.Position(3)/2 - wait_bar.Position(3)/2;
-            wait_bar.Position(2) = app.figures.Diffraction.Position(2) + app.figures.Diffraction.Position(4)/2 - wait_bar.Position(4)/2;
-            wait_bar.Visible = true;
+            % uiprogressdlg inside an app window rather than waitbar(), whose separate
+            % Java figure ran out of memory on Windows without a GPU.
+            % Uninterruptible: indeterminate bar without a Cancel button.
+            wait_bar = quant4d.ProgressDialog(parent, msg, title_name, interruptible);
 
             % For uninterruptible process:
             if ~interruptible
-                % Indeterminate progress bar. "hgjavacomponent" seems to be
-                % discontinued in R2025a
-                try
-                    findall(wait_bar,"type","hgjavacomponent").JavaPeer.setIndeterminate(true);
-                catch
-                    set(findall(wait_bar,"type","uiprogressindicator"),"Indeterminate",false)
-                end
-                
-                % Disable the close function
-                wait_bar.CloseRequestFcn = [];
-                
-                % Enable windows and reset mouse pointer when the progress windows is gone
+                % Enable windows and reset mouse pointer when the progress dialog is gone
                 wait_bar.DeleteFcn = @(~,~) enable_windows(app,true);
             end
         end
@@ -6460,7 +6436,7 @@ classdef Quant4D < matlab.apps.App
                         app.data = swapbytes(app.data);
                     catch
                         if app.dataset_parameters.gpu
-                            waitbar(0,app.tmp_variables.progress_dialog,message+sprintf("\nIt seems GPU has not enough memory.\nUsing CPU for this process ..."))
+                            app.tmp_variables.progress_dialog.update(0, message+sprintf("\nIt seems GPU has not enough memory.\nUsing CPU for this process ..."))
                             app.data = gather(app.data);
                             app.data = swapbytes(app.data);
                             app.data = gpuArray(app.data);
@@ -7229,7 +7205,7 @@ classdef Quant4D < matlab.apps.App
                         app.images.annular_images = reshape((mask_ann*app.data)', app.dataset_parameters.n_frames(1), app.dataset_parameters.n_frames(2), []);
                     catch ME
                         if app.dataset_parameters.gpu
-                            waitbar(0,app.tmp_variables.progress_dialog,message+sprintf("\nIt seems the GPU does not have enough memory.\nUsing CPU for this process ..."))
+                            app.tmp_variables.progress_dialog.update(0, message+sprintf("\nIt seems the GPU does not have enough memory.\nUsing CPU for this process ..."))
                             app.images.annular_images = reshape((mask_ann*gather(app.data))', app.dataset_parameters.n_frames(1), app.dataset_parameters.n_frames(2), []);
                             try 
                                 % Move the integrated images to GPU
