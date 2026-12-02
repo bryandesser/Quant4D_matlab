@@ -1467,7 +1467,7 @@ classdef Quant4D < matlab.apps.App
                     available_memory = parallel.gpu.GPUDevice.getDevice(igpu).AvailableMemory;
             
                     % If GPU is already in use, taking the current data size into account
-                    if isfield(app.dataset_parameters, "GPU") && app.dataset_parameters.gpu == app.GPU.Value
+                    if isfield(app.dataset_parameters, "gpu") && app.dataset_parameters.gpu == app.GPU.Value
                         try
                             available_memory = available_memory + app.dataset_parameters.estimated_memory;
                         catch
@@ -2354,6 +2354,7 @@ classdef Quant4D < matlab.apps.App
             app.GPU.Items = {''};
             app.GPU.ItemsData = 0;
             app.sys_constants.nGPU = -1;
+            app.sys_constants.gpu = struct('memory', {}, 'name', {});   % empty when no usable GPU
 
             % Check if parallel computing toolbox is installed for GPU acceleration
             if any(strcmpi("Parallel Computing Toolbox", {ver().Name}))
