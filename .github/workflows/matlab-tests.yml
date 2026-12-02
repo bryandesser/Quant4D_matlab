@@ -50,13 +50,26 @@ jobs:
           path: results/
 
   test-gpu:
-    name: GPU tests (self-hosted)
+    name: GPU tests (self-hosted, ${{ matrix.os }})
     if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ Windows, Linux ]
     # needs a licensed MATLAB + Parallel Computing Toolbox on the runner
-    runs-on: [ self-hosted, gpu, matlab ]
+    runs-on: [ self-hosted, gpu, matlab, "${{ matrix.os }}" ]
     steps:
       - uses: actions/checkout@v4
+
+      # matlab.uitest needs a display; a Linux runner service has none, so start Xvfb
+      # (install it once on the workstation: sudo apt install xvfb)
+      - name: Start virtual display (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
       - name: Run GPU tests
-        uses: matlab-actions/run-build@v2
+        uses: matlab-actions/run-command@v2
         with:
-          tasks: testGPU
+          command: cd('${{ github.workspace }}'); buildtool testGPU
