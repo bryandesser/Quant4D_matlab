@@ -2,11 +2,15 @@ classdef ProgressDialog < handle
 %PROGRESSDIALOG Progress bar shown inside one of the app's windows.
 %
 % Wraps uiprogressdlg with the small interface Quant4D used with waitbar():
-%   d = quant4d.ProgressDialog(fig, msg, title, interruptible)
+%   d = quant4d.ProgressDialog(figs, msg, title, interruptible)
 %   d.update(fraction, msg)      % instead of waitbar(fraction, d, msg)
 %   d.Cancelled                  % true once Cancel was pressed (interruptible only)
 %   d.DeleteFcn = fcn            % fcn(d, []) or {fcn, args...}, run on delete(d)
 %   delete(d)                    % closes the dialog
+%
+% `figs` lists candidate windows in order of preference; the dialog opens on the
+% first one that is visible (uiprogressdlg refuses hidden figures). With no visible
+% window it shows nothing and the task runs on, never cancelled.
 %
 % waitbar() opens a separate Java figure; on Windows without a GPU (software
 % rendering) that ran Java out of memory during image saving, so the dialog
@@ -25,12 +29,16 @@ classdef ProgressDialog < handle
     end
 
     methods
-        function obj = ProgressDialog(fig, msg, title, interruptible)
+        function obj = ProgressDialog(figs, msg, title, interruptible)
             arguments
-                fig (1,1) matlab.ui.Figure
+                figs
                 msg {mustBeText} = ""
                 title {mustBeText} = ""
                 interruptible (1,1) logical = false
+            end
+            fig = quant4d.ProgressDialog.firstVisible(figs);
+            if isempty(fig)
+                return
             end
             % uninterruptible: indeterminate bar, no Cancel button;
             % interruptible: determinate bar (see update) with a Cancel button
@@ -55,8 +63,13 @@ classdef ProgressDialog < handle
         end
 
         function tf = get.Cancelled(obj)
-            % Cancel pressed, or the dialog went away with its window
-            tf = isempty(obj.Dialog) || ~isvalid(obj.Dialog) || obj.Dialog.CancelRequested;
+            % Cancel pressed, or the dialog went away with its window.
+            % No dialog at all (no visible window): never cancelled.
+            if isempty(obj.Dialog)
+                tf = false;
+            else
+                tf = ~isvalid(obj.Dialog) || obj.Dialog.CancelRequested;
+            end
         end
 
         function delete(obj)
@@ -69,6 +82,18 @@ classdef ProgressDialog < handle
                 fcn{1}(obj, [], fcn{2:end});
             elseif isa(fcn, "function_handle")
                 fcn(obj, []);
+            end
+        end
+    end
+
+    methods (Static, Access = private)
+        function fig = firstVisible(figs)
+            fig = [];
+            for f = reshape(figs, 1, [])
+                if isa(f, "matlab.ui.Figure") && isvalid(f) && f.Visible == "on"
+                    fig = f;
+                    return
+                end
             end
         end
     end

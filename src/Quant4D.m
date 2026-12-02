@@ -3432,7 +3432,8 @@ classdef Quant4D < matlab.apps.App
             %    msg (str) : dialog message
             %    title_name (str) : dialog title
             %    interruptible (bool) : can the dialog be interrupted (Cancel button)
-            %    parent (matlab.ui.Figure) : window to show it in (default: Diffraction)
+            %    parent (matlab.ui.Figure) : preferred window (default: Diffraction); if it is
+            %                                hidden, the first visible app window is used
             %
             % Returns:
             %    wait_bar (quant4d.ProgressDialog) : dialog to display progress
@@ -3458,7 +3459,8 @@ classdef Quant4D < matlab.apps.App
             % uiprogressdlg inside an app window rather than waitbar(), whose separate
             % Java figure ran out of memory on Windows without a GPU.
             % Uninterruptible: indeterminate bar without a Cancel button.
-            wait_bar = quant4d.ProgressDialog(parent, msg, title_name, interruptible);
+            % uiprogressdlg needs a visible window: fall back to any visible app window.
+            wait_bar = quant4d.ProgressDialog([parent; app.ui_groups.all_figures(:)], msg, title_name, interruptible);
 
             % For uninterruptible process:
             if ~interruptible

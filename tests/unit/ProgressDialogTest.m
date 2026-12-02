@@ -15,8 +15,9 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function makeFigure(tc)
-            tc.Fig = uifigure("Visible", "off");
-            tc.addTeardown(@delete, tc.Fig);
+            % uiprogressdlg only opens on a visible figure
+            tc.Fig = uifigure("Visible", "on");
+            tc.addTeardown(@() delete(tc.Fig(isvalid(tc.Fig))));
         end
     end
 
@@ -39,6 +40,28 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
             d.update(7);                                   % clamped to [0, 1]
             tc.verifyEqual(d.Dialog.Value, 1);
             tc.verifyEqual(string(d.Dialog.Message), "quarter");
+        end
+
+        function hiddenPreferredWindowFallsBackToVisibleOne(tc)
+            % the app's Diffraction/Preview windows can be hidden (e.g. GPU transfer on import)
+            hidden = uifigure("Visible", "off");
+            tc.addTeardown(@delete, hidden);
+            d = quant4d.ProgressDialog([hidden; tc.Fig], "msg", "title", true);
+            tc.addTeardown(@delete, d);
+            tc.verifyNotEmpty(d.Dialog);
+            tc.verifyFalse(d.Cancelled);
+            delete(tc.Fig);                        % it lives on the visible window ...
+            tc.verifyTrue(d.Cancelled);            % ... so it goes away with it
+        end
+
+        function noVisibleWindowRunsSilentlyAndNeverCancels(tc)
+            hidden = uifigure("Visible", "off");
+            tc.addTeardown(@delete, hidden);
+            d = quant4d.ProgressDialog(hidden, "msg", "title", true);
+            tc.verifyEmpty(d.Dialog);
+            tc.verifyFalse(d.Cancelled);           % an export must not cancel itself
+            d.update(0.5, "no error without a dialog");
+            delete(d);
         end
 
         function deleteClosesDialogAndRunsDeleteFcn(tc)
