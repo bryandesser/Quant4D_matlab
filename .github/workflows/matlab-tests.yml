@@ -11,6 +11,8 @@ jobs:
   test:
     name: Tests (${{ matrix.os }} / ${{ matrix.release }} / ${{ matrix.task }})
     runs-on: ${{ matrix.os }}
+    # a hung GUI test must not hold a runner for hours
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +44,17 @@ jobs:
           products: >
             Image_Processing_Toolbox
             Parallel_Computing_Toolbox
+
+      # The hosted Windows runner has no GPU, so every app window is rendered in
+      # software; with MATLAB's default Java heap the GUI suite runs out of memory
+      # (java.lang.OutOfMemoryError, then graphics timeouts). Give Java 4 GB.
+      - name: Raise Java heap (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $mr = Split-Path (Split-Path (Get-Command matlab).Source)
+          Set-Content -Path "$mr\bin\win64\java.opts" -Value "-Xmx4g"
+          Get-Content "$mr\bin\win64\java.opts"
 
       - name: Run tests (${{ matrix.task }})
         uses: matlab-actions/run-build@v2
