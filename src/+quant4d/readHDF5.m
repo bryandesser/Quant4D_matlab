@@ -50,7 +50,7 @@ switch numel(sz)
         end
         if prod(scan) ~= sz(3)
             error('quant4d:readHDF5:scan', 'ScanSize [%d %d] does not hold the %d frames in %s.', ...
-                  scan, sz(3), dataset);
+                  scan(1), scan(2), sz(3), dataset);
         end
     otherwise
         error('quant4d:readHDF5:rank', '%s has %d dimensions; expected 3 or 4.', dataset, numel(sz));

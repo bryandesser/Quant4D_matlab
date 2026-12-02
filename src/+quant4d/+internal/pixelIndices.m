@@ -9,8 +9,10 @@ for a = 1:2
 end
 last = start + nOut*binning - 1;
 if any(nOut < 1) || any(last > total)
-    error('quant4d:range', ['Detector range [%d %d] + %d x [%d %d] pixels (binning %d) ' ...
-          'does not fit a %d x %d detector.'], start, binning, nOut, binning, total);
+    % sprintf first: MATLAB's error() rejects non-scalar format arguments (Octave accepts them)
+    msg = sprintf(['Detector range [%d %d] + %d x [%d %d] pixels (binning %d) ' ...
+                   'does not fit a %d x %d detector.'], start, binning, nOut, binning, total);
+    error('quant4d:range', '%s', msg);
 end
 kx = start(1):last(1);
 ky = start(2):last(2);

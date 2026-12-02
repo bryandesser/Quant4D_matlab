@@ -9,8 +9,10 @@ for a = 1:2
 end
 last = start + (nOut - 1)*sampling;
 if any(nOut < 1) || any(last > total)
-    error('quant4d:range', ['Scan range from [%d %d], %d x %d positions every %d, ' ...
-          'does not fit a %d x %d scan.'], start, nOut, sampling, total);
+    % sprintf first: MATLAB's error() rejects non-scalar format arguments
+    msg = sprintf(['Scan range from [%d %d], %d x %d positions every %d, ' ...
+                   'does not fit a %d x %d scan.'], start, nOut, sampling, total);
+    error('quant4d:range', '%s', msg);
 end
 rx = start(1):sampling:last(1);
 ry = start(2):sampling:last(2);

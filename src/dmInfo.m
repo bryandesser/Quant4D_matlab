@@ -32,7 +32,7 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
   ff.m = 0;
   if msg_opt == 2
     [ff.m, errmsg] = fopen(strcat(file, '_tags.txt'), 'w');
-    if ff.m == -1, DMinfo = errmsg; return; end
+    if ff.m == -1, fclose(ff.id); DMinfo = errmsg; return; end
   elseif msg_opt == 1
     ff.m = 1;
   end
@@ -46,6 +46,8 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
       ff.w = 'uint64';
     otherwise
       DMinfo = 'Not a DM3/4 file.';
+      fclose(ff.id);
+      if ff.m > 2, fclose(ff.m); end
       return
   end
 
