@@ -9,13 +9,19 @@ on:
 
 jobs:
   test:
-    name: Tests (${{ matrix.os }} / ${{ matrix.release }})
+    name: Tests (${{ matrix.os }} / ${{ matrix.release }} / ${{ matrix.task }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest ]
-        release: [ R2024b ]          # add the oldest release you support, e.g. R2023b
+        # The app is an R2026b plain-text App Designer file (Quant4D.m + Quant4D.xml),
+        # which older releases cannot open, so GUI/integration tests need R2026b.
+        # The +quant4d package and readers are still unit-tested on R2024b.
+        # ubuntu-latest is Ubuntu 26.04, which MATLAB does not support yet: pin 24.04.
+        include:
+          - { os: ubuntu-24.04,   release: R2026b, task: test }
+          - { os: windows-latest, release: R2026b, task: test }
+          - { os: ubuntu-24.04,   release: R2024b, task: testUnit }
 
     steps:
       - uses: actions/checkout@v4
@@ -37,16 +43,16 @@ jobs:
             Image_Processing_Toolbox
             Parallel_Computing_Toolbox
 
-      - name: Run check + unit + integration tests
+      - name: Run tests (${{ matrix.task }})
         uses: matlab-actions/run-build@v2
         with:
-          tasks: test
+          tasks: ${{ matrix.task }}
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: matlab-results-${{ matrix.os }}-${{ matrix.release }}
+          name: matlab-results-${{ matrix.os }}-${{ matrix.release }}-${{ matrix.task }}
           path: results/
 
   test-gpu:
