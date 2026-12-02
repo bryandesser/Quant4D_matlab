@@ -48,7 +48,7 @@ classdef AppTestCase < matlab.uitest.TestCase
             %IMPORTFILE  Import through the Import window, as a user would.
             %   Takes the same name-value options as fillImportForm.
             tc.fillImportForm(path, varargin{:});
-            tc.press(tc.App.ImportData);
+            tc.uiPress(tc.App.ImportData);
             drawnow
         end
 
@@ -68,31 +68,123 @@ classdef AppTestCase < matlab.uitest.TestCase
                 opts.GPU double = []                           % [] = leave the app's choice
             end
             app = tc.App;
-            tc.press(app.ShowImportWindow);
-            tc.type(app.ImportFilePath, char(path));   % import_select_file -> import_file_type
+            tc.showWindow(app.ShowImportWindow);
+            tc.uiType(app.ImportFilePath, char(path));   % import_select_file -> import_file_type
 
             if ~endsWith(lower(path), [".h5" ".hdf5" ".hspy"])   % HDF5 fills these in itself
                 if opts.AxisOrder ~= ""
-                    tc.choose(app.ImportAxisOrder, char(opts.AxisOrder));
+                    tc.uiChoose(app.ImportAxisOrder, char(opts.AxisOrder));
                 end
-                tc.choose(app.ImportDataType, char(opts.DataType));
-                tc.choose(app.ImportByteOrder, char(opts.ByteOrder));
-                tc.type(app.DatasetOffset, opts.Offset);
-                tc.type(app.DataHeader, opts.Header);
-                tc.type(app.DataFooter, opts.Footer);
-                tc.type(app.ImportPixelsX, opts.Dims(1));
-                tc.type(app.ImportPixelsY, opts.Dims(2));
-                tc.type(app.ImportFramesX, opts.Dims(3));
-                tc.type(app.ImportFramesY, opts.Dims(4));
+                tc.uiChoose(app.ImportDataType, char(opts.DataType));
+                tc.uiChoose(app.ImportByteOrder, char(opts.ByteOrder));
+                tc.uiType(app.DatasetOffset, opts.Offset);
+                tc.uiType(app.DataHeader, opts.Header);
+                tc.uiType(app.DataFooter, opts.Footer);
+                tc.uiType(app.ImportPixelsX, opts.Dims(1));
+                tc.uiType(app.ImportPixelsY, opts.Dims(2));
+                tc.uiType(app.ImportFramesX, opts.Dims(3));
+                tc.uiType(app.ImportFramesY, opts.Dims(4));
             end
             if opts.Binning > 1
-                tc.choose(app.ImportPartialPixels, true);
-                tc.type(app.DiffractionPartialImportPixelsDist, opts.Binning);
+                tc.uiChoose(app.ImportPartialPixels, true);
+                tc.uiType(app.DiffractionPartialImportPixelsDist, opts.Binning);
             end
             if ~isempty(opts.GPU)
                 % set last: every form edit re-runs check_memory, which re-picks the GPU
                 app.GPU.Value = opts.GPU;
             end
+        end
+
+        %% Gestures on the main window
+        % (press, choose and type are sealed in matlab.uitest, so these wrappers have other names.)
+        % matlab.uitest gestures (press/choose/type) never complete on Quant4D's main window on
+        % R2026b: even a callback that only calls disp() does not run and the gesture times out
+        % after 20 s, while the same gestures on the Settings/Import/Save windows work. So for
+        % components in the main window the callback is called directly, which still checks
+        % that the component is enabled and that a callback is connected, and runs the app's
+        % real code. Gestures on every other window are real user-like gestures.
+
+        function uiPress(tc, H, varargin)
+            if tc.inMainWindow(H)
+                tc.fireCallback(H, "press");
+            else
+                tc.selectParentTabs(H);
+                tc.press(H, varargin{:});
+            end
+        end
+
+        function uiChoose(tc, H, varargin)
+            if tc.inMainWindow(H)
+                tc.fireCallback(H, "choose", varargin{:});
+            else
+                tc.selectParentTabs(H);
+                tc.choose(H, varargin{:});
+            end
+        end
+
+        function uiType(tc, H, varargin)
+            if tc.inMainWindow(H)
+                tc.fireCallback(H, "type", varargin{:});
+            else
+                tc.selectParentTabs(H);
+                tc.type(H, varargin{:});
+            end
+        end
+
+        function selectParentTabs(~, H)
+            % a user clicks the tab first; uitest refuses gestures in an unselected tab
+            p = H.Parent;
+            while ~isempty(p) && ~isa(p, "matlab.ui.Figure")
+                if isa(p, "matlab.ui.container.Tab")
+                    p.Parent.SelectedTab = p;
+                end
+                p = p.Parent;
+            end
+            drawnow
+        end
+
+        function tf = inMainWindow(tc, H)
+            fig = ancestor(H, "figure");
+            tf = ~isempty(fig) && isequal(fig, tc.App.Quant4D_Fig);
+        end
+
+        function fireCallback(tc, H, how, value)
+            tc.assertTrue(logical(H.Enable), "Cannot " + how + " a disabled component.");
+            previous = [];
+            if isprop(H, "Value"), previous = H.Value; end
+            if isa(H, "matlab.ui.control.Button") || isa(H, "matlab.ui.container.Menu")
+                name = "ButtonPushed";
+                field = "ButtonPushedFcn";
+                if isa(H, "matlab.ui.container.Menu")
+                    name = "MenuSelected"; field = "MenuSelectedFcn";
+                end
+            else
+                name = "ValueChanged";
+                field = "ValueChangedFcn";
+                switch how
+                    case "press"        % state button / check box toggles
+                        H.Value = ~H.Value;
+                    case "choose"
+                        H.Value = q4dtest.AppTestCase.itemValue(H, value);
+                    case "type"
+                        H.Value = value;
+                end
+            end
+            fcn = H.(field);
+            tc.assertNotEmpty(fcn, class(H) + " " + string(H.Tag) + " has no " + field + " connected.");
+            evt = struct("Source", H, "EventName", name, "PreviousValue", previous);
+            if isprop(H, "Value"), evt.Value = H.Value; end
+            hgfeval(fcn, H, evt);
+            drawnow
+        end
+
+        function showWindow(tc, button)
+            %SHOWWINDOW  Run a Show...Window button's callback without a click gesture.
+            %   Those callbacks call figure() on another window; under matlab.uitest the gesture
+            %   then never completes (GestureNotCompleted after 20 s) although the callback is fast
+            %   (diagnosed on R2026b). Everything inside the opened window is still pressed normally.
+            tc.App.mock_UI_callbacks(button);
+            drawnow
         end
 
         function importSynthetic(tc, varargin)
@@ -104,7 +196,7 @@ classdef AppTestCase < matlab.uitest.TestCase
 
         function chooseMode(tc, label)
             %CHOOSEMODE  e.g. "Annular/Round", "Center of Mass", "Segmented (DPC)".
-            tc.choose(tc.App.Mode, char(label));
+            tc.uiChoose(tc.App.Mode, char(label));
             drawnow
         end
 
@@ -118,12 +210,15 @@ classdef AppTestCase < matlab.uitest.TestCase
             e = struct("Source", source, "EventName", name);
         end
 
-        function verifyDataEquals(tc, expected4d, tol)
+        function verifyDataEquals(tc, expected4d, tol, cls)
             %VERIFYDATAEQUALS  app.data (pixels x frames, maybe on GPU) vs a (kx,ky,rx,ry) array.
-            if nargin < 3, tol = 1e-6; end
+            %   cls: class app.data should have; Quant4D computes in single, or in double for
+            %   64-bit files (see quant4d.internal.outputClass)
+            if nargin < 3 || isempty(tol), tol = 1e-6; end
+            if nargin < 4, cls = "single"; end
             sz = size(expected4d, 1:4);
             actual = gather(tc.App.data);
-            tc.verifyClass(actual, "single", "Quant4D computes in single precision.");
+            tc.verifyClass(actual, cls, "Quant4D computes in single (double for 64-bit files).");
             tc.verifySize(actual, [prod(sz(1:2)) prod(sz(3:4))]);
             tc.verifyEqual(double(actual), double(reshape(expected4d, prod(sz(1:2)), [])), ...
                 "AbsTol", tol);
@@ -131,6 +226,31 @@ classdef AppTestCase < matlab.uitest.TestCase
     end
 
     methods (Static)
+        function k = fieldRatio(a, b)
+            % complex least-squares factor k with a ~ k*b, for 2-D vector fields given as
+            % complex images (x + iy): |k| is the scale and angle(k) the rotation
+            a = double(gather(a(:)));  b = double(gather(b(:)));
+            ok = isfinite(a) & isfinite(b);
+            k = sum(a(ok).*conj(b(ok)))/sum(abs(b(ok)).^2);
+        end
+
+        function v = itemValue(H, value)
+            % choose() takes an item's text (or index); the component's Value may be its ItemsData
+            v = value;
+            if isa(H, "matlab.ui.control.DropDown") || isa(H, "matlab.ui.control.ListBox")
+                if isnumeric(value) && isscalar(value)
+                    idx = value;
+                else
+                    idx = find(string(H.Items) == string(value), 1);
+                end
+                if ~isempty(idx) && ~isempty(H.ItemsData)
+                    if iscell(H.ItemsData), v = H.ItemsData{idx}; else, v = H.ItemsData(idx); end
+                elseif ~isempty(idx)
+                    v = H.Items{idx};
+                end
+            end
+        end
+
         function root = repoRoot()
             % tests/+q4dtest/AppTestCase.m -> repo root
             root = fileparts(fileparts(fileparts(mfilename("fullpath"))));

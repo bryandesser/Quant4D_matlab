@@ -15,29 +15,29 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
 
     methods (Test)
         function diffractionMatchesRoi(tc, shape)
-            tc.choose(tc.App.RealROIShape, char(shape));
+            tc.uiChoose(tc.App.RealROIShape, char(shape));
             tc.verifyDiffraction("sum");
         end
 
         function invertedRoi(tc, shape)
             % "Point" + Invert hit the single-frame fast path and failed to reshape N-1 frames
             tc.assumeNotEqual(shape, "Full Image", "Invert is disabled for the full image");
-            tc.choose(tc.App.RealROIShape, char(shape));
-            tc.press(tc.App.RealROIInvert);
+            tc.uiChoose(tc.App.RealROIShape, char(shape));
+            tc.uiPress(tc.App.RealROIInvert);
             tc.verifyDiffraction("sum");
         end
 
         function reducersUseOnlyRoiFrames(tc, reducer)
             % max/std multiplied the data by the mask, so excluded frames counted as zeros
-            tc.choose(tc.App.RealROIShape, 'Rectangle');
-            tc.choose(tc.App.diffraction_dropdown, char(reducer));
+            tc.uiChoose(tc.App.RealROIShape, 'Rectangle');
+            tc.uiChoose(tc.App.diffraction_dropdown, char(reducer));
             tc.verifyDiffraction(reducer);
         end
 
         function pointSpinnersMoveTheRoi(tc)
-            tc.choose(tc.App.RealROIShape, 'Point');
-            tc.type(tc.App.RealROIFrameX, 2);
-            tc.type(tc.App.RealROIFrameY, 3);
+            tc.uiChoose(tc.App.RealROIShape, 'Point');
+            tc.uiType(tc.App.RealROIFrameX, 2);
+            tc.uiType(tc.App.RealROIFrameY, 3);
             tc.verifyEqual(tc.App.annotations.RealROI.Real.Position, [2 3]);
             tc.verifyDiffraction("sum");
         end

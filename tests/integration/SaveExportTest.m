@@ -5,7 +5,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
     methods (TestMethodSetup)
         function load(tc)
             tc.importSynthetic();
-            tc.press(tc.App.ShowSaveWindow);
+            tc.showWindow(tc.App.ShowSaveWindow);
             tc.App.SaveDirectoryPath.Value = char(tc.TempDir);
         end
     end
@@ -13,7 +13,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
     methods (Test)
         function rawExportRoundTrip(tc, byteOrder)
             tc.selectExport("raw", byteOrder);
-            tc.press(tc.App.SaveExport);
+            tc.uiPress(tc.App.SaveExport);
             f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".raw");
             fid = fopen(f, "r", byteOrder); c = onCleanup(@() fclose(fid));
             back = fread(fid, Inf, "single=>single");
@@ -22,7 +22,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
 
         function hdf5ExportRoundTrip(tc)
             tc.selectExport("h5", "l");
-            tc.press(tc.App.SaveExport);
+            tc.uiPress(tc.App.SaveExport);
             f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
             back = h5read(f, "/STEM4D");                  % MATLAB order (kx, ky, rx, ry)
             tc.verifyEqual(back, reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
@@ -31,8 +31,8 @@ classdef SaveExportTest < q4dtest.AppTestCase
 
         function exportDoesNotOverwrite(tc)
             tc.selectExport("raw", "l");
-            tc.press(tc.App.SaveExport);
-            tc.press(tc.App.SaveExport);
+            tc.uiPress(tc.App.SaveExport);
+            tc.uiPress(tc.App.SaveExport);
             shown = q4dtest.dialogs("shown");
             tc.verifyTrue(any(contains([shown.message], "already exists")));
         end
@@ -47,7 +47,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function dpcMaskStackDoesNotGrowOnResave(tc)
             % imwrite(...,"WriteMode","append") appended to the file left by the previous save
             tc.chooseMode("Segmented (DPC)");
-            tc.press(tc.App.ShowSaveWindow);
+            tc.showWindow(tc.App.ShowSaveWindow);
             tc.saveImages("DiffractionMask", tiff=true, png=false);
             tc.saveImages("DiffractionMask", tiff=true, png=false);
             n = numel(imfinfo(tc.imageFile("DiffractionMask") + ".tif"));
@@ -84,7 +84,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.App.SaveImagePNG.Value = opts.png;
             tc.App.SaveImageAnnotations.Value = false;
             tc.App.SaveImageList.Value = {char(id)};
-            tc.press(tc.App.SaveExport);
+            tc.uiPress(tc.App.SaveExport);
         end
 
         function f = imageFile(tc, id)

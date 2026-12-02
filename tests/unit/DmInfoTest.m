@@ -27,9 +27,9 @@ classdef DmInfoTest < matlab.unittest.TestCase
 
         function notADmFileClosesItsHandle(tc)
             % dmInfo returned early on a non-DM file without fclose (file stays locked on Windows)
-            before = numel(fopen("all"));
+            before = q4dtest.openFileCount();
             dmInfo(tc.junkFile(uint8(1:64)));
-            tc.verifyEqual(numel(fopen("all")), before);
+            tc.verifyEqual(q4dtest.openFileCount(), before);
         end
 
         function missingFileReturnsMessage(tc)

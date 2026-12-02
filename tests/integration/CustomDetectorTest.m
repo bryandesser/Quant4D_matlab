@@ -11,7 +11,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
 
     methods (Test)
         function newCircleAddsRowAndMask(tc)
-            tc.press(tc.App.CustomDetectorNewCircle);
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.verifyEqual(height(tc.App.CustomDetectorTable.Data), 1);
             tc.verifyEqual(string(tc.App.CustomDetectorTable.Data.ID), "A");
             tc.verifySize(tc.App.masks.Custom.A, tc.DET);
@@ -19,7 +19,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
 
         function idsRollOverPastZ(tc)
             for k = 1:27
-                tc.press(tc.App.CustomDetectorNewCircle);
+                tc.uiPress(tc.App.CustomDetectorNewCircle);
             end
             ids = string(tc.App.CustomDetectorTable.Data.ID);
             tc.verifyEqual(ids([1 26 27]).', ["A" "Z" "AA"]);
@@ -32,44 +32,44 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             f = fullfile(tc.TempDir, "mask.png");
             imwrite(m.', f);                           % images are stored row-major (y, x)
             q4dtest.dialogs("queue", "file", f);
-            tc.press(tc.App.CustomDetectorNewFromFile);
+            tc.uiPress(tc.App.CustomDetectorNewFromFile);
             tc.verifyEqual(logical(tc.App.masks.Custom.A), m);
 
-            tc.press(tc.App.CustomDetectorInvert);
+            tc.uiPress(tc.App.CustomDetectorInvert);
             tc.verifyEqual(logical(tc.App.masks.Custom.A), ~m);
             tc.verifyRealMatchesMask(~m);
         end
 
         function colorMixImageHasDisplayOrientation(tc)
             % RealColorMix was [nx ny 3] while plot_image expects the transposed [ny nx 3]
-            tc.choose(tc.App.CustomDetectorInterMask, 'Color Mix');
-            tc.press(tc.App.CustomDetectorNewCircle);
+            tc.uiChoose(tc.App.CustomDetectorInterMask, 'Color Mix');
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.verifySize(tc.App.image_displays.Real.CData, [fliplr(tc.SCAN) 3]);
         end
 
         function unionOfTwoMasks(tc)
-            tc.choose(tc.App.CustomDetectorInterMask, 'Union');
-            tc.press(tc.App.CustomDetectorNewCircle);
-            tc.press(tc.App.CustomDetectorNewBandpass);
+            tc.uiChoose(tc.App.CustomDetectorInterMask, 'Union');
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
+            tc.uiPress(tc.App.CustomDetectorNewBandpass);
             expected = tc.App.masks.Custom.A | tc.App.masks.Custom.B;
             tc.verifyEqual(logical(tc.App.images.DiffractionMask), expected);
             tc.verifyRealMatchesMask(expected);
         end
 
         function mathMaskCombinesOthers(tc)
-            tc.press(tc.App.CustomDetectorNewCircle);       % A
-            tc.press(tc.App.CustomDetectorNewBandpass);     % B
-            tc.press(tc.App.CustomDetectorNewMath);         % C
+            tc.uiPress(tc.App.CustomDetectorNewCircle);       % A
+            tc.uiPress(tc.App.CustomDetectorNewBandpass);     % B
+            tc.uiPress(tc.App.CustomDetectorNewMath);         % C
             tc.App.MathFormula.Value = {'A & ~B'};
-            tc.press(tc.App.Evaluate);
+            tc.uiPress(tc.App.Evaluate);
             tc.verifyEqual(logical(tc.App.masks.Custom.C), ...
                            logical(tc.App.masks.Custom.A) & ~logical(tc.App.masks.Custom.B));
         end
 
         function deleteSelectedMask(tc)
-            tc.press(tc.App.CustomDetectorNewCircle);
-            tc.press(tc.App.CustomDetectorNewCircle);
-            tc.press(tc.App.CustomDetectorDeleteMask);
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
+            tc.uiPress(tc.App.CustomDetectorDeleteMask);
             tc.verifyEqual(string(tc.App.CustomDetectorTable.Data.ID), "A");
             tc.verifyFalse(isfield(tc.App.masks.Custom, "B"));
         end

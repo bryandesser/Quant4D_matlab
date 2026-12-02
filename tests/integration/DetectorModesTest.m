@@ -24,7 +24,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
         function annularImageMatchesDrawnMask(tc)
             % BF/ADF came from summed annular bins incl. the bin starting AT the outer radius
             tc.chooseMode("Annular/Round");
-            tc.type(tc.App.OuterAnnularRadiusSpinner, 0.5*tc.App.OuterAnnularRadiusSpinner.Limits(2));
+            tc.uiType(tc.App.OuterAnnularRadiusSpinner, 0.5*tc.App.OuterAnnularRadiusSpinner.Limits(2));
             tc.verifyRealMatchesMask(tc.App.masks.annular);
         end
 
@@ -33,15 +33,15 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % angle (mrad/px) or AnnularStep left stale bins
             tc.chooseMode("Annular/Round");
             tc.chooseMode("Alignment");
-            tc.type(tc.App.Alpha, 7.3);
+            tc.uiType(tc.App.Alpha, 7.3);
             tc.chooseMode("Annular/Round");
             tc.verifyRealMatchesMask(tc.App.masks.annular);
         end
 
         function radiusEditKeepsAlphaConsistent(tc)
             % move_transmitted_beam computed mrad/px from the OLD radius
-            tc.type(tc.App.Alpha, 20);
-            tc.type(tc.App.TransBeamRSpinner, 4);
+            tc.uiType(tc.App.Alpha, 20);
+            tc.uiType(tc.App.TransBeamRSpinner, 4);
             tc.verifyEqual(tc.App.mradPx.Value, tc.App.Alpha.Value/tc.App.TransBeamR.Value, ...
                            "RelTol", 1e-9);
         end
@@ -53,13 +53,16 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             com = complex(tc.App.images.CoMX, tc.App.images.CoMY);
 
             tc.chooseMode("Segmented (DPC)");
-            tc.type(tc.App.NSeg, 32);
-            tc.type(tc.App.NRung, 16);
-            tc.type(tc.App.DetectorRotationSpinner, detectorRotation);
+            tc.uiType(tc.App.NSeg, 32);
+            tc.uiType(tc.App.NRung, 16);
+            tc.uiType(tc.App.DetectorRotationSpinner, detectorRotation);
             dpc = complex(tc.App.images.CoMX, tc.App.images.CoMY);
 
-            tc.verifyEqual(abs(mean(dpc(:)))/abs(mean(com(:))), 1, "RelTol", 0.05, "magnitude");
-            tc.verifyEqual(angle(mean(dpc(:))./mean(com(:))), 0, "AbsTol", deg2rad(2), "direction");
+            % least-squares factor dpc = k*com over all probe positions; comparing the means
+            % was ill-conditioned (the mean CoM is small once the beam is centred)
+            k = q4dtest.AppTestCase.fieldRatio(dpc, com);
+            tc.verifyEqual(abs(k), 1, "RelTol", 0.05, "magnitude");
+            tc.verifyEqual(angle(k), 0, "AbsTol", deg2rad(2), "direction");
         end
 
         function bandPassIsFeatureSizeAndSurvivesBeamMoves(tc)
@@ -67,9 +70,9 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % "no filter" [1, larger scan size]; C10: moving the beam must not reset it
             tc.verifyEqual(tc.App.BandpassFilter.Value, [1 max(tc.SCAN)]);
             tc.chooseMode("Center of Mass");
-            tc.type(tc.App.BandpassFilterLow, 2);
+            tc.uiType(tc.App.BandpassFilterLow, 2);
             tc.chooseMode("Alignment");
-            tc.type(tc.App.TransBeamXSpinner, tc.App.TransBeamXSpinner.Value + 1);
+            tc.uiType(tc.App.TransBeamXSpinner, tc.App.TransBeamXSpinner.Value + 1);
             tc.verifyEqual(tc.App.BandpassFilterLow.Value, 2);
         end
 
@@ -78,8 +81,8 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % mean() without "omitnan" turned the whole curl curve NaN
             tc.App.data(:, 1) = 0;
             tc.chooseMode("Center of Mass");
-            tc.press(tc.App.ScanDirectionLock);
-            tc.press(tc.App.AutoCurl);
+            tc.uiPress(tc.App.ScanDirectionLock);
+            tc.uiPress(tc.App.AutoCurl);
             v = tc.App.ScanDirectionSlider.Value;
             tc.verifyTrue(isscalar(v) && isfinite(v));
         end
@@ -87,10 +90,11 @@ classdef DetectorModesTest < q4dtest.AppTestCase
         function scanRotationAppliesInDpcToo(tc)
             tc.chooseMode("Segmented (DPC)");
             before = complex(tc.App.images.CoMX, tc.App.images.CoMY);
-            tc.press(tc.App.ScanDirectionLock);
-            tc.type(tc.App.ScanDirectionSpinner, 90);
+            tc.uiPress(tc.App.ScanDirectionLock);
+            tc.uiType(tc.App.ScanDirectionSpinner, 90);
             after = complex(tc.App.images.CoMX, tc.App.images.CoMY);
-            tc.verifyEqual(abs(angle(mean(after(:))./mean(before(:)))), pi/2, "AbsTol", deg2rad(2));
+            k = q4dtest.AppTestCase.fieldRatio(after, before);
+            tc.verifyEqual(abs(angle(k)), pi/2, "AbsTol", deg2rad(2));
         end
 
         function virtualApertureMaskDrivesImage(tc)

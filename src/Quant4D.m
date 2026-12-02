@@ -1408,7 +1408,11 @@ classdef Quant4D < matlab.apps.App
 
                 if app.SaveImageTIFF.Value
                     if id == "DiffractionMask" && app.Mode.Value == "DPC"
-                        % Save all mask segments into a TIFF stack
+                        % Save all mask segments into a TIFF stack; start a new file, as
+                        % 'append' would add to the stack left by a previous save
+                        if isfile([imgfile '.tif'])
+                            delete([imgfile '.tif']);
+                        end
                         for j = 1:app.NRung.Value
                             for i = 1:app.NSeg.Value
                                 im = uint8(reshape(app.masks.Seg(app.NSeg.Value*(j-1)+i, :), app.dataset_parameters.n_pixels))';
@@ -2902,14 +2906,14 @@ classdef Quant4D < matlab.apps.App
                     case "Real"
                         % Zeros if no masks yet
                         if ~isfield(app.masks,'CustomColorMix')
-                            im = zeros(app.dataset_parameters.n_frames, app.dataset_parameters.data_type);
+                            im = zeros(fliplr(app.dataset_parameters.n_frames), app.dataset_parameters.data_type);
                         else
                             im = app.images.RealColorMix;
                         end
                     case "DiffractionMask"
                         % Zeros if no masks yet
                         if ~isfield(app.masks,'CustomColorMix')
-                            im = zeros(app.dataset_parameters.n_pixels, app.dataset_parameters.data_type);
+                            im = zeros(fliplr(app.dataset_parameters.n_pixels), app.dataset_parameters.data_type);
                         else
                             im = app.masks.CustomColorMix;
                         end
@@ -2937,11 +2941,11 @@ classdef Quant4D < matlab.apps.App
             image_high = image_max - (image_brightness + image_contrast)*image_range;
             
             % Normalize image, and apply display thresholds; `im_norm` is always between 0 and 1
-            if image_high == image_low && (image_high <= 1 || image_high >= 0)
+            if image_high == image_low && image_high <= 1 && image_high >= 0
                 % If display limits are both 1 or 0, then no rescale (e.g. `im` is all 1 or 0)
                 im_norm = im;
 
-            elseif image_high > image_low || (image_high == image_low && (image_high > 1 || image_high < 0))
+            elseif image_high > image_low
                 % Normal case for upper limit > lower limit, just apply the limits than rescale
                 im_norm = rescale(im, "InputMin", image_low, "InputMax", image_high);
             
@@ -3020,9 +3024,17 @@ classdef Quant4D < matlab.apps.App
                     delete(findobj(hist_ax, "Tag", "HistBars"))
 
                     % Generate an intensity histogram for the selected image
+                    if isfinite(image_min) && isfinite(image_max) && image_max > image_min && isfinite(double(image_max) - double(image_min))
+                        edges = linspace(double(image_min), double(image_max), 129);
+                    else
+                        edges = double(image_min(1)) + [-0.5 0.5];
+                        if ~all(isfinite(edges))
+                            edges = [0 1];
+                        end
+                    end
                     h = histogram(hist_ax, ...
-                                  image_stats, ...
-                                  128, ...
+                                  "BinEdges", edges, ...
+                                  "BinCounts", histcounts(double(image_stats), edges), ...
                                   "FaceColor", "r", ...
                                   "Tag", "HistBars");
 
@@ -3940,6 +3952,8 @@ classdef Quant4D < matlab.apps.App
                 % which is especially useful for watching image statistics
                 % change as a detector or ROI moves
                 function clicked_window(source, ~)
+                    % late activation events can arrive after the app was closed
+                    if ~isvalid(app), return, end
                     id = string(source.UserData.id);
                     if ~app.DisplayLock.Value && app.DisplayImage.Value ~= id && ismember(id, app.DisplayImage.ItemsData)
                         % The window is already being activated: tell display_callbacks
@@ -4568,15 +4582,21 @@ classdef Quant4D < matlab.apps.App
                 % Update diffraction pattern for the specified ROI; special
                 % case to speed up `point` as it does not require the
                 % entire dataset to be multiplied
-                if strcmp(app.RealROIShape.Value, "point")
+                % (not when inverted: that selects every frame but one)
+                in_roi = reshape(mask_real, 1, []) > 0;
+                if strcmp(app.RealROIShape.Value, "point") && ~app.RealROIInvert.Value
                     app.images.Diffraction = gather(reshape(app.data(:,mask_real==1), app.dataset_parameters.n_pixels));
+                elseif ~any(in_roi)
+                    app.images.Diffraction = zeros(app.dataset_parameters.n_pixels, app.dataset_parameters.data_type);
                 else
                     switch app.diffraction_dropdown.Value
+                        % max/std over the ROI frames only; multiplying by the mask made
+                        % every excluded frame count as a zero pattern
                         case 'max'
-                            app.images.Diffraction = gather(reshape(max(app.data.*reshape(mask_real, 1, []), [],2), app.dataset_parameters.n_pixels));
+                            app.images.Diffraction = gather(reshape(max(app.data(:, in_roi), [],2), app.dataset_parameters.n_pixels));
 
                         case 'std'
-                            app.images.Diffraction = gather(reshape(std(app.data.*reshape(mask_real, 1, []), [],2), app.dataset_parameters.n_pixels));
+                            app.images.Diffraction = gather(reshape(std(app.data(:, in_roi), 0,2), app.dataset_parameters.n_pixels));
 
                         otherwise % sum, mean, sqrt, ln, log10
                             app.images.Diffraction = gather(reshape(app.data*reshape(mask_real, [], 1), app.dataset_parameters.n_pixels));
@@ -4898,9 +4918,15 @@ classdef Quant4D < matlab.apps.App
 
             if event.Source == app.ImportFileSelect
                 % Get user to select a file
+                % Start in the folder of the last dataset (the app used to cd() there,
+                % which changed MATLAB's current folder behind the user's back)
+                start_dir = pwd;
+                if isfield(app.tmp_variables, "last_dir") && isfolder(app.tmp_variables.last_dir)
+                    start_dir = app.tmp_variables.last_dir;
+                end
                 [fileName, fileDir] = uigetfile({'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.hspy','Supported Formats'; ...
                                                  '*.*','All Files'}, ...
-                                                 'Select 4DSTEM Dataset');
+                                                 'Select 4DSTEM Dataset', start_dir);
                 
                 % Force to show
                 set(app.figures.Import,"Visible", "off","Visible", "on");
@@ -4915,7 +4941,7 @@ classdef Quant4D < matlab.apps.App
                 [fileDir, ~, fileExt] = fileparts(app.ImportFilePath.Value);
 
                 % change to directory containing dataset for future saving
-                cd(fileDir)
+                app.tmp_variables.last_dir = fileDir;
 
                 % get file size in bytes
                 app.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
@@ -5012,7 +5038,7 @@ classdef Quant4D < matlab.apps.App
             app.ImportByteOrder.Value = "l";
             app.ImportDataType.Value = "unknown";
             
-            if event.Source == app.ImportFileSelect
+            if isequal(event.Source, app.ImportFileSelect) || isequal(event.Source, app.ImportFilePath)
                 set(app.SubDataset, "Items",{}, "Enable", "off")
             end
             
@@ -5038,12 +5064,12 @@ classdef Quant4D < matlab.apps.App
                                        * app.byte_size.(app.ImportDataType.Value) ...
                                        + app.DataFooter.Value ...
                                        ) ...
-                                    * (app.ImportFramesX.Value* app.ImportFramesX.Value);
+                                    * (app.ImportFramesX.Value* app.ImportFramesY.Value);
                         if file_size > dir(app.ImportFilePath.Value).bytes
                             test_size = app.ImportPixelsX.Value * ...
                                         app.ImportPixelsY.Value * ...
                                         app.ImportFramesX.Value * ...
-                                        app.ImportFramesX.Value * ...
+                                        app.ImportFramesY.Value * ...
                                         app.byte_size.(app.ImportDataType.Value);
                             if test_size == dir(app.ImportFilePath.Value).bytes
                                 app.Custom.Value = 1;
@@ -6490,8 +6516,11 @@ classdef Quant4D < matlab.apps.App
                     % Check data NaN/Inf, without asking to sway byte-order
                     selection = check_NaN(app, app.images.Preview, true);
 
+                    % zero the NaNs of the preview (this used to zero app.data, i.e. the
+                    % previously loaded dataset, and left the preview unchanged)
                     if strcmp(selection,'Set NaNs to 0')
-                        app.data(isnan(app.data(:)))=0;
+                        app.images.Preview(isnan(app.images.Preview)) = 0;
+                        plot_image(app, event, "Preview")
                     end
 
                 otherwise
@@ -7448,6 +7477,9 @@ classdef Quant4D < matlab.apps.App
                     app.annotations.Custom = rmfield(app.annotations.Custom,sel.ID);
                     app.masks.Custom.(sel.ID) = [];
                     app.masks.Custom = rmfield(app.masks.Custom,sel.ID);
+                    if isfield(app.masks, "CustomFile") && isfield(app.masks.CustomFile, sel.ID)
+                        app.masks.CustomFile = rmfield(app.masks.CustomFile, sel.ID);
+                    end
                     app.images.Custom.(sel.ID) = [];
                     app.images.Custom = rmfield(app.images.Custom,sel.ID);
                     
@@ -7485,6 +7517,7 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorTable.Data(:,:) = [];
                     app.annotations.Custom = [];
                     app.masks.Custom = [];
+                    app.masks.CustomFile = [];
                     app.images.Custom = [];
                     ROI = {[]};
                     app.CustomDetectorTable.Selection = [];
@@ -7555,6 +7588,8 @@ classdef Quant4D < matlab.apps.App
                                 return
                             end
                             app.masks.Custom.(id) = mask;
+                            % un-inverted source of a "File" mask; flips/rotations act on it
+                            app.masks.CustomFile.(id) = mask;
                         
                         case app.CustomDetectorNewMath
                             roi_type = "Math";
@@ -7628,15 +7663,15 @@ classdef Quant4D < matlab.apps.App
                                 % flip custom mask across horizontal/vertical axis
                                 if (r90 && event.Source == app.CustomDetectorFlipHorizontal) || (~r90 && event.Source == app.CustomDetectorFlipVertical)
                                     % Visually Flip X
-                                    app.masks.Custom.(sel.ID) = flipud(app.masks.Custom.(sel.ID));
+                                    app.masks.CustomFile.(sel.ID) = flipud(app.masks.CustomFile.(sel.ID));
                                 else
                                     % Visually Flip Y
-                                    app.masks.Custom.(sel.ID) = fliplr(app.masks.Custom.(sel.ID));
+                                    app.masks.CustomFile.(sel.ID) = fliplr(app.masks.CustomFile.(sel.ID));
                                 end
 
                             case app.CustomDetectorTranspose
                                 % transpose custom mask (only available if diffraction pattern is square)
-                                app.masks.Custom.(sel.ID) = app.masks.Custom.(sel.ID)';
+                                app.masks.CustomFile.(sel.ID) = app.masks.CustomFile.(sel.ID)';
                         end
 
                         % Update Images
@@ -7684,7 +7719,7 @@ classdef Quant4D < matlab.apps.App
                     
                     if sel.Type == "File"
                         % Transform the imported image array, then update/create mask from the transformed image
-                        app.masks.Custom.(sel.ID) = rot90(app.masks.Custom.(sel.ID), rot/90);
+                        app.masks.CustomFile.(sel.ID) = rot90(app.masks.CustomFile.(sel.ID), rot/90);
                         
                         % Update Images
                         move_custom_ROI(ROI{1}, event);
@@ -8387,12 +8422,18 @@ classdef Quant4D < matlab.apps.App
                         mask = createMask(ROI{1}, app.image_displays.Diffraction)';
 
                     case "File"
-                        % Only deal with visual here
-                        mask = app.masks.Custom.(user_data.ID);
+                        % Start from the un-inverted imported mask; it is inverted once,
+                        % with every other type, at the end. (This branch used to invert and
+                        % store the mask, so the common inversion below undid it again.)
+                        if ~isfield(app.masks, "CustomFile") || ~isfield(app.masks.CustomFile, user_data.ID)
+                            app.masks.CustomFile.(user_data.ID) = app.masks.Custom.(user_data.ID);
+                        end
+                        mask = app.masks.CustomFile.(user_data.ID);
                         
-                        % Invert only ROI appearance here
+                        % Boundaries are drawn around what the detector actually uses
+                        shown = mask;
                         if user_data.Inverted
-                            mask = max(mask,[], "all") - mask;
+                            shown = max(shown,[], "all") - shown;
                         end
                         
                         delete(ROI{2})
@@ -8400,7 +8441,7 @@ classdef Quant4D < matlab.apps.App
                         % Draw boundaries of imported file mask
                         try
                             visb = visboundaries(app.image_axes.Diffraction, ...
-                                                 bwboundaries(mask'), ...
+                                                 bwboundaries(shown'), ...
                                                  "Color", user_data.Color, ...
                                                  "EnhanceVisibility", 0);
 
@@ -8412,9 +8453,6 @@ classdef Quant4D < matlab.apps.App
                             end
                         catch
                         end
-
-                        % Actual mask is already updated before
-                        app.masks.Custom.(user_data.ID) = mask;
 
                     case "Math"
                         message = strings(0);
@@ -8579,7 +8617,7 @@ classdef Quant4D < matlab.apps.App
                         
                         if strcmp(app.CustomDetectorInterMask.Value, "Color Mix")
                             app.masks.CustomColorMix = permute(reshape((color_mix_list*color_masks)',[app.dataset_parameters.n_pixels 3]),[2 1 3]);
-                            app.images.RealColorMix = gather(rescale(reshape((color_mix_list*color_masks*app.data)',[app.dataset_parameters.n_frames 3])));
+                            app.images.RealColorMix = permute(gather(rescale(reshape((color_mix_list*color_masks*app.data)',[app.dataset_parameters.n_frames 3]))), [2 1 3]);
                         end
 
                     end

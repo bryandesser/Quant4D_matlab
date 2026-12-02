@@ -8,7 +8,7 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             before = tc.App.images.Diffraction;
             tc.showInfoTab();
-            tc.press(tc.App.SwapDiffractionXY);
+            tc.uiPress(tc.App.SwapDiffractionXY);
             tc.verifyEqual(tc.App.dataset_parameters.n_pixels, fliplr(tc.DET));
             tc.verifyEqual(tc.App.images.Diffraction, before.', "RelTol", 1e-5);
         end
@@ -17,7 +17,7 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             before = tc.App.images.Real;
             tc.showInfoTab();
-            tc.press(tc.App.SwapRealXY);
+            tc.uiPress(tc.App.SwapRealXY);
             tc.verifyEqual(tc.App.dataset_parameters.n_frames, fliplr(tc.SCAN));
             tc.verifyEqual(tc.App.images.Real, before.', "RelTol", 1e-5);
         end
@@ -26,9 +26,9 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             tc.showInfoTab();
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.press(tc.App.SwapByteOrder);
+            tc.uiPress(tc.App.SwapByteOrder);
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.press(tc.App.SwapByteOrder);
+            tc.uiPress(tc.App.SwapByteOrder);
             tc.verifyDataEquals(tc.Data);
         end
 
@@ -37,7 +37,8 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             data = q4dtest.makeDataset();
             data(1, 1, 1, 1) = NaN;
             p = q4dtest.writeRaw(fullfile(tc.TempDir, "nan.bin"), data);
-            q4dtest.dialogs("queue", "quest", "Continue");
+            q4dtest.dialogs("queue", "quest", "Continue");   % NaN found while reading
+            q4dtest.dialogs("queue", "quest", "No");         % ... and again in Alignment: don't swap bytes
             tc.importFile(p);
             tc.verifyEqual(string(tc.App.Mode.Value), "Alignment");
             q4dtest.dialogs("queue", "quest", "No");      % don't swap bytes
@@ -51,7 +52,8 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             p = q4dtest.writeRaw(fullfile(tc.TempDir, "nan_preview.bin"), data);
             tc.fillImportForm(p);
             q4dtest.dialogs("queue", "quest", "Set NaNs to 0");
-            tc.press(tc.App.PreviewButton);
+            % PreviewButton is hidden; users preview with the frame-position buttons
+            tc.uiPress(tc.App.PreviewFrame_1_1);
             tc.verifyFalse(any(isnan(tc.App.images.Preview), "all"));
         end
     end

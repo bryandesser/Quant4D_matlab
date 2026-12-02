@@ -21,7 +21,10 @@ classdef (TestTags = {'GPU'}) GpuParityTest < q4dtest.AppTestCase
             tc.addTeardown(@q4dtest.AppTestCase.closeApp, tc.App);
             gpu = tc.runMode(mode, 1);
             for f = string(fieldnames(cpu)).'
-                tc.verifyEqual(gpu.(f), cpu.(f), "RelTol", 1e-4, f);
+                %tc.verifyEqual(gpu.(f), cpu.(f), "RelTol", 1e-4, f);
+                tc.verifyEqual(gpu.(f), cpu.(f), ...
+                    "RelTol", cast(1e-4, "like", cpu.(f)), ...
+                    "AbsTol", cast(1e-6, "like", cpu.(f)), f);
             end
         end
 

@@ -58,7 +58,9 @@ classdef ReaderTest < matlab.unittest.TestCase
                                   Binning=2, PixelStart=[3 1], NumPixels=[10 8]);
             sub = tc.Data(3:22, 1:16, :, :);
             expected = squeeze(sum(sum(reshape(sub, 2, 10, 2, 8, 6, 4), 1), 3));
-            tc.verifyEqual(out, single(expected), "AbsTol", 1e-5);
+            % sums of singles in a different order differ by ~1 ulp; compare in double, since
+            % verifyEqual does not apply tolerances to single values
+            tc.verifyEqual(double(out), double(expected), "AbsTol", 1e-5);
         end
 
         function samplingTakesEveryNthPosition(tc, order)
@@ -95,12 +97,12 @@ classdef ReaderTest < matlab.unittest.TestCase
 
         function noFileHandleLeak(tc)
             p = q4dtest.writeRaw(tc.file(), tc.Data);
-            before = numel(fopen("all"));
+            before = q4dtest.openFileCount();
             try
                 quant4d.readRaw(p, [24 16 6 5]);   % errors half-way
             catch
             end
-            tc.verifyEqual(numel(fopen("all")), before);
+            tc.verifyEqual(q4dtest.openFileCount(), before);
         end
 
         % ---------------- HDF5 ----------------
@@ -132,7 +134,9 @@ classdef ReaderTest < matlab.unittest.TestCase
                                    Sampling=2, FrameStart=[2 1]);
             sub = tc.Data(3:22, 1:16, 2:2:6, 1:2:4);
             expected = squeeze(sum(sum(reshape(sub, 2, 10, 2, 8, 3, 2), 1), 3));
-            tc.verifyEqual(out, single(expected), "AbsTol", 1e-5);
+            % sums of singles in a different order differ by ~1 ulp; compare in double, since
+            % verifyEqual does not apply tolerances to single values
+            tc.verifyEqual(double(out), double(expected), "AbsTol", 1e-5);
         end
     end
 

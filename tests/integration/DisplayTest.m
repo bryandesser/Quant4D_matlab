@@ -26,14 +26,14 @@ classdef DisplayTest < q4dtest.AppTestCase
 
         function brightnessSliderUpdatesUserData(tc)
             tc.App.DisplayImage.Value = 'Real';
-            tc.type(tc.App.DisplayBrightnessSpinner, 70);
+            tc.uiType(tc.App.DisplayBrightnessSpinner, 70);
             tc.verifyEqual(tc.App.image_axes.Real.UserData.brightness, 70);
             tc.verifyEqual(tc.App.DisplayBrightness.Value, 70);
         end
 
         function histogramBoxDragChangesContrast(tc)
             % drag the histogram range box's right edge inwards: contrast must go up
-            tc.choose(tc.App.DisplayImage, 'Real-space');
+            tc.uiChoose(tc.App.DisplayImage, 'Real-space');
             before = tc.App.DisplayContrast.Value;
             box = tc.App.annotations.hist.Hi;
             tc.drag(tc.App.HistogramAxes, box.Position, box.Position - [0.3*box.Position(1) 0]);
@@ -49,7 +49,7 @@ classdef DisplayTest < q4dtest.AppTestCase
         end
 
         function axisFlipButtons(tc)
-            tc.press(tc.App.ReverseRealX);
+            tc.uiPress(tc.App.ReverseRealX);
             tc.verifyEqual(string(tc.App.image_axes.Real.XDir), "reverse");
             tc.verifyEqual(string(tc.App.image_axes.ColorWheel.XDir), "reverse", "colour wheel follows real space");
         end
