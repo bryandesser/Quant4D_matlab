@@ -4646,7 +4646,13 @@ classdef Quant4D < matlab.apps.App
             for i_field = 1:numel(fnames)
                 field_name = fnames{i_field};
 
-                item = variable_struct.(field_name);
+                % struct arrays (e.g. sys_constants.gpu: empty with no GPU,
+                % 1xN with several GPUs) - show the first element's layout
+                if isempty(variable_struct)
+                    item = [];
+                else
+                    item = variable_struct(1).(field_name);
+                end
 
                 % recursively interrogate struct
                 if isa(item,'struct')
