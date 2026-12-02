@@ -70,6 +70,6 @@ jobs:
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
       - name: Run GPU tests
-        uses: matlab-actions/run-build@v2
+        uses: matlab-actions/run-command@v2
         with:
-          tasks: testGPU
+          command: cd('${{ github.workspace }}'); buildtool testGPU
