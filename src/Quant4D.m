@@ -3097,7 +3097,7 @@ classdef Quant4D < matlab.apps.App
                     
                     % Gamma line
                     x = linspace(image_low,image_high,100);
-                    y = ((x-image_low)/(image_high-image_low)).^user_data.gamma.*range(hist_ax.YLim) + hist_ax.YLim(1);
+                    y = ((x-image_low)/(image_high-image_low)).^user_data.gamma.*diff(hist_ax.YLim) + hist_ax.YLim(1);
                     app.annotations.hist.gamCrv = plot(hist_ax, ...
                                                        x, y, ...
                                                        "Color", "k", ...
@@ -3164,7 +3164,7 @@ classdef Quant4D < matlab.apps.App
                          [i_lo ymid]})
                     
                     % Limit ROI translating area
-                    drawing_area = [hist_ax.XLim(1), ymid, range(hist_ax.XLim), 0];
+                    drawing_area = [hist_ax.XLim(1), ymid, diff(hist_ax.XLim), 0];
                     
                     if any(isinf(drawing_area))
                         drawing_area = "auto";
@@ -4105,8 +4105,8 @@ classdef Quant4D < matlab.apps.App
                     % mouse wheel scroll; VerticalScrollCount == -1 for an
                     % upward scroll and == 1 for a downward scroll
                     zoom_amount = 0.05*[-1 1]*event.VerticalScrollCount;
-                    zoom_ax.XLim = zoom_ax.XLim + range(zoom_ax.XLim)*zoom_amount;
-                    zoom_ax.YLim = zoom_ax.YLim + range(zoom_ax.YLim)*zoom_amount;
+                    zoom_ax.XLim = zoom_ax.XLim + diff(zoom_ax.XLim)*zoom_amount;
+                    zoom_ax.YLim = zoom_ax.YLim + diff(zoom_ax.YLim)*zoom_amount;
 
                     % get axis limits for the given space
                     if contains(source.Tag, "Real") || contains(source.Tag, "Preview")
@@ -4116,8 +4116,8 @@ classdef Quant4D < matlab.apps.App
                     end
 
                     % check limits
-                    zoom_range_x = range(zoom_ax.XLim);
-                    zoom_range_y = range(zoom_ax.YLim);
+                    zoom_range_x = diff(zoom_ax.XLim);
+                    zoom_range_y = diff(zoom_ax.YLim);
                     ax_range_x = diff(lim(1:2));
                     ax_range_y = diff(lim(3:4));
 
@@ -4407,7 +4407,7 @@ classdef Quant4D < matlab.apps.App
             end
             
             % Draw ROIs on Real-space images, except the mask image
-            real_space_limits = range([app.image_axes.Real.XLim; app.image_axes.Real.YLim]'); 
+            real_space_limits = [diff(app.image_axes.Real.XLim), diff(app.image_axes.Real.YLim)]; 
             pos = [app.RealROIFrameX.Value app.RealROIFrameY.Value];
 
             for selection_index = app.ui_groups.image_id(app.ui_groups.image_space == "Real" & app.ui_groups.image_type ~= "Mask")'
@@ -7905,9 +7905,9 @@ classdef Quant4D < matlab.apps.App
                         case "File"
                             % Allow transpose/rotate 90° if diffraction
                             % image is square
-                            app.CustomDetectorTranspose.Enable = ~range(app.dataset_parameters.n_pixels);
+                            app.CustomDetectorTranspose.Enable = all(app.dataset_parameters.n_pixels == app.dataset_parameters.n_pixels(1));
                             set(app.CustomDetectorRotationStep, ...
-                                "Value", 180 - ~range(app.dataset_parameters.n_pixels)*90, ...
+                                "Value", 180 - all(app.dataset_parameters.n_pixels == app.dataset_parameters.n_pixels(1))*90, ...
                                 "Enable", "off");
                         
                         case "Math"
