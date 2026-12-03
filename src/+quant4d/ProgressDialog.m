@@ -22,6 +22,7 @@ classdef ProgressDialog < handle
 
     properties (SetAccess = private)
         Dialog = []
+        Figure = []     % window the dialog lives on
     end
 
     properties (Dependent, SetAccess = private)
@@ -42,6 +43,7 @@ classdef ProgressDialog < handle
             end
             % uninterruptible: indeterminate bar, no Cancel button;
             % interruptible: determinate bar (see update) with a Cancel button
+            obj.Figure = fig;
             obj.Dialog = uiprogressdlg(fig, ...
                 "Message", msg, ...
                 "Title", title, ...
@@ -51,7 +53,7 @@ classdef ProgressDialog < handle
 
         function update(obj, fraction, msg)
             % Set the bar to `fraction` (0..1) and optionally replace the message
-            if isempty(obj.Dialog) || ~isvalid(obj.Dialog)
+            if ~obj.isOpen()
                 return
             end
             if ~obj.Dialog.Indeterminate
@@ -63,19 +65,20 @@ classdef ProgressDialog < handle
         end
 
         function tf = get.Cancelled(obj)
-            % Cancel pressed, or the dialog went away with its window.
+            % Cancel pressed, or its window was closed (deleting a figure does
+            % not delete its uiprogressdlg, so check the window too).
             % No dialog at all (no visible window): never cancelled.
             if isempty(obj.Dialog)
                 tf = false;
             else
-                tf = ~isvalid(obj.Dialog) || obj.Dialog.CancelRequested;
+                tf = ~obj.isOpen() || obj.Dialog.CancelRequested;
             end
         end
 
         function delete(obj)
             fcn = obj.DeleteFcn;
             obj.DeleteFcn = [];
-            if ~isempty(obj.Dialog) && isvalid(obj.Dialog)
+            if obj.isOpen()
                 close(obj.Dialog);
             end
             if iscell(fcn) && ~isempty(fcn)
@@ -83,6 +86,12 @@ classdef ProgressDialog < handle
             elseif isa(fcn, "function_handle")
                 fcn(obj, []);
             end
+        end
+    end
+
+    methods (Access = private)
+        function tf = isOpen(obj)
+            tf = ~isempty(obj.Dialog) && isvalid(obj.Dialog) && isvalid(obj.Figure);
         end
     end
 
