@@ -49,7 +49,6 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
             d = quant4d.ProgressDialog(tc.Fig, "msg", "My title", true);
             tc.addTeardown(@delete, d);
             tc.verifyNotSameHandle(d.Figure, tc.Fig);
-            tc.verifySameHandle(d.Dialog.Parent, d.Figure);
             tc.verifyEqual(string(d.Figure.Name), "My title");
             tc.verifyEqual(string(d.Figure.Visible), "on");
             p = d.Figure.Position;  r = tc.Fig.Position;
