@@ -4773,6 +4773,21 @@ classdef Quant4D < matlab.apps.App
                 debug (1,1) {mustBeNumericOrLogical} = false;
             end
 
+            % Quant4D 3.0 needs MATLAB R2026b or newer. The app installer cannot
+            % enforce a minimum release, so stop here with a clear message instead
+            % of failing later with an obscure error.
+            if isMATLABReleaseOlderThan("R2026b")
+                msg = sprintf("Quant4D needs MATLAB R2026b or newer.\nThis is MATLAB R%s; please update MATLAB to use Quant4D.", ...
+                              version('-release'));
+                try
+                    delete(app)
+                catch
+                    delete(findall(groot, "Type", "figure", "-and", "Name", "Quant4D"))
+                end
+                errordlg(msg, "Quant4D: MATLAB release not supported", "modal");
+                error("Quant4D:unsupportedRelease", "%s", msg)
+            end
+
             debug_time = tic;
 
             % add app to workspace for user interaction
