@@ -170,7 +170,7 @@
                                                             <Label name='ImagestoSaveMultiselectwithCtrlShiftLabel'>
                                                                 <HorizontalAlignment>'center'</HorizontalAlignment>
                                                                 <Layout>
-                                                                    <Column>[1 2]</Column>
+                                                                    <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Images to Save (Multi-select with Ctrl/Shift)'</Text>
@@ -2590,7 +2590,7 @@
                                                             <Label name='MathExample'>
                                                                 <Interpreter>'html'</Interpreter>
                                                                 <Layout>
-                                                                    <Column>[1 2]</Column>
+                                                                    <Column>1</Column>
                                                                     <Row>[1 2]</Row>
                                                                 </Layout>
                                                                 <Text>{'&lt;center&gt;&lt;b&gt;Syntax Examples&lt;/b&gt;&lt;/center&gt;• Union of B and C, then intersects with A:'; '&lt;b style="font-family:''Consolas''"&gt;  A &amp; (B | C)&lt;/b&gt;'; '• A squared plus B times C (element-wisely), then transposed:'; '&lt;b style="font-family:''Consolas''"&gt;  (A.^2 + B .* C)''&lt;/b&gt;'; '• Concatenates (on X-dimension) A''s Rows 1-3  to B''s Rows 4-to-last:'; '&lt;b style="font-family:''Consolas''"&gt;  [A(1:3,:) ; B(4:end,:)]&lt;/b&gt;'}</Text>
@@ -3079,7 +3079,7 @@
                                             </NumericEditField>
                                             <Label name='AnnularStepLabel'>
                                                 <Layout>
-                                                    <Column>[1 4]</Column>
+                                                    <Column>[1 2]</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>'Annular Integration Step'</Text>

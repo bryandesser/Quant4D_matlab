@@ -60,6 +60,20 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.saveImages("Real", tiff=false, png=true);
             tc.verifyTrue(isfile(tc.imageFile("Real") + ".png"));
         end
+
+        function pngWithAnnotationsExportsTheAxes(tc)
+            % print() refused the image windows (they hold UI components) and left
+            % the app locked; the annotated PNG now comes from exportgraphics
+            tc.App.images.Real = reshape(single(1:prod(tc.SCAN)), tc.SCAN);
+            tc.App.plot_image(tc.event(tc.App.UpdateImages), "Real");
+            tc.App.SaveImageDPI.Value = 72;
+            tc.saveImages("Real", tiff=false, png=true, annotations=true);
+            f = tc.imageFile("Real") + ".png";
+            tc.assertTrue(isfile(f));
+            tc.verifyEqual(size(imread(f), 3), 3);
+            tc.verifyEqual(string(tc.App.SavePanel.Enable), "on", ...
+                "windows are re-enabled after saving");
+        end
     end
 
     properties (TestParameter)
@@ -78,11 +92,12 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function saveImages(tc, id, opts)
             arguments
                 tc; id (1,1) string; opts.tiff (1,1) logical; opts.png (1,1) logical
+                opts.annotations (1,1) logical = false
             end
             tc.App.SaveTabGroup.SelectedTab = tc.App.SaveImagesTab;
             tc.App.SaveImageTIFF.Value = opts.tiff;
             tc.App.SaveImagePNG.Value = opts.png;
-            tc.App.SaveImageAnnotations.Value = false;
+            tc.App.SaveImageAnnotations.Value = opts.annotations;
             tc.App.SaveImageList.Value = {char(id)};
             tc.uiPress(tc.App.SaveExport);
         end

@@ -1394,45 +1394,54 @@ classdef Quant4D < matlab.apps.App
             tagstruct = struct('PlanarConfiguration',Tiff.PlanarConfiguration.Chunky,'Compression',Tiff.Compression.None, ...
                 'SampleFormat',Tiff.SampleFormat.IEEEFP,'Photometric',Tiff.Photometric.MinIsBlack,'BitsPerSample',32);
 
-            for id = reshape(string(app.SaveImageList.Value),1,[])
-                imgfile = fullfile(app.SaveDirectoryPath.Value, app.SaveImageList.Items{app.SaveImageList.ItemsData == id});
+            % Any error must still close the progress dialog, which re-enables the windows
+            try
+                for id = reshape(string(app.SaveImageList.Value),1,[])
+                    imgfile = fullfile(app.SaveDirectoryPath.Value, app.SaveImageList.Items{app.SaveImageList.ItemsData == id});
 
-                if app.SaveImagePNG.Value
-                    if app.SaveImageAnnotations.Value
-                        print(app.figures.(id), imgfile, '-dpng', "-r"+num2str(app.SaveImageDPI.Value))
-                    else
-                        imgd = app.image_displays.(id);
-                        imwrite(ind2rgb(round(255*imgd.CData)+1,app.image_axes.(id).Colormap).*imgd.AlphaData, [imgfile '.png'])
-                    end
-                end
-
-                if app.SaveImageTIFF.Value
-                    if id == "DiffractionMask" && app.Mode.Value == "DPC"
-                        % Save all mask segments into a TIFF stack; start a new file, as
-                        % 'append' would add to the stack left by a previous save
-                        if isfile([imgfile '.tif'])
-                            delete([imgfile '.tif']);
+                    if app.SaveImagePNG.Value
+                        if app.SaveImageAnnotations.Value
+                            % print() refuses figures that hold UI components (R2025a+): export the
+                            % axes with their overlays and colorbar instead
+                            exportgraphics(app.image_axes.(id), [imgfile '.png'], "Resolution", app.SaveImageDPI.Value)
+                        else
+                            imgd = app.image_displays.(id);
+                            imwrite(ind2rgb(round(255*imgd.CData)+1,app.image_axes.(id).Colormap).*imgd.AlphaData, [imgfile '.png'])
                         end
-                        for j = 1:app.NRung.Value
-                            for i = 1:app.NSeg.Value
-                                im = uint8(reshape(app.masks.Seg(app.NSeg.Value*(j-1)+i, :), app.dataset_parameters.n_pixels))';
-                                imwrite(im, [imgfile '.tif'], 'WriteMode','append');
+                    end
+
+                    if app.SaveImageTIFF.Value
+                        if id == "DiffractionMask" && app.Mode.Value == "DPC"
+                            % Save all mask segments into a TIFF stack; start a new file, as
+                            % 'append' would add to the stack left by a previous save
+                            if isfile([imgfile '.tif'])
+                                delete([imgfile '.tif']);
                             end
+                            for j = 1:app.NRung.Value
+                                for i = 1:app.NSeg.Value
+                                    im = uint8(reshape(app.masks.Seg(app.NSeg.Value*(j-1)+i, :), app.dataset_parameters.n_pixels))';
+                                    imwrite(im, [imgfile '.tif'], 'WriteMode','append');
+                                end
+                            end
+                        elseif id == "DiffractionMask" && app.Mode.Value == "CoM"
+                            im = uint8(app.masks.annular)';
+                            imwrite(im, [imgfile '.tif']);
+                        else
+                            % Other images (and "DiffractionMask" from `app.images.DiffractionMask` for other Detector Modes)
+                            t = Tiff([imgfile '.tif'], "w");
+                            im = app.images.(id)';
+                            [tagstruct.ImageLength, tagstruct.ImageWidth] = size(im);
+                            tagstruct.SamplesPerPixel = size(im,3);
+                            t.setTag(tagstruct);
+                            t.write(single(im));
+                            t.close();
                         end
-                    elseif id == "DiffractionMask" && app.Mode.Value == "CoM"
-                        im = uint8(app.masks.annular)';
-                        imwrite(im, [imgfile '.tif']);
-                    else
-                        % Other images (and "DiffractionMask" from `app.images.DiffractionMask` for other Detector Modes)
-                        t = Tiff([imgfile '.tif'], "w");
-                        im = app.images.(id)';
-                        [tagstruct.ImageLength, tagstruct.ImageWidth] = size(im);
-                        tagstruct.SamplesPerPixel = size(im,3);
-                        t.setTag(tagstruct);
-                        t.write(single(im));
-                        t.close();
                     end
                 end
+            catch err
+                delete(app.tmp_variables.progress_dialog);
+                notification_dialog(app, "error", sprintf("Saving images failed:\n%s", err.message), "Image Saving");
+                return
             end
 
             delete(app.tmp_variables.progress_dialog);
@@ -2761,6 +2770,7 @@ classdef Quant4D < matlab.apps.App
                                       '*.*','All Files (*.*)'}, ...
                                       sprintf("Select a mask image with shape [%d,%d]",data_size), ...
                                       "MultiSelect", "off");
+            raise_windows(app);
             
             % get file extension
             try
@@ -3425,15 +3435,15 @@ classdef Quant4D < matlab.apps.App
         end
 
         function wait_bar = progress_dialog(app, msg, title_name, interruptible, parent)
-            % Progress dialog (uiprogressdlg) shown inside one of the app windows
+            % Progress dialog (uiprogressdlg) in its own small, free-floating window
             %
             % Parameters:
             %    app (Quant4D)
             %    msg (str) : dialog message
             %    title_name (str) : dialog title
             %    interruptible (bool) : can the dialog be interrupted (Cancel button)
-            %    parent (matlab.ui.Figure) : preferred window (default: Diffraction); if it is
-            %                                hidden, the first visible app window is used
+            %    parent (matlab.ui.Figure) : window to centre the dialog over (default: Diffraction);
+            %                                if hidden, the first visible app window, else the screen
             %
             % Returns:
             %    wait_bar (quant4d.ProgressDialog) : dialog to display progress
@@ -3456,10 +3466,10 @@ classdef Quant4D < matlab.apps.App
                 title_name = "(Uninterruptible) "+title_name;
             end
 
-            % uiprogressdlg inside an app window rather than waitbar(), whose separate
-            % Java figure ran out of memory on Windows without a GPU.
+            % uiprogressdlg in its own uifigure rather than waitbar(), whose Java figure
+            % ran out of memory on Windows without a GPU; not inside an app window, which
+            % can be too narrow (clipping) or hidden.
             % Uninterruptible: indeterminate bar without a Cancel button.
-            % uiprogressdlg needs a visible window: fall back to any visible app window.
             wait_bar = quant4d.ProgressDialog([parent; app.ui_groups.all_figures(:)], msg, title_name, interruptible);
 
             % For uninterruptible process:
@@ -3521,6 +3531,68 @@ classdef Quant4D < matlab.apps.App
             app.memfile = [];
             app.dataset_parameters = [];
             app.previous_values = [];
+        end
+
+        function fix_icon_paths(app)
+            % Point button icons and images at the app's own `icons` folder.
+            % Quant4D.xml stores them as './././icons/<file>', which MATLAB resolves
+            % against the current folder when Quant4D.m is run from source, leaving
+            % empty buttons. (The packaged app resolves them correctly.)
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %
+            % Returns:
+            %    None
+
+            appdir = fileparts(mfilename('fullpath'));
+            xmlfile = fullfile(appdir, 'Quant4D.xml');
+            if ~isfile(xmlfile)
+                return
+            end
+            try
+                txt = fileread(xmlfile);
+                % each <Icon>/<ImageSource> belongs to the last component named before it
+                [name_at, names] = regexp(txt, "name='(\w+)'", 'start', 'tokens');
+                [icon_at, icons] = regexp(txt, "<(Icon|ImageSource)>'[^']*?([^/']+)'</\1>", 'start', 'tokens');
+                for k = 1:numel(icon_at)
+                    owner = names{find(name_at < icon_at(k), 1, 'last')}{1};
+                    prop = icons{k}{1};
+                    file = fullfile(appdir, 'icons', icons{k}{2});
+                    if isprop(app, owner) && isvalid(app.(owner)) && isprop(app.(owner), prop) && isfile(file)
+                        app.(owner).(prop) = file;
+                    end
+                end
+            catch err
+                warning("Quant4D:icons", "Could not set button icons: %s", err.message)
+            end
+        end
+
+        function raise_windows(app, top)
+            % Bring the app's visible windows to the front, `top` last so it ends on top.
+            % File/folder pickers on Windows leave them behind the MATLAB desktop.
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    top (matlab.ui.Figure) : window to put on top (default: main window)
+            %
+            % Returns:
+            %    None
+
+            arguments
+                app
+                top = app.Quant4D_Fig
+            end
+
+            drawnow
+            for f = reshape(app.ui_groups.all_figures, 1, [])
+                if isvalid(f) && f.Visible == "on" && f ~= top
+                    figure(f)
+                end
+            end
+            if isvalid(top) && top.Visible == "on"
+                figure(top)
+            end
         end
 
         function enable_windows(app, state)
@@ -3749,6 +3821,9 @@ classdef Quant4D < matlab.apps.App
             app.figures.Preview.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Diffraction_Pattern.png');
             app.figures.DiffractionMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
             app.figures.RealMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
+
+            % Button icons and images, which App Designer stores relative to the app
+            fix_icon_paths(app)
             
             % Group all "Show ... Window" buttons related to CoM/DPC
             app.ui_groups.CoM_buttons = [findobj(app.ShowImageWindowsGrid,'-regexp', "Tag",'CoM'); ...
@@ -4861,8 +4936,10 @@ classdef Quant4D < matlab.apps.App
                     
                     else
                         if event.Source == app.ImportData
-                            % Import data
+                            % Import data; hide the Import window now so it does not cover
+                            % the Preview window and progress dialog during the import
                             app.figures.Import.Visible = "off";
+                            drawnow
                             
                             % unload data unless `SwapDataset` is ticked
                             unload_data(app, app.SwapDataset.Value)
@@ -4913,8 +4990,8 @@ classdef Quant4D < matlab.apps.App
                                                  '*.*','All Files'}, ...
                                                  'Select 4DSTEM Dataset', start_dir);
                 
-                % Force to show
-                set(app.figures.Import,"Visible", "off","Visible", "on");
+                % The picker leaves the app windows behind the MATLAB desktop (Windows)
+                raise_windows(app, app.figures.Import);
                 
                 if fileName
                     app.ImportFilePath.Value = fullfile(fileDir, fileName);
@@ -5478,8 +5555,7 @@ classdef Quant4D < matlab.apps.App
                 
                 case app.SaveDirectoryButton
                     directory = uigetdir(app.SaveDirectoryPath.Value, 'Select Directory to Save Images');
-                    drawnow
-                    figure(app.figures.Save)
+                    raise_windows(app, app.figures.Save);
                     if directory
                         app.SaveDirectoryPath.Value = directory;
                     end

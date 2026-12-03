@@ -1,6 +1,7 @@
 classdef ProgressDialogTest < matlab.unittest.TestCase
     %PROGRESSDIALOGTEST  quant4d.ProgressDialog, the uiprogressdlg wrapper that
     %   replaced waitbar() (whose Java figure ran out of memory on GPU-less Windows).
+    %   The dialog lives in its own small window, centred over a visible app window.
 
     properties
         Fig
@@ -15,8 +16,7 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
 
     methods (TestMethodSetup)
         function makeFigure(tc)
-            % uiprogressdlg only opens on a visible figure
-            tc.Fig = uifigure("Visible", "on");
+            tc.Fig = uifigure("Visible", "on", "Position", [200 200 300 600]);
             tc.addTeardown(@() delete(tc.Fig(isvalid(tc.Fig))));
         end
     end
@@ -27,6 +27,9 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
             tc.addTeardown(@delete, d);
             tc.verifyTrue(d.Dialog.Indeterminate);
             tc.verifyFalse(d.Dialog.Cancelable);
+            tc.verifyFalse(d.Cancelled);
+            close(d.Figure);                       % close request is ignored
+            tc.verifyTrue(isvalid(d.Figure));
             tc.verifyFalse(d.Cancelled);
         end
 
@@ -42,44 +45,50 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
             tc.verifyEqual(string(d.Dialog.Message), "quarter");
         end
 
-        function hiddenPreferredWindowFallsBackToVisibleOne(tc)
+        function opensInItsOwnWindowCentredOverTheAppWindow(tc)
+            d = quant4d.ProgressDialog(tc.Fig, "msg", "My title", true);
+            tc.addTeardown(@delete, d);
+            tc.verifyNotSameHandle(d.Figure, tc.Fig);
+            tc.verifySameHandle(d.Dialog.Parent, d.Figure);
+            tc.verifyEqual(string(d.Figure.Name), "My title");
+            tc.verifyEqual(string(d.Figure.Visible), "on");
+            p = d.Figure.Position;  r = tc.Fig.Position;
+            tc.verifyEqual(p(1) + p(3)/2, r(1) + r(3)/2, AbsTol=5);
+            tc.verifyEqual(p(2) + p(4)/2, r(2) + r(4)/2, AbsTol=5);
+            tc.verifyGreaterThan(p(3), r(3));     % wider than the narrow app window
+        end
+
+        function hiddenWindowsStillGetADialog(tc)
             % the app's Diffraction/Preview windows can be hidden (e.g. GPU transfer on import)
             hidden = uifigure("Visible", "off");
             tc.addTeardown(@delete, hidden);
-            d = quant4d.ProgressDialog([hidden; tc.Fig], "msg", "title", true);
+            d = quant4d.ProgressDialog(hidden, "msg", "title", true);
             tc.addTeardown(@delete, d);
             tc.verifyNotEmpty(d.Dialog);
+            tc.verifyEqual(string(d.Figure.Visible), "on");
             tc.verifyFalse(d.Cancelled);
-            delete(tc.Fig);                        % it lives on the visible window ...
-            tc.verifyTrue(d.Cancelled);            % ... so it goes away with it
+            d.update(0.5, "half");
+            tc.verifyEqual(d.Dialog.Value, 0.5, AbsTol=1e-12);
         end
 
-        function noVisibleWindowRunsSilentlyAndNeverCancels(tc)
-            hidden = uifigure("Visible", "off");
-            tc.addTeardown(@delete, hidden);
-            d = quant4d.ProgressDialog(hidden, "msg", "title", true);
-            tc.verifyEmpty(d.Dialog);
-            tc.verifyFalse(d.Cancelled);           % an export must not cancel itself
-            d.update(0.5, "no error without a dialog");
-            delete(d);
-        end
-
-        function deleteClosesDialogAndRunsDeleteFcn(tc)
+        function deleteClosesDialogAndWindowAndRunsDeleteFcn(tc)
             d = quant4d.ProgressDialog(tc.Fig, "msg", "title", true);
-            dlg = d.Dialog;
+            dlg = d.Dialog;  win = d.Figure;
             calls = {};
             function record(~, ~, tag), calls{end+1} = tag; end
             d.DeleteFcn = {@record, "cell form"};
             delete(d);
             tc.verifyFalse(isvalid(dlg));
+            tc.verifyFalse(isvalid(win));
             tc.verifyEqual(calls, {"cell form"});
+            tc.verifyTrue(isvalid(tc.Fig));        % the app window is untouched
         end
 
-        function cancelledOnceItsWindowIsGone(tc)
-            % the export loop stops if the dialog disappears with its window
+        function closingTheWindowCancels(tc)
+            % the export loop stops if the user closes the progress window
             d = quant4d.ProgressDialog(tc.Fig, "msg", "title", true);
             tc.addTeardown(@delete, d);
-            delete(tc.Fig);
+            close(d.Figure);
             tc.verifyTrue(d.Cancelled);
             d.update(0.5, "no error after the window closed");
         end
