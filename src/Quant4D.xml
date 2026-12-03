@@ -1482,7 +1482,7 @@
                                                             </Slider>
                                                             <Button name='ShowMaskWindow'>
                                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                <Icon>'././icons/Aperture.png'</Icon>
+                                                                <Icon>'./icons/Aperture.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>4</Row>
@@ -1517,7 +1517,7 @@
                                                             </Slider>
                                                             <Button name='DisplayGammaReset'>
                                                                 <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/gamma.png'</Icon>
+                                                                <Icon>'./icons/gamma.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>3</Row>
@@ -1550,7 +1550,7 @@
                                                             </Slider>
                                                             <Button name='DisplayContrastReset'>
                                                                 <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/contrast.png'</Icon>
+                                                                <Icon>'./icons/contrast.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>2</Row>
@@ -1583,7 +1583,7 @@
                                                             </Slider>
                                                             <Button name='DisplayBrightnessReset'>
                                                                 <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/brightness.png'</Icon>
+                                                                <Icon>'./icons/brightness.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -1648,7 +1648,7 @@
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
                                                             <StateButton name='DispColorMapInvert'>
-                                                                <Icon>'././icons/invertColors.png'</Icon>
+                                                                <Icon>'./icons/invertColors.png'</Icon>
                                                                 <Layout>
                                                                     <Column>4</Column>
                                                                     <Row>2</Row>
@@ -1675,7 +1675,7 @@
                                                                 <Text>'Colormap'</Text>
                                                             </Label>
                                                             <StateButton name='DisplayLock'>
-                                                                <Icon>'././icons/link.png'</Icon>
+                                                                <Icon>'./icons/link.png'</Icon>
                                                                 <Layout>
                                                                     <Column>4</Column>
                                                                     <Row>1</Row>
@@ -1703,7 +1703,7 @@
                                                             </Label>
                                                             <Button name='ShowImageWindow'>
                                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                <Icon>'././icons/frontWindow.png'</Icon>
+                                                                <Icon>'./icons/frontWindow.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -1860,7 +1860,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </DropDown>
                                                                                                                     <Image name='RotateDiffractionIcon'>
-                                                                                                                        <ImageSource>'././icons/right_rotate.png'</ImageSource>
+                                                                                                                        <ImageSource>'./icons/right_rotate.png'</ImageSource>
                                                                                                                         <Layout>
                                                                                                                             <Column>6</Column>
                                                                                                                             <Row>1</Row>
@@ -1868,7 +1868,7 @@
                                                                                                                         <Tooltip>'Rotate View'</Tooltip>
                                                                                                                     </Image>
                                                                                                                     <StateButton name='ReverseDiffractionY'>
-                                                                                                                        <Icon>'././icons/axis-y.png'</Icon>
+                                                                                                                        <Icon>'./icons/axis-y.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>4</Column>
                                                                                                                             <Row>1</Row>
@@ -1880,7 +1880,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </StateButton>
                                                                                                                     <StateButton name='ReverseDiffractionX'>
-                                                                                                                        <Icon>'././icons/axis-x.png'</Icon>
+                                                                                                                        <Icon>'./icons/axis-x.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>3</Column>
                                                                                                                             <Row>1</Row>
@@ -1891,7 +1891,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </StateButton>
                                                                                                                     <StateButton name='ShowDiffractionAxes'>
-                                                                                                                        <Icon>'././icons/axes.png'</Icon>
+                                                                                                                        <Icon>'./icons/axes.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>2</Column>
                                                                                                                             <Row>1</Row>
@@ -2022,7 +2022,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </DropDown>
                                                                                                                     <Image name='RotateRealIcon'>
-                                                                                                                        <ImageSource>'././icons/right_rotate.png'</ImageSource>
+                                                                                                                        <ImageSource>'./icons/right_rotate.png'</ImageSource>
                                                                                                                         <Layout>
                                                                                                                             <Column>6</Column>
                                                                                                                             <Row>1</Row>
@@ -2030,7 +2030,7 @@
                                                                                                                         <Tooltip>'Rotate View'</Tooltip>
                                                                                                                     </Image>
                                                                                                                     <StateButton name='ReverseRealY'>
-                                                                                                                        <Icon>'././icons/axis-y.png'</Icon>
+                                                                                                                        <Icon>'./icons/axis-y.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>4</Column>
                                                                                                                             <Row>1</Row>
@@ -2042,7 +2042,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </StateButton>
                                                                                                                     <StateButton name='ReverseRealX'>
-                                                                                                                        <Icon>'././icons/axis-x.png'</Icon>
+                                                                                                                        <Icon>'./icons/axis-x.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>3</Column>
                                                                                                                             <Row>1</Row>
@@ -2053,7 +2053,7 @@
                                                                                                                         <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                     </StateButton>
                                                                                                                     <StateButton name='ShowRealAxes'>
-                                                                                                                        <Icon>'././icons/axes.png'</Icon>
+                                                                                                                        <Icon>'./icons/axes.png'</Icon>
                                                                                                                         <Layout>
                                                                                                                             <Column>2</Column>
                                                                                                                             <Row>1</Row>
@@ -2111,7 +2111,7 @@
                                                                         <Children>
                                                                             <Button name='DisplayVectorColor'>
                                                                                 <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                                <Icon>'././icons/colorPicker.png'</Icon>
+                                                                                <Icon>'./icons/colorPicker.png'</Icon>
                                                                                 <Layout>
                                                                                     <Column>3</Column>
                                                                                     <Row>1</Row>
@@ -2212,7 +2212,7 @@
                                                                     </Button>
                                                                     <Button name='ShowColorWheelWindow'>
                                                                         <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                        <Icon>'././icons/colorwheel.png'</Icon>
+                                                                        <Icon>'./icons/colorwheel.png'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>5</Row>
@@ -2223,7 +2223,7 @@
                                                                     </Button>
                                                                     <Button name='ShowRealMaskWindow2'>
                                                                         <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                        <Icon>'././icons/Aperture.png'</Icon>
+                                                                        <Icon>'./icons/Aperture.png'</Icon>
                                                                         <Layout>
                                                                             <Column>2</Column>
                                                                             <Row>2</Row>
@@ -2244,7 +2244,7 @@
                                                                     </Button>
                                                                     <Button name='ShowDiffractionMaskWindow2'>
                                                                         <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                        <Icon>'././icons/Aperture.png'</Icon>
+                                                                        <Icon>'./icons/Aperture.png'</Icon>
                                                                         <Layout>
                                                                             <Column>2</Column>
                                                                             <Row>1</Row>
@@ -2472,7 +2472,7 @@
                                                                 <Text>'Calculation Policy'</Text>
                                                             </Label>
                                                             <Image name='CalculationPolicyIcon'>
-                                                                <ImageSource>'././icons/refresh.png'</ImageSource>
+                                                                <ImageSource>'./icons/refresh.png'</ImageSource>
                                                                 <Layout>
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
@@ -2580,7 +2580,7 @@
                                                         <RowSpacing>2</RowSpacing>
                                                         <Children>
                                                             <Image name='MathHelpIcon'>
-                                                                <ImageSource>'././icons/help.png'</ImageSource>
+                                                                <ImageSource>'./icons/help.png'</ImageSource>
                                                                 <Layout>
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
@@ -2961,7 +2961,7 @@
                                         </Children>
                                     </Panel>
                                     <Image name='AlignmentHelpIcon'>
-                                        <ImageSource>'././icons/help.png'</ImageSource>
+                                        <ImageSource>'./icons/help.png'</ImageSource>
                                         <Layout>
                                             <Column>1</Column>
                                             <Row>3</Row>
@@ -3222,7 +3222,7 @@
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
                                                     </Slider>
                                                     <StateButton name='FlipScanDirectionY'>
-                                                        <Icon>'././icons/axis-y.png'</Icon>
+                                                        <Icon>'./icons/axis-y.png'</Icon>
                                                         <Layout>
                                                             <Column>8</Column>
                                                             <Row>1</Row>
@@ -3268,7 +3268,7 @@
                                                         <Text>'Auto'</Text>
                                                     </Button>
                                                     <StateButton name='ScanDirectionLock'>
-                                                        <Icon>'././icons/lock.png'</Icon>
+                                                        <Icon>'./icons/lock.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>1</Row>
@@ -3337,7 +3337,7 @@
                                                         <Text>'Outer Radius'</Text>
                                                     </Label>
                                                     <StateButton name='AnnularRadiusLink'>
-                                                        <Icon>'././icons/link.png'</Icon>
+                                                        <Icon>'./icons/link.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>4</Row>
@@ -3469,7 +3469,7 @@
                                                                 <Text>'Mirror Rotation'</Text>
                                                             </Label>
                                                             <StateButton name='VirtualApertureMirror'>
-                                                                <Icon>'././icons/mirrored.png'</Icon>
+                                                                <Icon>'./icons/mirrored.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -3532,7 +3532,7 @@
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
                                                             <StateButton name='VirtualApertureInvert'>
-                                                                <Icon>'././icons/invertColors.png'</Icon>
+                                                                <Icon>'./icons/invertColors.png'</Icon>
                                                                 <Layout>
                                                                     <Column>7</Column>
                                                                     <Row>1</Row>
@@ -3543,7 +3543,7 @@
                                                             </StateButton>
                                                             <Button name='VirtualApertureRotateCW'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/right_rotate.png'</Icon>
+                                                                <Icon>'./icons/right_rotate.png'</Icon>
                                                                 <Layout>
                                                                     <Column>5</Column>
                                                                     <Row>1</Row>
@@ -3562,7 +3562,7 @@
                                                             </DropDown>
                                                             <Button name='VirtualApertureRotateCCW'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/left_rotate.png'</Icon>
+                                                                <Icon>'./icons/left_rotate.png'</Icon>
                                                                 <Layout>
                                                                     <Column>3</Column>
                                                                     <Row>1</Row>
@@ -3571,7 +3571,7 @@
                                                             </Button>
                                                             <Button name='VirtualApertureReset'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/home.png'</Icon>
+                                                                <Icon>'./icons/home.png'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -3722,7 +3722,7 @@
                                                 <RowSpacing>1</RowSpacing>
                                                 <Children>
                                                     <StateButton name='CustomDetectorTranspose'>
-                                                        <Icon>'././icons/transpose.png'</Icon>
+                                                        <Icon>'./icons/transpose.png'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>4</Row>
@@ -3731,7 +3731,7 @@
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <StateButton name='CustomDetectorFlipVertical'>
-                                                        <Icon>'././icons/mirrorVert.png'</Icon>
+                                                        <Icon>'./icons/mirrorVert.png'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>3</Row>
@@ -3740,7 +3740,7 @@
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <StateButton name='CustomDetectorFlipHorizontal'>
-                                                        <Icon>'././icons/mirrorHorz.png'</Icon>
+                                                        <Icon>'./icons/mirrorHorz.png'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>2</Row>
@@ -3750,7 +3750,7 @@
                                                     </StateButton>
                                                     <Button name='CustomDetectorColor'>
                                                         <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                        <Icon>'././icons/colorPicker.png'</Icon>
+                                                        <Icon>'./icons/colorPicker.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>4</Row>
@@ -3759,7 +3759,7 @@
                                                         <Tooltip>'Change color of current mask display'</Tooltip>
                                                     </Button>
                                                     <StateButton name='CustomDetectorInvert'>
-                                                        <Icon>'././icons/invertColors.png'</Icon>
+                                                        <Icon>'./icons/invertColors.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>3</Row>
@@ -3780,7 +3780,7 @@
                                                         <RowName>{}</RowName>
                                                     </Table>
                                                     <StateButton name='CustomDetectorMirror'>
-                                                        <Icon>'././icons/mirrored.png'</Icon>
+                                                        <Icon>'./icons/mirrored.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>2</Row>
@@ -3802,7 +3802,7 @@
                                                         <Children>
                                                             <Button name='CustomDetectorRotateCW'>
                                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/right_rotate.png'</Icon>
+                                                                <Icon>'./icons/right_rotate.png'</Icon>
                                                                 <Layout>
                                                                     <Column>6</Column>
                                                                     <Row>1</Row>
@@ -3812,7 +3812,7 @@
                                                             </Button>
                                                             <Button name='CustomDetectorRotateCCW'>
                                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                                <Icon>'././icons/left_rotate.png'</Icon>
+                                                                <Icon>'./icons/left_rotate.png'</Icon>
                                                                 <Layout>
                                                                     <Column>5</Column>
                                                                     <Row>1</Row>
@@ -3883,7 +3883,7 @@
                                             <Button name='CustomDetectorDeleteMask'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
                                                 <ContextMenu>CDDelContext</ContextMenu>
-                                                <Icon>'././icons/delete.png'</Icon>
+                                                <Icon>'./icons/delete.png'</Icon>
                                                 <Layout>
                                                     <Column>6</Column>
                                                     <Row>1</Row>
@@ -3911,7 +3911,7 @@
                                             </Label>
                                             <Button name='ShowDiffractionMaskWindow'>
                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                <Icon>'././icons/Aperture.png'</Icon>
+                                                <Icon>'./icons/Aperture.png'</Icon>
                                                 <Layout>
                                                     <Column>1</Column>
                                                     <Row>1</Row>
@@ -3936,7 +3936,7 @@
                                         <Children>
                                             <Button name='CustomDetectorNewGridNoCenter'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/grid_no_tb.png'</Icon>
+                                                <Icon>'./icons/grid_no_tb.png'</Icon>
                                                 <Layout>
                                                     <Column>4</Column>
                                                     <Row>1</Row>
@@ -3946,7 +3946,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewMath'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/math.png'</Icon>
+                                                <Icon>'./icons/math.png'</Icon>
                                                 <Layout>
                                                     <Column>9</Column>
                                                     <Row>1</Row>
@@ -3956,7 +3956,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewFromFile'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/openMask.png'</Icon>
+                                                <Icon>'./icons/openMask.png'</Icon>
                                                 <Layout>
                                                     <Column>8</Column>
                                                     <Row>1</Row>
@@ -3966,7 +3966,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewPolygon'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/poly.png'</Icon>
+                                                <Icon>'./icons/poly.png'</Icon>
                                                 <Layout>
                                                     <Column>7</Column>
                                                     <Row>1</Row>
@@ -3976,7 +3976,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewWedge'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/wedge.png'</Icon>
+                                                <Icon>'./icons/wedge.png'</Icon>
                                                 <Layout>
                                                     <Column>6</Column>
                                                     <Row>1</Row>
@@ -3986,7 +3986,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewBandpass'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/bandpass.png'</Icon>
+                                                <Icon>'./icons/bandpass.png'</Icon>
                                                 <Layout>
                                                     <Column>5</Column>
                                                     <Row>1</Row>
@@ -3996,7 +3996,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewGrid'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/grid.png'</Icon>
+                                                <Icon>'./icons/grid.png'</Icon>
                                                 <Layout>
                                                     <Column>3</Column>
                                                     <Row>1</Row>
@@ -4006,7 +4006,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewCircle'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'././icons/circle.png'</Icon>
+                                                <Icon>'./icons/circle.png'</Icon>
                                                 <Layout>
                                                     <Column>2</Column>
                                                     <Row>1</Row>
@@ -4131,7 +4131,7 @@
                                             </GridLayout>
                                             <Button name='ShowRealMaskWindow'>
                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                <Icon>'././icons/Aperture.png'</Icon>
+                                                <Icon>'./icons/Aperture.png'</Icon>
                                                 <Layout>
                                                     <Column>1</Column>
                                                     <Row>1</Row>
@@ -4141,7 +4141,7 @@
                                                 <Tooltip>'Show Real-space Mask'</Tooltip>
                                             </Button>
                                             <StateButton name='RealROIInvert'>
-                                                <Icon>'././icons/invertColors.png'</Icon>
+                                                <Icon>'./icons/invertColors.png'</Icon>
                                                 <Layout>
                                                     <Column>3</Column>
                                                     <Row>1</Row>
@@ -4201,7 +4201,7 @@
                         <Children>
                             <Button name='ShowSettingsWindow'>
                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                <Icon>'././icons/settings.png'</Icon>
+                                <Icon>'./icons/settings.png'</Icon>
                                 <Layout>
                                     <Column>7</Column>
                                     <Row>1</Row>
@@ -4212,7 +4212,7 @@
                             </Button>
                             <Button name='UpdateImages'>
                                 <ButtonPushedFcn>update_images</ButtonPushedFcn>
-                                <Icon>'././icons/refresh.png'</Icon>
+                                <Icon>'./icons/refresh.png'</Icon>
                                 <Layout>
                                     <Column>4</Column>
                                     <Row>1</Row>
@@ -4222,7 +4222,7 @@
                             </Button>
                             <Button name='AutoSaveImage'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
-                                <Icon>'././icons/autoSave.png'</Icon>
+                                <Icon>'./icons/autoSave.png'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
                                     <Column>3</Column>
@@ -4233,7 +4233,7 @@
                             </Button>
                             <Button name='ShowSaveWindow'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
-                                <Icon>'././icons/save.png'</Icon>
+                                <Icon>'./icons/save.png'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
                                     <Column>2</Column>
@@ -4246,7 +4246,7 @@
                                 <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
                                 <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
                                 <ContextMenu>DebugContextMenu</ContextMenu>
-                                <Icon>'././icons/import.png'</Icon>
+                                <Icon>'./icons/import.png'</Icon>
                                 <Layout>
                                     <Column>1</Column>
                                     <Row>1</Row>
@@ -4320,5 +4320,5 @@
         </RunArguments>
     </InternalData>
     <!-- Thumbnail is used by file previewers. To change how the thumbnail is captured or stored, use the App Details dialog box in App Designer. -->
-    <Thumbnail autoCapture='false'>data:image/jpg;base64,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</Thumbnail>
+    <Thumbnail autoCapture='true'>data:image/jpg;base64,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</Thumbnail>
 </MATLABApp>
