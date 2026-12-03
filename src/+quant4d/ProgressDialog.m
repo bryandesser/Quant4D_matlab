@@ -1,38 +1,45 @@
 classdef ProgressDialog < handle
 %PROGRESSDIALOG Progress bar in its own small, free-floating window.
 %
-% Wraps uiprogressdlg with the small interface Quant4D used with waitbar():
+% Replaces waitbar() with the same small interface:
 %   d = quant4d.ProgressDialog(figs, msg, title, interruptible)
 %   d.update(fraction, msg)      % instead of waitbar(fraction, d, msg)
 %   d.Cancelled                  % true once Cancel was pressed or the window closed
 %   d.DeleteFcn = fcn            % fcn(d, []) or {fcn, args...}, run on delete(d)
-%   delete(d)                    % closes the dialog and its window
+%   delete(d)                    % closes the window
 %
-% The dialog opens in a window of its own (property Figure), centred over the
-% first visible window in `figs`, or over the screen if none is visible. The app's
-% windows can be narrow or hidden, so the dialog is not drawn inside them.
+% The window is centred over the first visible window in `figs`, or over the
+% screen if none is visible (the app's windows can be narrow or hidden).
 %
-% Interruptible: determinate bar with a Cancel button; closing the window also
-% cancels. Uninterruptible: indeterminate bar, no Cancel, the window ignores close.
+% Interruptible: a bar that update() fills, and a Cancel button; closing the
+% window also cancels. Uninterruptible: message only, the window ignores close.
 %
-% waitbar() opened a Java figure that ran out of memory on Windows without a GPU
-% (software rendering), so this uses a uifigure instead.
+% The window is built from plain components rather than uiprogressdlg: a
+% uiprogressdlg in a freshly created window stayed blank while the app's
+% blocking work ran. The constructor returns only once the window is drawn.
+% (waitbar() itself ran out of Java memory on Windows without a GPU.)
 
     properties
         DeleteFcn = []
     end
 
     properties (SetAccess = private)
-        Dialog = []
-        Figure = []     % the dialog's own window
+        Figure = []             % the dialog's own window
+        Indeterminate (1,1) logical = true
+        Cancelable (1,1) logical = false
+        Value (1,1) double = 0
+        CancelButton = []
     end
 
     properties (Dependent, SetAccess = private)
         Cancelled
+        Message
     end
 
-    properties (Constant, Access = private)
-        Size = [460 170]
+    properties (Access = private)
+        Label = []
+        Bar = []
+        CancelPressed (1,1) logical = false
     end
 
     methods
@@ -43,9 +50,17 @@ classdef ProgressDialog < handle
                 title {mustBeText} = ""
                 interruptible (1,1) logical = false
             end
+            obj.Indeterminate = ~interruptible;
+            obj.Cancelable = interruptible;
+            if interruptible
+                sz = [460 170];
+            else
+                sz = [420 120];
+            end
+
             obj.Figure = uifigure( ...
                 "Name", title, ...
-                "Position", quant4d.ProgressDialog.centredOn(figs, obj.Size), ...
+                "Position", quant4d.ProgressDialog.centredOn(figs, sz), ...
                 "Resize", "off", ...
                 "WindowStyle", "alwaysontop", ...
                 "HandleVisibility", "off", ...
@@ -55,19 +70,41 @@ classdef ProgressDialog < handle
             else
                 obj.Figure.CloseRequestFcn = @(~, ~) [];          % cannot be closed
             end
-            % uninterruptible: indeterminate bar, no Cancel button;
-            % interruptible: determinate bar (see update) with a Cancel button
-            obj.Dialog = uiprogressdlg(obj.Figure, ...
-                "Message", msg, ...
-                "Indeterminate", ~interruptible, ...
-                "Cancelable", interruptible);
-            % A new window is drawn asynchronously; the caller usually starts blocking
-            % work straight away, which left it blank. getframe returns only once the
-            % window has been rendered, so wait for it (MATLAB has no "rendered" event).
+
+            g = uigridlayout(obj.Figure, [3 2], ...
+                "ColumnWidth", {'1x', 90}, ...
+                "RowHeight", {'1x', 14, 26}, ...
+                "Padding", [16 12 16 12], "RowSpacing", 10);
+            obj.Label = uilabel(g, "Text", msg, "WordWrap", "on", ...
+                "HorizontalAlignment", "left", "VerticalAlignment", "center");
+            obj.Label.Layout.Row = 1;
+            obj.Label.Layout.Column = [1 2];
+
+            if interruptible
+                obj.Bar = uigridlayout(g, [1 2], "Padding", [0 0 0 0], ...
+                    "ColumnSpacing", 0, "RowHeight", {'1x'}, "ColumnWidth", {0, '1x'}, ...
+                    "BackgroundColor", [0.88 0.88 0.88]);
+                obj.Bar.Layout.Row = 2;
+                obj.Bar.Layout.Column = [1 2];
+                uipanel(obj.Bar, "BackgroundColor", [0.00 0.45 0.74], "BorderType", "none");
+                uipanel(obj.Bar, "BackgroundColor", [0.88 0.88 0.88], "BorderType", "none");
+
+                obj.CancelButton = uibutton(g, "Text", "Cancel", ...
+                    "ButtonPushedFcn", @(~, ~) obj.requestCancel());
+                obj.CancelButton.Layout.Row = 3;
+                obj.CancelButton.Layout.Column = 2;
+            else
+                g.RowHeight = {'1x', 0, 0};
+            end
+
+            % A new window is drawn asynchronously and the caller usually starts
+            % blocking work straight away. MATLAB has no "rendered" event, but
+            % getframe returns only once the window has been drawn.
             drawnow
             try
                 getframe(obj.Figure);
             catch
+                pause(0.5)
             end
         end
 
@@ -76,26 +113,38 @@ classdef ProgressDialog < handle
             if ~obj.isOpen()
                 return
             end
-            if ~obj.Dialog.Indeterminate
-                obj.Dialog.Value = min(max(double(fraction), 0), 1);
+            if ~obj.Indeterminate
+                obj.Value = min(max(double(fraction), 0), 1);
+                if obj.Value <= 0
+                    obj.Bar.ColumnWidth = {0, '1x'};
+                elseif obj.Value >= 1
+                    obj.Bar.ColumnWidth = {'1x', 0};
+                else
+                    obj.Bar.ColumnWidth = {sprintf('%.4gx', obj.Value), sprintf('%.4gx', 1 - obj.Value)};
+                end
             end
             if nargin > 2
-                obj.Dialog.Message = msg;
+                obj.Label.Text = msg;
+            end
+            drawnow limitrate   % also lets a Cancel click through
+        end
+
+        function m = get.Message(obj)
+            if isempty(obj.Label) || ~isvalid(obj.Label)
+                m = "";
+            else
+                m = string(obj.Label.Text);
             end
         end
 
         function tf = get.Cancelled(obj)
-            % Cancel pressed, or the window was closed (deleting a figure does
-            % not delete its uiprogressdlg, so check the window too)
-            tf = ~obj.isOpen() || obj.Dialog.CancelRequested;
+            % Cancel pressed, or the window was closed
+            tf = ~obj.isOpen() || obj.CancelPressed;
         end
 
         function delete(obj)
             fcn = obj.DeleteFcn;
             obj.DeleteFcn = [];
-            if obj.isOpen()
-                close(obj.Dialog);
-            end
             if ~isempty(obj.Figure) && isvalid(obj.Figure)
                 delete(obj.Figure);
             end
@@ -108,9 +157,16 @@ classdef ProgressDialog < handle
     end
 
     methods (Access = private)
+        function requestCancel(obj)
+            obj.CancelPressed = true;
+            if isvalid(obj.CancelButton)
+                obj.CancelButton.Text = "Cancelling ...";
+                obj.CancelButton.Enable = "off";
+            end
+        end
+
         function tf = isOpen(obj)
-            tf = ~isempty(obj.Dialog) && isvalid(obj.Dialog) ...
-                && ~isempty(obj.Figure) && isvalid(obj.Figure);
+            tf = ~isempty(obj.Figure) && isvalid(obj.Figure);
         end
     end
 

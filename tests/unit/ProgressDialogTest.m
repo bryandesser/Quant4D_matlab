@@ -1,5 +1,5 @@
 classdef ProgressDialogTest < matlab.unittest.TestCase
-    %PROGRESSDIALOGTEST  quant4d.ProgressDialog, the uiprogressdlg wrapper that
+    %PROGRESSDIALOGTEST  quant4d.ProgressDialog, the progress window that
     %   replaced waitbar() (whose Java figure ran out of memory on GPU-less Windows).
     %   The dialog lives in its own small window, centred over a visible app window.
 
@@ -25,8 +25,9 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
         function uninterruptibleIsIndeterminateWithoutCancel(tc)
             d = quant4d.ProgressDialog(tc.Fig, "msg", "title", false);
             tc.addTeardown(@delete, d);
-            tc.verifyTrue(d.Dialog.Indeterminate);
-            tc.verifyFalse(d.Dialog.Cancelable);
+            tc.verifyTrue(d.Indeterminate);
+            tc.verifyFalse(d.Cancelable);
+            tc.verifyEmpty(d.CancelButton);
             tc.verifyFalse(d.Cancelled);
             close(d.Figure);                       % close request is ignored
             tc.verifyTrue(isvalid(d.Figure));
@@ -36,13 +37,13 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
         function interruptibleUpdatesValueAndMessage(tc)
             d = quant4d.ProgressDialog(tc.Fig, "start", "title", true);
             tc.addTeardown(@delete, d);
-            tc.verifyTrue(d.Dialog.Cancelable);
+            tc.verifyTrue(d.Cancelable);
             d.update(0.25, "quarter");
-            tc.verifyEqual(d.Dialog.Value, 0.25, AbsTol=1e-12);
-            tc.verifyEqual(string(d.Dialog.Message), "quarter");
+            tc.verifyEqual(d.Value, 0.25, AbsTol=1e-12);
+            tc.verifyEqual(d.Message, "quarter");
             d.update(7);                                   % clamped to [0, 1]
-            tc.verifyEqual(d.Dialog.Value, 1);
-            tc.verifyEqual(string(d.Dialog.Message), "quarter");
+            tc.verifyEqual(d.Value, 1);
+            tc.verifyEqual(d.Message, "quarter");
         end
 
         function opensInItsOwnWindowCentredOverTheAppWindow(tc)
@@ -63,24 +64,31 @@ classdef ProgressDialogTest < matlab.unittest.TestCase
             tc.addTeardown(@delete, hidden);
             d = quant4d.ProgressDialog(hidden, "msg", "title", true);
             tc.addTeardown(@delete, d);
-            tc.verifyNotEmpty(d.Dialog);
             tc.verifyEqual(string(d.Figure.Visible), "on");
             tc.verifyFalse(d.Cancelled);
             d.update(0.5, "half");
-            tc.verifyEqual(d.Dialog.Value, 0.5, AbsTol=1e-12);
+            tc.verifyEqual(d.Value, 0.5, AbsTol=1e-12);
         end
 
-        function deleteClosesDialogAndWindowAndRunsDeleteFcn(tc)
+        function deleteClosesWindowAndRunsDeleteFcn(tc)
             d = quant4d.ProgressDialog(tc.Fig, "msg", "title", true);
-            dlg = d.Dialog;  win = d.Figure;
+            win = d.Figure;
             calls = {};
             function record(~, ~, tag), calls{end+1} = tag; end
             d.DeleteFcn = {@record, "cell form"};
             delete(d);
-            tc.verifyFalse(isvalid(dlg));
             tc.verifyFalse(isvalid(win));
             tc.verifyEqual(calls, {"cell form"});
             tc.verifyTrue(isvalid(tc.Fig));        % the app window is untouched
+        end
+
+        function cancelButtonCancels(tc)
+            d = quant4d.ProgressDialog(tc.Fig, "msg", "title", true);
+            tc.addTeardown(@delete, d);
+            tc.verifyFalse(d.Cancelled);
+            tc.press(d.CancelButton);
+            tc.verifyTrue(d.Cancelled);
+            tc.verifyEqual(string(d.CancelButton.Enable), "off");
         end
 
         function closingTheWindowCancels(tc)
