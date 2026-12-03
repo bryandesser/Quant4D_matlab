@@ -61,7 +61,14 @@ classdef ProgressDialog < handle
                 "Message", msg, ...
                 "Indeterminate", ~interruptible, ...
                 "Cancelable", interruptible);
+            % A new window is drawn asynchronously; the caller usually starts blocking
+            % work straight away, which left it blank. getframe returns only once the
+            % window has been rendered, so wait for it (MATLAB has no "rendered" event).
             drawnow
+            try
+                getframe(obj.Figure);
+            catch
+            end
         end
 
         function update(obj, fraction, msg)
