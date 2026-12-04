@@ -243,7 +243,6 @@ classdef Quant4D < matlab.apps.App
         ShowDiffractionAxes             matlab.ui.control.StateButton
         ReverseDiffractionX             matlab.ui.control.StateButton
         ReverseDiffractionY             matlab.ui.control.StateButton
-        RotateDiffractionIcon           matlab.ui.control.Image
         RotateDiffraction               matlab.ui.control.DropDown
         WEditFieldLabel                 matlab.ui.control.Label
         SetDiffractionWindowWidth       matlab.ui.control.NumericEditField
@@ -259,7 +258,6 @@ classdef Quant4D < matlab.apps.App
         ShowRealAxes                    matlab.ui.control.StateButton
         ReverseRealX                    matlab.ui.control.StateButton
         ReverseRealY                    matlab.ui.control.StateButton
-        RotateRealIcon                  matlab.ui.control.Image
         RotateReal                      matlab.ui.control.DropDown
         HEditField_2Label               matlab.ui.control.Label
         SetRealWindowHeight             matlab.ui.control.NumericEditField
@@ -270,7 +268,6 @@ classdef Quant4D < matlab.apps.App
         MiscTab                         matlab.ui.container.Tab
         MiscGrid                        matlab.ui.container.GridLayout
         LiveUpdateImagesGrid            matlab.ui.container.GridLayout
-        CalculationPolicyIcon           matlab.ui.control.Image
         CalculationPolicyDropDownLabel  matlab.ui.control.Label
         CalculationPolicy               matlab.ui.control.DropDown
         DetectorCoordinatePanel         matlab.ui.container.Panel
