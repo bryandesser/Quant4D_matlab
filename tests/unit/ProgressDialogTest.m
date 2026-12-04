@@ -1,4 +1,4 @@
-classdef ProgressDialogTest < matlab.unittest.TestCase
+classdef ProgressDialogTest < matlab.uitest.TestCase   % uitest: press() for the Cancel button
     %PROGRESSDIALOGTEST  quant4d.ProgressDialog, the progress window that
     %   replaced waitbar() (whose Java figure ran out of memory on GPU-less Windows).
     %   The dialog lives in its own small window, centred over a visible app window.
