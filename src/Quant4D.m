@@ -1234,6 +1234,45 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function write_export_metadata(app, file, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames)
+            % Attributes of the group /metadata of an HDF5 export, as the Python version writes
+            % them: coordinates 0-based (x, y), scan step per exported position
+            fid = H5F.open(file, "H5F_ACC_RDWR", "H5P_DEFAULT");
+            gid = H5G.create(fid, "/metadata", "H5P_DEFAULT", "H5P_DEFAULT", "H5P_DEFAULT");
+            H5G.close(gid);
+            H5F.close(fid);
+            d = app.dataset_parameters;
+            meta = struct( ...
+                "software", "Quant4D (MATLAB)", ...
+                "source_file", string(d.file_path), ...
+                "source_scan_xy", d.n_frames, ...
+                "source_detector_xy", d.n_pixels, ...
+                "scan_start_xy", frames_start - 1, ...
+                "scan_count_xy", n_frames, ...
+                "scan_sampling", frames_dist, ...
+                "detector_start_xy", pixels_start - 1, ...
+                "detector_count_xy", n_pixels, ...
+                "detector_binning", pixels_dist, ...
+                "scan_step", d.scan_step * frames_dist, ...
+                "scan_step_units", d.scan_units, ...
+                "accelerating_voltage_kV", d.kV);
+            if app.common_parameters.transmitted_beam_init
+                b0 = app.center - 1;
+                meta.beam_center_xy_source = b0;
+                meta.beam_center_xy = (b0 - (pixels_start - 1) + 0.5) / pixels_dist - 0.5;
+                meta.beam_radius_px = app.TransBeamR.Value / pixels_dist;
+                meta.convergence_semiangle_mrad = app.Alpha.Value;
+                meta.mrad_per_px = app.mradPx.Value * pixels_dist;
+            end
+            for k = string(fieldnames(meta))'
+                v = meta.(k);
+                if isstring(v)
+                    v = char(v);
+                end
+                h5writeatt(file, "/metadata", k, v);
+            end
+        end
+
         function line = describe_scan_step(app)
             % "1 nm (file 0.5 nm × sampling 2)" for the dataset info
             d = app.dataset_parameters;
@@ -1618,6 +1657,11 @@ classdef Quant4D < matlab.apps.App
                 H5T.close(type_id);
                 H5P.close(property_list);
                 H5F.close(file_id);
+
+                % What is known about the dataset and the export (the Python version's /metadata)
+                if err ~= -1
+                    write_export_metadata(app, app.tmp_variables.efile, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames)
+                end
 
             elseif app.ExportDataType.Value == "raw"
                 file_id = fopen(app.tmp_variables.efile,"w");

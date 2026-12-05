@@ -27,6 +27,11 @@ classdef SaveExportTest < q4dtest.AppTestCase
             back = h5read(f, "/STEM4D");                  % MATLAB order (kx, ky, rx, ry)
             tc.verifyEqual(back, reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
             tc.verifyEqual(size(tc.App.data), [prod(tc.DET) prod(tc.SCAN)], "data reshaped back to 2-D");
+            % metadata as the Python version writes it
+            tc.verifyEqual(h5readatt(f, "/metadata", "scan_step"), 1);
+            tc.verifyEqual(string(h5readatt(f, "/metadata", "scan_step_units")), "pixels");
+            tc.verifyEqual(h5readatt(f, "/metadata", "accelerating_voltage_kV"), 300);
+            tc.verifyEqual(double(h5readatt(f, "/metadata", "detector_count_xy")), tc.DET);
         end
 
         function exportDoesNotOverwrite(tc)
