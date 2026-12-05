@@ -1569,7 +1569,8 @@ classdef Quant4D < matlab.apps.App
                     units = d.scan_units;
                 end
             else
-                calibrated = app.common_parameters.transmitted_beam_init ...
+                % transmitted_beam_init is set only after the first import has set the axes limits
+                calibrated = (isfield(app.common_parameters, "transmitted_beam_init") && app.common_parameters.transmitted_beam_init) ...
                     || (isfield(d, "calibration") && ~isempty(d.calibration) && d.calibration.q_units == "mrad");
                 if calibrated && app.DetectorCoordinateUnit.Value == "mrad" && app.mradPx.Value > 0
                     per_pixel = app.mradPx.Value;
@@ -1626,7 +1627,9 @@ classdef Quant4D < matlab.apps.App
                              "PickableParts", "none", "HitTest", "off", "Tag", "ScaleBarText");
                 label.BackgroundColor(4) = 0.5;
                 try set([bar; label], "XLimInclude", "off", "YLimInclude", "off"); catch; end
-                addlistener(ax, {'XLim', 'YLim'}, 'PostSet', @(~,~) draw_scale_bar(app, id));   % zoom and pan
+                % Zoom and pan. The listener lives in the bar's UserData, so it goes when a new
+                % import clears the axes instead of piling up one more per import.
+                bar.UserData = listener(ax, {'XLim', 'YLim'}, 'PostSet', @(~,~) draw_scale_bar(app, id));
             end
             set(bar, "Position", g.rect, "Visible", "on")
             set(label, "Position", [g.text 0], "String", g.label, "Visible", "on")

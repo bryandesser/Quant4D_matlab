@@ -112,6 +112,23 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             tc.verifyEqual(tc.App.DataFooter.Value, 0);
         end
 
+        function secondImportKeepsScaleBarWorking(tc)
+            % A second import clears common_parameters and sets the axes limits before the
+            % transmitted beam is reset; the scale-bar zoom listener used to fail there.
+            tc.importSynthetic();
+            app = tc.App;
+            tc.verifyNotEmpty(findobj(app.image_axes.Diffraction, "Tag", "ScaleBar"));
+            saved = app.common_parameters;
+            app.common_parameters = [];                % as import_data leaves it
+            tc.verifyWarningFree(@() app.draw_scale_bar("Diffraction"));
+            app.common_parameters = saved;
+            tc.importSynthetic();
+            bars = findobj(app.image_axes.Diffraction, "Tag", "ScaleBar");
+            tc.verifyNumElements(bars, 1, "one scale bar after re-import");
+            tc.verifyClass(bars.UserData, "event.proplistener");
+            tc.verifyDataEquals(tc.Data);
+        end
+
         function cancellingImportLeavesNothingLoaded(tc)
             tc.showWindow(tc.App.ShowImportWindow);
             close(tc.App.figures.Import);              % = CancelImport
