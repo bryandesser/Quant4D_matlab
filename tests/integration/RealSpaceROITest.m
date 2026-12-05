@@ -5,6 +5,7 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
     properties (TestParameter)
         shape = {"Full Image", "Point", "Ellipse", "Rectangle"}
         reducer = {"sum", "mean", "max", "std"}
+        equalShape = struct("Ellipse", {{"Ellipse", "Fix Circle"}}, "Rectangle", {{"Rectangle", "Fix Square"}})
     end
 
     methods (TestMethodSetup)
@@ -32,6 +33,32 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.uiChoose(tc.App.RealROIShape, 'Rectangle');
             tc.uiChoose(tc.App.diffraction_dropdown, char(reducer));
             tc.verifyDiffraction(reducer);
+        end
+
+        function fixCircleOrSquare(tc, equalShape)
+            % as the Python version: right-click "Fix Circle" / "Fix Square" makes the sides
+            % equal (the longer one) on every real-space window and keeps them so
+            tc.uiChoose(tc.App.RealROIShape, equalShape{1});
+            roi = tc.App.annotations.RealROI.Real;
+            menu = findobj(roi.ContextMenu, "Tag", "EqualSides");
+            tc.assertNumElements(menu, 1);
+            tc.verifyEqual(string(menu.Text), string(equalShape{2}));
+            hgfeval(menu.MenuSelectedFcn, menu, struct("Source", menu, "EventName", "MenuSelected"));
+            drawnow
+            for r = struct2cell(tc.App.annotations.RealROI)'
+                if isa(r{1}, "images.roi.Ellipse")
+                    sides = r{1}.SemiAxes;
+                else
+                    sides = r{1}.Position(3:4);
+                end
+                tc.verifyEqual(sides(1), sides(2), "AbsTol", 1e-9);
+                tc.verifyTrue(r{1}.FixedAspectRatio);
+            end
+            tc.verifyEqual(string(menu.Checked), "on");
+            tc.verifyDiffraction("sum");
+
+            hgfeval(menu.MenuSelectedFcn, menu, struct("Source", menu, "EventName", "MenuSelected"));
+            tc.verifyFalse(roi.FixedAspectRatio, "unchecked: free again");
         end
 
         function pointSpinnersMoveTheRoi(tc)

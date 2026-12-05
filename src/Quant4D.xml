@@ -1552,7 +1552,7 @@
                                                                     <Row>4</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Show Mask Image'</Tooltip>
+                                                                <Tooltip>'Reset mask opacity to 0 %'</Tooltip>
                                                             </Button>
                                                             <Spinner name='DisplayGammaSpinner'>
                                                                 <Layout>

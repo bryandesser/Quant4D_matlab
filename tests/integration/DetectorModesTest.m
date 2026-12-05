@@ -110,6 +110,17 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(abs(angle(k)), pi/2, "AbsTol", deg2rad(2));
         end
 
+        function doubleClickPicksTheBeam(tc)
+            % as the Python version: in Alignment mode a double-click on a disk makes it the
+            % transmitted beam (the synthetic disc is at about (15.7, 7.9), radius 4)
+            tc.chooseMode("Alignment");
+            tc.App.TransBeamX.Value = 5;
+            tc.App.TransBeamY.Value = 12;
+            tc.App.pick_beam([16.5 8.5]);
+            tc.verifyLessThan(hypot(tc.App.TransBeamX.Value - 15.7, tc.App.TransBeamY.Value - 7.9), 2);
+            tc.verifyEqual(tc.App.TransBeamXSpinner.Value, tc.App.TransBeamX.Value, "the panel follows");
+        end
+
         function virtualApertureMaskDrivesImage(tc)
             tc.chooseMode("Virtual Aperture");
             tc.verifyRealMatchesMask(tc.App.images.DiffractionMask);

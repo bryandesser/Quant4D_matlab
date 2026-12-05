@@ -3576,11 +3576,13 @@ classdef Quant4D < matlab.apps.App
                                   "BinEdges", edges, ...
                                   "BinCounts", histcounts(double(image_stats), edges), ...
                                   "FaceColor", "r", ...
+                                  "ButtonDownFcn", @(src, evt) histogram_clicked(app, src, evt), ...
                                   "Tag", "HistBars");
 
-                    % Set histogram plot limits
+                    % Set histogram plot limits, with a 5% margin so the edges of the
+                    % default display window (the data range) can be grabbed, as Python
                     if image_max > image_min
-                        hist_ax.XLim = [image_min image_max] + [-1 1]*0.02*image_range;
+                        hist_ax.XLim = [image_min image_max] + [-1 1]*0.05*image_range;
                     else
                         hist_ax.XLim = [-Inf Inf];
                     end
@@ -3603,6 +3605,14 @@ classdef Quant4D < matlab.apps.App
 
                         app.annotations.hist.Hi = drawpoint(hist_ax, "Position",[1 1]);
                         app.annotations.hist.Lo = drawpoint(hist_ax, "Position",[1 1]);
+
+                        % Gamma handle on the gamma curve, at the middle of the display
+                        % window: drag it up/down to set gamma, as the Python version
+                        app.annotations.hist.Gamma = drawpoint(hist_ax, ...
+                                                               "Position", [1 1], ...
+                                                               "Color", [1 0.84 0], ...
+                                                               "Label", "γ", ...
+                                                               "LabelVisible", "hover");
                         
                         % add listeners
                         addlistener([app.annotations.hist.Box, ...
@@ -3613,11 +3623,23 @@ classdef Quant4D < matlab.apps.App
                                                       app.annotations.hist.Lo, ...
                                                       app.annotations.hist.Hi], ...
                                                      "ROIMoved", @move_histogram_high_low);
+                        addlistener(app.annotations.hist.Gamma, "MovingROI", @(src, evt) move_histogram_gamma(app, src, evt));
+                        addlistener(app.annotations.hist.Gamma, "ROIMoved", @(src, evt) move_histogram_gamma(app, src, evt));
+
+                        % Double-click the histogram (or its handles) to reset brightness,
+                        % contrast and gamma, as the Python version
+                        addlistener([app.annotations.hist.Box, ...
+                                     app.annotations.hist.Lo, ...
+                                     app.annotations.hist.Hi, ...
+                                     app.annotations.hist.Gamma], ...
+                                    "ROIClicked", @(src, evt) histogram_clicked(app, src, evt));
+                        hist_ax.ButtonDownFcn = @(src, evt) histogram_clicked(app, src, evt);
                         
                         % set parameters
                         set([app.annotations.hist.Box, ...
                              app.annotations.hist.Lo, ...
-                             app.annotations.hist.Hi], ...
+                             app.annotations.hist.Hi, ...
+                             app.annotations.hist.Gamma], ...
                             "Deletable", false, ...
                             "UserData", user_data, ...
                             "Tag", "HistROI")
@@ -3627,7 +3649,7 @@ classdef Quant4D < matlab.apps.App
                     app.annotations.hist.Box.UserData = {ax image_max image_min image_range image_high image_low};
 
                     % Update ROIs if not called from them
-                    if ~ismember(event.Source, [app.annotations.hist.Box app.annotations.hist.Lo app.annotations.hist.Hi])
+                    if ~ismember(event.Source, [app.annotations.hist.Box app.annotations.hist.Lo app.annotations.hist.Hi app.annotations.hist.Gamma])
                         move_histogram_high_low(event.Source, event);
                     end
 
@@ -3640,7 +3662,11 @@ classdef Quant4D < matlab.apps.App
                     app.annotations.hist.gamCrv = plot(hist_ax, ...
                                                        x, y, ...
                                                        "Color", "k", ...
+                                                       "PickableParts", "none", ...
                                                        "Tag", "HistAnnot");
+
+                    % Its handle sits on the curve at the middle of the window
+                    place_gamma_handle(app, image_low, image_high, user_data.gamma)
                     
                     % Print display limits on the histogram
                     app.annotations.hist.note = text(hist_ax, ...
@@ -3652,6 +3678,7 @@ classdef Quant4D < matlab.apps.App
                                                      "FontName", "FixedWidth", ...
                                                      "FontWeight", "bold", ...
                                                      "FontSize", 11, ...
+                                                     "PickableParts", "none", ...
                                                      "Tag", "HistAnnot");
                     app.annotations.hist.note.BackgroundColor(4) = 0.7;
                 end
@@ -3714,6 +3741,11 @@ classdef Quant4D < matlab.apps.App
                          hist_annotation.Lo], ...
                         "DrawingArea", drawing_area, ...
                         "Visible", app.DisplayContrast.Enable)
+
+                    % The gamma handle follows the middle of the window
+                    if isfield(hist_annotation, "Gamma") && isvalid(hist_annotation.Gamma)
+                        place_gamma_handle(app, i_lo, i_hi, i_ax.UserData.gamma)
+                    end
                     
                     % Update UI and image if called from ROIs
                     if ismember(source,[hist_annotation.Box, hist_annotation.Hi, hist_annotation.Lo])
@@ -4070,6 +4102,171 @@ classdef Quant4D < matlab.apps.App
             app.previous_values = [];
         end
 
+        function shortcut_key(app, event)
+            % Keyboard shortcuts shared by every window (main, Settings, Import,
+            % Save and the image windows): F5 updates the images, Ctrl+O opens Import,
+            % Ctrl+S opens Save/Export. The image windows add their zoom and pan keys.
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    event (matlab.ui.eventdata.KeyData | struct with Key, Modifier)
+
+            control = ismember('control', event.Modifier) || ismember('command', event.Modifier);
+            switch lower(event.Key)
+                case 'f5'
+                    if app.UpdateImages.Enable
+                        mock_UI_callbacks(app, app.UpdateImages);
+                    end
+                case 'o'
+                    if control
+                        mock_UI_callbacks(app, app.ShowImportWindow)
+                    end
+                case 's'
+                    if control
+                        mock_UI_callbacks(app, app.ShowSaveWindow)
+                    end
+            end
+        end
+
+        function reset_display(app)
+            % Brightness, contrast and gamma of the selected image back to their
+            % defaults (double-click on the histogram), as the Python version
+            id = app.DisplayImage.Value;
+            app.image_axes.(id).UserData.brightness = 50;
+            app.image_axes.(id).UserData.contrast = 50;
+            display_callbacks(app, struct("Source", app.DisplayGammaReset, "EventName", "ButtonPushed"))
+        end
+
+        function histogram_clicked(app, source, event)
+            % A double-click on the histogram, its bars or its handles resets the display
+            if isprop(event, "SelectionType")
+                double_click = string(event.SelectionType) == "double";
+            else
+                double_click = string(ancestor(source, "figure").SelectionType) == "open";
+            end
+            if double_click && app.DisplayContrast.Enable
+                reset_display(app)
+            end
+        end
+
+        function place_gamma_handle(app, low, high, gamma)
+            % Put the histogram's gamma handle on the gamma curve at the middle of the
+            % display window [low high]; it only moves up and down
+            if ~isfield(app.annotations, "hist") || ~isfield(app.annotations.hist, "Gamma") || ...
+               ~isvalid(app.annotations.hist.Gamma)
+                return
+            end
+            y_lim = app.HistogramAxes.YLim;
+            x_mid = (low + high)/2;
+            point = app.annotations.hist.Gamma;
+            point.Position = [x_mid, y_lim(1) + 0.5^gamma*diff(y_lim)];
+            if all(isfinite([x_mid y_lim]))
+                point.DrawingArea = [x_mid, y_lim(1), 0, diff(y_lim)];
+            else
+                point.DrawingArea = "auto";
+            end
+            point.Visible = app.DisplayGamma.Enable && high > low;
+        end
+
+        function move_histogram_gamma(app, source, event)
+            % The gamma handle was dragged: gamma = log(height fraction)/log(1/2), within
+            % the gamma spinner's limits; the curve follows live
+            y_lim = app.HistogramAxes.YLim;
+            fraction = min(max((event.CurrentPosition(2) - y_lim(1))/diff(y_lim), 1e-6), 1 - 1e-6);
+            limits = app.DisplayGammaSpinner.Limits;
+            gamma = min(max(log(fraction)/log(0.5), max(limits(1), 1e-3)), limits(2));
+
+            id = app.DisplayImage.Value;
+            app.image_axes.(id).UserData.gamma = gamma;
+
+            curve = [];
+            if isfield(app.annotations.hist, "gamCrv")
+                curve = app.annotations.hist.gamCrv;
+            end
+            if ~isempty(curve) && isvalid(curve) && numel(curve.XData) > 1 && curve.XData(end) > curve.XData(1)
+                x = curve.XData;
+                curve.YData = ((x - x(1))/(x(end) - x(1))).^gamma*diff(y_lim) + y_lim(1);
+            end
+
+            display_callbacks(app, struct("Source", source, "EventName", event.EventName))
+        end
+
+        function pick_beam(app, click)
+            % Alignment mode: a double-click on the diffraction pattern makes the disk
+            % under it the transmitted beam (refitted to the detected circle nearest
+            % the click); with no disk detected there, the beam centre goes to the
+            % click and keeps its radius. As the Python version.
+            n = app.dataset_parameters.n_pixels;
+            pattern = app.images.Diffraction*(-1)^app.DispColorMapInvert.Value;
+            r_range = [1, max(2, ceil(min(n)/4))];
+            state = warning("off");
+            restore = onCleanup(@() warning(state));
+            try
+                [centers, radii] = imfindcircles(pattern, r_range, "Sensitivity", 0.9);
+                if isempty(centers)
+                    [centers, radii] = imfindcircles(imgaussfilt(pattern, 5), r_range, "Sensitivity", 0.9);
+                end
+            catch
+                centers = zeros(0, 2);
+                radii = zeros(0, 1);
+            end
+            centers = fliplr(centers);          % imfindcircles on the X x Y array: [y x]
+
+            k = quant4d.pickDisk(centers, radii, click);
+            if k
+                xy = centers(k, :);
+                app.TransBeamR.Value = min(max(radii(k), app.TransBeamR.Limits(1)), app.TransBeamR.Limits(2));
+            else
+                xy = click;
+            end
+            app.TransBeamX.Value = min(max(xy(1), app.TransBeamX.Limits(1)), app.TransBeamX.Limits(2));
+            app.TransBeamY.Value = min(max(xy(2), app.TransBeamY.Limits(1)), app.TransBeamY.Limits(2));
+            transmitted_beam_callbacks(app, struct("Source", "", "EventName", ""));
+        end
+
+        function add_equal_sides_menu(app, roi)
+            % "Fix Circle" (ellipse) / "Fix Square" (rectangle) on a real-space ROI's
+            % right-click menu: makes the sides equal (the longer one) and keeps them so,
+            % on every real-space window, as the Python version
+            if isa(roi, "images.roi.Ellipse")
+                label = "Fix Circle";
+            else
+                label = "Fix Square";
+            end
+            if isempty(roi.ContextMenu)
+                roi.ContextMenu = uicontextmenu(ancestor(roi, "figure"));
+            end
+            uimenu(roi.ContextMenu, ...
+                   "Text", label, ...
+                   "Tag", "EqualSides", ...
+                   "Separator", "on", ...
+                   "MenuSelectedFcn", @(menu, ~) set_equal_sides(app, menu.Checked == "off"));
+        end
+
+        function set_equal_sides(app, on)
+            % Fix Circle / Fix Square on (equal sides, aspect ratio fixed) or off
+            rois = struct2cell(app.annotations.RealROI);
+            rois = [rois{:}];
+            roi = app.annotations.RealROI.Real;
+            if on
+                if isa(roi, "images.roi.Ellipse")
+                    roi.SemiAxes = max(roi.SemiAxes)*[1 1];
+                else
+                    centre = roi.Position(1:2) + roi.Position(3:4)/2;
+                    side = max(roi.Position(3:4));
+                    roi.Position = [centre - side/2, side, side];
+                end
+                % the other windows and the diffraction pattern follow
+                move_real_ROI(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+            end
+            for r = rois
+                if isprop(r, "FixedAspectRatio")
+                    r.FixedAspectRatio = on;
+                end
+                set(findobj(r.ContextMenu, "Tag", "EqualSides"), "Checked", on)
+            end
+        end
+
         function fix_icon_paths(app)
             % Point button icons and images at the app's own `icons` folder.
             % Quant4D.xml stores them as './././icons/<file>', which MATLAB resolves
@@ -4258,13 +4455,20 @@ classdef Quant4D < matlab.apps.App
                                [horizontal_center 1 200 200]);
             axtoolbar(app.image_axes.ColorWheel, {"datacursor"});
 
+            % First layout, as the Python version: the diffraction windows in a column
+            % beside Settings, the real-space windows in the next, each column at the top
+            % of the screen with its primary image at the corner and the others staggered
+            % behind it by a title bar
+            layout = quant4d.imageWindowLayout(app.sys_constants.screen_avail, ...
+                                               app.figures.Settings.Position, ...
+                                               image_size, title_height, decor_width);
+
             create_axes_figure("Diffraction", ...
                                "Diffraction", ...
                                "Diffraction", ...
                                "Primary", ...
                                "gray", ...
-                               [sum(app.figures.Settings.Position([1,3]))+1 app.Quant4D_Fig.Position(2) image_size image_size]); % next to Settings UI
-                              %[horizontal_center-image_size/2 screen_top-image_size image_size image_size]); % Top-center
+                               layout.Diffraction);
 
              % add dropdown to diffraction figure to control how
              % patterns are combined (sum, mean, max, std)
@@ -4277,8 +4481,7 @@ classdef Quant4D < matlab.apps.App
                                "Diffraction", ...
                                "Mask", ...
                                "gray", ...
-                               [sum(app.figures.Settings.Position([1,3]))+1 1 image_size image_size]); % Below Diffraction
-                               %[horizontal_center-image_size/2 1 image_size image_size]); % Bottom-center
+                               layout.DiffractionMask);
 
             % Diffraction preview image for import
             create_axes_figure("Preview", ...
@@ -4288,17 +4491,15 @@ classdef Quant4D < matlab.apps.App
                                "gray", ...
                                app.figures.Diffraction.Position);
             
-            % Place Real-space images on the right, from top to bottom
+            % Real-space images in the next column (see `layout` above)
             image_left = sum(app.figures.Diffraction.Position([1,3]))+1;
             image_bottom = app.Quant4D_Fig.Position(2);
-            image_bottom_offset = image_bottom/8;
             
             ids = ["Real"; "CoMPhMag"; "CoMPh"; "CoMMag"; "CoMX"; "CoMY"; "dCoM"; "iCoM"; "RealMask"];
             titles = ["Real-space"; "CoM Phase (Magnitude-shaded)"; "CoM Phase"; "CoM Magnitude"; "CoM X"; "CoM Y"; "dCoM"; "iCoM"; "Real-space Mask"];
             space = "Real";
             types = ["Primary"; "CoM"; "CoM"; "CoM"; "CoM"; "CoM"; "CoM"; "CoM"; "Mask"];
             cmaps = ["gray"; "hsv"; "hsv"; "gray"; "gray"; "gray"; "gray"; "gray"; "gray"];
-            position = [image_left, image_bottom, image_size, image_size];
             
             % Real-space image figures
             for i_figure = 1:numel(ids)
@@ -4307,8 +4508,7 @@ classdef Quant4D < matlab.apps.App
                                    space, ...
                                    types(i_figure), ...
                                    cmaps(i_figure), ...
-                                   position);
-                position = position - [0 image_bottom_offset 0 0];
+                                   layout.(ids(i_figure)));
             end
 
             % Debugging figures
@@ -4387,25 +4587,7 @@ classdef Quant4D < matlab.apps.App
             % Keyboard shortcuts for main UI windows
             function UI_key_press(~, event)
                 debug_time = tic;
-                switch event.Key
-                    case 'f5'
-                        % update with the F5 key
-                        if app.UpdateImages.Enable
-                            mock_UI_callbacks(app, app.UpdateImages);
-                        end
-                    case {'o', 'O'}
-                        if ismember('control',event.Modifier)
-                            mock_UI_callbacks(app, app.ShowImportWindow)
-                        end
-                    case {'s', 'S'}
-                        if ismember('control',event.Modifier)
-                            mock_UI_callbacks(app, app.ShowSaveWindow)
-                        end
-                    case '-'
-                        fprintf('minus')
-                    case '+'
-                        fprintf('plus')
-                end
+                shortcut_key(app, event);
                 debug_toc(app, event, "", debug_time)
             end
 
@@ -4542,10 +4724,18 @@ classdef Quant4D < matlab.apps.App
                 % is selected, which leaves the selected window fixed,
                 % which is especially useful for watching image statistics
                 % change as a detector or ROI moves
-                function clicked_window(source, ~)
+                function clicked_window(source, event)
                     % late activation events can arrive after the app was closed
                     if ~isvalid(app), return, end
                     id = string(source.UserData.id);
+
+                    % Alignment mode: double-click a disk on the diffraction pattern to
+                    % make it the transmitted beam, as the Python version
+                    if id == "Diffraction" && isa(event, "matlab.ui.eventdata.WindowMouseData") && ...
+                       source.SelectionType == "open" && app.Mode.Value == "Alignment" && ...
+                       isfield(app.images, "Diffraction") && ~isempty(app.images.Diffraction)
+                        pick_beam(app, app.image_axes.Diffraction.CurrentPoint(1, 1:2))
+                    end
                     if ~app.DisplayLock.Value && app.DisplayImage.Value ~= id && ismember(id, app.DisplayImage.ItemsData)
                         % The window is already being activated: tell display_callbacks
                         % not to call figure() on it again. With uifigures, figure()
@@ -4610,19 +4800,21 @@ classdef Quant4D < matlab.apps.App
                     steps.y_fine = 0.05 * diff(limits.axes(3:4));
                     steps.y_coarse = 3 * steps.y_fine;
 
-                    switch event.Key
-                        case 'f5'
-                            % update with the F5 key
-                            if app.UpdateImages.Enable
-                                mock_UI_callbacks(app, app.UpdateImages);
-                            end
+                    % + / = zoom in, - / _ zoom out (main keyboard or keypad), Home shows
+                    % the whole image, as the Python version
+                    key = event.Key;
+                    if isfield(event, "Character") || isprop(event, "Character")
+                        character = event.Character;
+                    else
+                        character = '';
+                    end
+                    if ismember(character, {'+', '='})
+                        key = 'add';
+                    elseif ismember(character, {'-', '_'})
+                        key = 'subtract';
+                    end
 
-                        case {'s', 'S'}
-                            % saving/export shortcuts
-                            if ismember('control',event.Modifier)
-                                mock_UI_callbacks(app, app.ShowSaveWindow)
-                            end
-
+                    switch key
                         case 'subtract'
                             % minus sign for zooming out
                             scroll_figure(fig, struct("VerticalScrollCount", 1));
@@ -4634,6 +4826,11 @@ classdef Quant4D < matlab.apps.App
                             scroll_figure(fig, struct("VerticalScrollCount", -1));
                             limits.x_new = ax.XLim;
                             limits.y_new = ax.YLim;
+
+                        case 'home'
+                            % the whole image
+                            limits.x_new = limits.axes(1:2);
+                            limits.y_new = limits.axes(3:4);
 
                         case 'rightarrow'
                             % right arrow for translating right
@@ -4679,6 +4876,9 @@ classdef Quant4D < matlab.apps.App
                                 limits.y_new(2) = limits.y_new(1) + ranges.y;
                             end
 
+                        otherwise
+                            % F5, Ctrl+O, Ctrl+S: the same in every window
+                            shortcut_key(app, event);
                     end
                     
                     % apply translations
@@ -5055,6 +5255,11 @@ classdef Quant4D < matlab.apps.App
                 addlistener(roi, "ROIMoved", @app.move_real_ROI);
                 addlistener(roi, "DeletingROI", @app.move_real_ROI);
                 app.annotations.RealROI.(selection_index) = roi;
+
+                % Right-click "Fix Circle" / "Fix Square", as the Python version
+                if ismember(roi_type, ["ellipse" "rectangle"])
+                    add_equal_sides_menu(app, roi)
+                end
             end
 
             move_real_ROI(app, app.annotations.RealROI.Real, event)
@@ -6667,39 +6872,45 @@ classdef Quant4D < matlab.apps.App
                     user_data.mask_opacity = event.Value;
                 
                 otherwise   % e.g. app.DisplayImage
+                    % The histogram handles changed the selected image's
+                    % brightness/contrast/gamma in its UserData: just redraw it
+                    if isprop(source, "Tag") && isequal(string(source.Tag), "HistROI")
+                        % (nothing to select)
                     % Bring selected image to front, unless the selection came from
                     % activating that window (see clicked_window)
-                    if ~(isfield(app.tmp_variables, "selected_by_activation") && app.tmp_variables.selected_by_activation)
+                    elseif ~(isfield(app.tmp_variables, "selected_by_activation") && app.tmp_variables.selected_by_activation)
                         figure(app.figures.(id))
                     end
                     
-                    % Update GUIs by values stored in `app.image_axes.(id).UserData` for the current selected image
-                    set([app.DisplayVectorField; ...
-                         app.DispColorMap; ...
-                         app.DispColorMapInvert], ...
-                        {"Value"}, ...
-                        {user_data.vector_field; ...
-                         user_data.colormap; ...
-                         user_data.invert})
+                    if ~(isprop(source, "Tag") && isequal(string(source.Tag), "HistROI"))
+                        % Update GUIs by values stored in `app.image_axes.(id).UserData` for the current selected image
+                        set([app.DisplayVectorField; ...
+                             app.DispColorMap; ...
+                             app.DispColorMapInvert], ...
+                            {"Value"}, ...
+                            {user_data.vector_field; ...
+                             user_data.colormap; ...
+                             user_data.invert})
 
-                    app.DisplayVectorColor.BackgroundColor = user_data.vector_color;
+                        app.DisplayVectorColor.BackgroundColor = user_data.vector_color;
                     
-                    % Enable vector field UIs if: 1) in CoM/DPC mode AND 2) real-space image selected
-                    set([app.DisplayVectorField; ...
-                         app.DispVecFieldLabel; ...
-                         app.DisplayVectorColor], ...
-                        "Enable", ismember(app.Mode.Value, ["CoM" "DPC"]) && user_data.space == "Real")
+                        % Enable vector field UIs if: 1) in CoM/DPC mode AND 2) real-space image selected
+                        set([app.DisplayVectorField; ...
+                             app.DispVecFieldLabel; ...
+                             app.DisplayVectorColor], ...
+                            "Enable", ismember(app.Mode.Value, ["CoM" "DPC"]) && user_data.space == "Real")
                     
-                    % Disable brightness/contrast/colormap UIs if: (CoM/DPC) "Phase" and "ColorWheel for Phase" images
-                    set([findobj(app.DispContrastsGrid.Children,'-not',"type",'uibutton'); ...
-                         app.DispColorMap;app.DispColorMapInvert], ...
-                        "Enable", ~contains(user_data.name, "Phase"));
+                        % Disable brightness/contrast/colormap UIs if: (CoM/DPC) "Phase" and "ColorWheel for Phase" images
+                        set([findobj(app.DispContrastsGrid.Children,'-not',"type",'uibutton'); ...
+                             app.DispColorMap;app.DispColorMapInvert], ...
+                            "Enable", ~contains(user_data.name, "Phase"));
                     
-                    % Disable mask opacity UIs if: ColorWheel/Mask/Preview images selected
-                    set([app.ShowMaskWindow; ...
-                         app.DisplayMaskOpacitySpinner; ...
-                         app.DisplayMaskOpacitySlider], ...
-                        "Enable", user_data.space ~= "ColorWheel" && ~ismember(user_data.type, ["Mask" "Preview"]))
+                        % Disable mask opacity UIs if: ColorWheel/Mask/Preview images selected
+                        set([app.ShowMaskWindow; ...
+                             app.DisplayMaskOpacitySpinner; ...
+                             app.DisplayMaskOpacitySlider], ...
+                            "Enable", user_data.space ~= "ColorWheel" && ~ismember(user_data.type, ["Mask" "Preview"]))
+                    end
             end
 
             % Update UI
@@ -7265,8 +7476,8 @@ classdef Quant4D < matlab.apps.App
                     X = app.PreviewFrameX.Limits(2);
                     Y = app.PreviewFrameY.Limits(2);
 
-                    % Evaluate the text on buttons (i.e. [X/2, Y])
-                    xy = min(ceil(eval(event.Source.Text)), [X Y]);
+                    % Evaluate the text on buttons (i.e. [X/2, Y]), with the formula parser
+                    xy = min(ceil(quant4d.evalMaskFormula(event.Source.Text, struct("X", X, "Y", Y))), [X Y]);
                     
                     % Set values of Frame X/Y UIs
                     set([app.PreviewFrameX, app.PreviewFrameY], ...
@@ -9284,15 +9495,15 @@ classdef Quant4D < matlab.apps.App
                             message(end + 1) = sprintf("Self ID (%s) encountered!", user_data.ID);
                         end
                         
-                        % Try to evaluate
+                        % Evaluate with Quant4D's own parser (it used to go to eval, which ran
+                        % whatever was typed); see quant4d.evalMaskFormula
                         if isempty(message)
-                            equ = regexprep(equ0, "\<" + ms + "\>", "app.masks.Custom." + ms); 
                             mask_t = [];
                             try
-                                mask_t = eval(equ);
+                                mask_t = quant4d.evalMaskFormula(equ0, app.masks.Custom);
                                 mask = zeros(app.dataset_parameters.n_pixels) + mask_t;
                             catch ME
-                                message(end + 1) = sprintf('%s\n%s\n%s', ME.identifier, ME.message, ME.Correction);
+                                message(end + 1) = string(ME.message);
                                 % Check result size
                                 if ~isempty(mask_t)
                                     message(end + 1) = sprintf("Resulted mask size is %d×%d (X×Y).", size(mask_t));
@@ -9501,11 +9712,13 @@ classdef Quant4D < matlab.apps.App
                     %movegui(app.figures.(id))
                 
                 case app.ShowMaskWindow
-                    % Show diffraction or Real `space` mask
-                    % for the selected image
-                    id = app.image_axes.(id).UserData.space + "Mask";
-                    figure(app.figures.(id));
-                    %movegui(app.figures.(id))
+                    % The mask button beside the opacity slider resets it, like
+                    % brightness/contrast/gamma, as the Python version (the mask windows
+                    % open from their Show buttons on Settings > Windows)
+                    display_callbacks(app, struct("Source", app.DisplayMaskOpacitySpinner, ...
+                                                  "EventName", "ValueChanged", ...
+                                                  "Value", 0, ...
+                                                  "PreviousValue", app.DisplayMaskOpacitySpinner.Value))
                 
                 otherwise
                     % All other `app.Show***Window`
