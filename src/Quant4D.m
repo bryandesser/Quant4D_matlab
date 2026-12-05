@@ -1243,6 +1243,19 @@ classdef Quant4D < matlab.apps.App
             gid = H5G.create(fid, "/metadata", "H5P_DEFAULT", "H5P_DEFAULT", "H5P_DEFAULT");
             H5G.close(gid);
             H5F.close(fid);
+            meta = export_metadata(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames);
+            for k = string(fieldnames(meta))'
+                v = meta.(k);
+                if isstring(v)
+                    v = char(v);
+                end
+                h5writeatt(file, "/metadata", k, v);
+            end
+        end
+
+        function meta = export_metadata(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames)
+            % What is known about the dataset and the export, stored with HDF5 and EMD
+            % exports (the Python version's _metadata)
             d = app.dataset_parameters;
             meta = struct( ...
                 "software", "Quant4D (MATLAB)", ...
@@ -1266,12 +1279,53 @@ classdef Quant4D < matlab.apps.App
                 meta.convergence_semiangle_mrad = app.Alpha.Value;
                 meta.mrad_per_px = app.mradPx.Value * pixels_dist;
             end
-            for k = string(fieldnames(meta))'
-                v = meta.(k);
-                if isstring(v)
-                    v = char(v);
+        end
+
+        function cal = export_calibration(app, meta)
+            % py4DSTEM calibration of the exported pixels (the Python version's emdCalibration):
+            % detector pixels in mrad once the transmitted beam is set (binning multiplies the
+            % pixel size); the scan step is the dataset's times the export sampling
+            cal = quant4d.calibration("r_pixel_size", meta.scan_step, "r_units", meta.scan_step_units);
+            if isfield(meta, "beam_center_xy")
+                cal.beam_xy = meta.beam_center_xy;
+                cal.q_pixel_size = meta.mrad_per_px;
+                cal.q_units = "mrad";
+                cal.probe_semiangle_mrad = meta.convergence_semiangle_mrad;
+                cal.probe_radius_px = meta.beam_radius_px;
+            end
+        end
+
+        function [images, skipped] = export_images(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames)
+            % The images selected on the Save Images tab, cropped/sampled/binned like the
+            % dataset, for an EMD export (children of the DataCube); images not computed yet
+            % or not of the scan's or the detector's size are skipped (Python's emdImages)
+            images = struct("name", {}, "data", {}, "space", {});
+            skipped = strings(1, 0);
+            for id = reshape(string(app.SaveImageList.Value), 1, [])
+                space = app.image_axes.(id).UserData.space;
+                im = [];
+                if isfield(app.images, id)
+                    im = gather(app.images.(id));
                 end
-                h5writeatt(file, "/metadata", k, v);
+                if space == "Real" && isequal(size(im), app.dataset_parameters.n_frames) && isreal(im)
+                    rows = frames_start(1) + (0:n_frames(1) - 1)*frames_dist;
+                    cols = frames_start(2) + (0:n_frames(2) - 1)*frames_dist;
+                    images(end+1) = struct("name", id, "data", single(im(rows, cols)), "space", "real"); %#ok<AGROW>
+                elseif space == "Diffraction" && isequal(size(im), app.dataset_parameters.n_pixels) && isreal(im)
+                    part = double(im(pixels_start(1) + (0:n_pixels(1)*pixels_dist - 1), ...
+                                     pixels_start(2) + (0:n_pixels(2)*pixels_dist - 1)));
+                    images(end+1) = struct("name", id, "data", single(quant4d.internal.bin(part, pixels_dist)), "space", "dfrn"); %#ok<AGROW>
+                else
+                    skipped(end+1) = id; %#ok<AGROW>
+                end
+            end
+        end
+
+        function ext = export_extension(app)
+            % File extension of the selected export format; a py4DSTEM EMD file is HDF5
+            ext = string(app.ExportDataType.Value);
+            if ext == "emd"
+                ext = "h5";
             end
         end
 
@@ -1639,7 +1693,7 @@ classdef Quant4D < matlab.apps.App
             err = false;
 
             % export full file name with directory path
-            app.tmp_variables.efile = fullfile(app.SaveDirectoryPath.Value, app.ExportFilename.Value+"."+app.ExportDataType.Value);
+            app.tmp_variables.efile = fullfile(app.SaveDirectoryPath.Value, app.ExportFilename.Value+"."+export_extension(app));
 
             % notify user and exit if the file already exists
             if isfile(app.tmp_variables.efile)
@@ -1661,18 +1715,26 @@ classdef Quant4D < matlab.apps.App
             % Make dataset 4D
             app.data = reshape(app.data, [app.dataset_parameters.n_pixels, app.dataset_parameters.n_frames]);
 
-            if app.ExportDataType.Value == "h5"
+            if ismember(app.ExportDataType.Value, ["h5" "emd"])
                 % Sort out the h5 data type string; e.g. H5T_IEEE_F32LE, H5T_IEEE_F32BE, H5T_IEEE_F64LE, H5T_IEEE_F64BE
                 h5dt = "H5T_IEEE_F" + app.byte_size.(data_type)*8 + upper(byte_order) + "E";
 
                 % C-like array indices for H5 low-level APIs
-                file_id = H5F.create(app.tmp_variables.efile);
+                property_list = H5P.create('H5P_DATASET_CREATE');
+                if app.ExportDataType.Value == "emd"
+                    % py4DSTEM DataCube, as the Python version: contiguous, so Quant4D can
+                    % import the file again by offset
+                    [file_id, dataset_path] = quant4d.emdCreate(app.tmp_variables.efile);
+                else
+                    file_id = H5F.create(app.tmp_variables.efile);
+                    dataset_path = '/data';
+                    H5P.set_chunk(property_list, [1, 1, n_pixels(2), n_pixels(1)]);
+                end
                 type_id = H5T.copy(h5dt);
                 file_space_id = H5S.create_simple(4, [n_frames(2), n_frames(1), n_pixels(2), n_pixels(1)], []);
                 memory_space_id = H5S.create_simple(2, [n_pixels(2), n_pixels(1)], []);
-                property_list = H5P.create('H5P_DATASET_CREATE');
-                H5P.set_chunk(property_list, [1, 1, n_pixels(2), n_pixels(1)]);
-                dataset_id = H5D.create(file_id, '/data', type_id, file_space_id, property_list);
+                dataset_id = H5D.create(file_id, dataset_path, type_id, file_space_id, property_list);
+                quant4d.internal.h5put(dataset_id, "attr", "units", "pixel intensity");
 
                 % Whole data in one go
                 %         H5D.write(dset_id,'H5ML_DEFAULT','H5S_ALL','H5S_ALL','H5P_DEFAULT', ...
@@ -1718,8 +1780,13 @@ classdef Quant4D < matlab.apps.App
                 H5P.close(property_list);
                 H5F.close(file_id);
 
-                % What is known about the dataset and the export (the Python version's /metadata)
-                if err ~= -1
+                % What is known about the dataset and the export (the Python version's /metadata);
+                % an EMD file also gets py4DSTEM's calibration and the selected images
+                if err ~= -1 && app.ExportDataType.Value == "emd"
+                    meta = export_metadata(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames);
+                    images = export_images(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames);
+                    quant4d.emdFinish(app.tmp_variables.efile, export_calibration(app, meta), n_frames, images, meta);
+                elseif err ~= -1
                     write_export_metadata(app, app.tmp_variables.efile, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames)
                 end
 
@@ -1816,10 +1883,31 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Export summary notes
-            filenote = sprintf("Directory: '%s'\nFilename: '%s.%s'", app.SaveDirectoryPath.Value, app.ExportFilename.Value, app.ExportDataType.Value);
+            filenote = sprintf("Directory: '%s'\nFilename: '%s.%s'", app.SaveDirectoryPath.Value, app.ExportFilename.Value, export_extension(app));
 
             if app.ExportDataType.Value == "h5"
                 filenote = filenote + sprintf("\nDataset: '/data'");
+            elseif app.ExportDataType.Value == "emd"
+                % what the py4DSTEM file will hold, as the Python version's export notes
+                meta = export_metadata(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames);
+                cal = export_calibration(app, meta);
+                [images, skipped] = export_images(app, pixels_dist, pixels_start, n_pixels, frames_dist, frames_start, n_frames);
+                filenote = filenote + sprintf("\npy4DSTEM DataCube: '/quant4d_root/datacube/data'");
+                if isempty(cal.beam_xy)
+                    filenote = filenote + sprintf("\npy4DSTEM calibration: none (transmitted beam not set)");
+                else
+                    filenote = filenote + sprintf("\npy4DSTEM calibration: beam (x, y) = (%.2f, %.2f) px, %g %s/px, semi-angle %g mrad", ...
+                                                  cal.beam_xy, cal.q_pixel_size, cal.q_units, cal.probe_semiangle_mrad);
+                end
+                names = "none";
+                if ~isempty(images)
+                    names = strjoin([images.name], ", ");
+                end
+                filenote = filenote + sprintf("\nImages (selected on the Save Images tab): %s", names);
+                if ~isempty(skipped)
+                    filenote = filenote + sprintf("\nNot embedded (not computed yet, or not a scan or detector image): %s", strjoin(skipped, ", "));
+                end
+                filenote = filenote + sprintf("\nScan step: %g %s", cal.r_pixel_size, cal.r_units);
             end
 
             notes = diffraction_note + real_note ...
@@ -6345,6 +6433,11 @@ classdef Quant4D < matlab.apps.App
                 case app.SaveImageList % Save image list selection change
                     % If user selects all of the images in the list, tick the "Save All" checkbox
                     app.SaveImageSelectAll.Value = numel(app.SaveImageList.Value) == numel(app.SaveImageList.Items);
+
+                    % ... and it is what an EMD export embeds
+                    if app.ExportDataType.Value == "emd"
+                        update_export_range(app, event);
+                    end
                 
                 case {app.AutoSaveImage app.SaveExport} % Save images/Auto-save images or Export data
                     if app.SaveDirectoryPath.Value == "" || isempty(app.SaveDirectoryPath.Value)

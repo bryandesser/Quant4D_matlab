@@ -531,8 +531,8 @@
                                                         <ValueChangedFcn>export_callbacks</ValueChangedFcn>
                                                     </DropDown>
                                                     <DropDown name='ExportDataType'>
-                                                        <Items>{'HDF5 (*.h5)', 'Raw binary (*.raw)'}</Items>
-                                                        <ItemsData>{'h5', 'raw'}</ItemsData>
+                                                        <Items>{'HDF5 (*.h5)', 'py4DSTEM EMD (*.h5)', 'Raw binary (*.raw)'}</Items>
+                                                        <ItemsData>{'h5', 'emd', 'raw'}</ItemsData>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>2</Row>

@@ -34,6 +34,45 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.verifyEqual(double(h5readatt(f, "/metadata", "detector_count_xy"))', tc.DET);   % 1-D attributes read back as columns
         end
 
+        function emdExportRoundTrip(tc)
+            % as the Python version: a py4DSTEM DataCube with its calibration, the images
+            % selected on the Save Images tab and Quant4D's session record
+            tc.App.SaveImageList.Value = {'Real'};
+            tc.selectExport("emd", "l");
+            tc.App.update_export_range(tc.event(tc.App.ExportDataType, "ValueChanged"));
+            tc.verifyTrue(any(contains(string(tc.App.ExportNotes.Value), "py4DSTEM DataCube")));
+            tc.uiPress(tc.App.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
+            info = quant4d.readEmdInfo(f);
+            tc.assertNotEmpty(info, "a py4DSTEM EMD file");
+            tc.verifyEqual(info.dataset, "/quant4d_root/datacube/data");
+            tc.verifyEqual(info.shape, [fliplr(tc.SCAN) fliplr(tc.DET)]);           % (ry, rx, py, px)
+            tc.verifyEqual(h5read(f, info.dataset), reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
+            tc.verifyEqual(info.images, "/quant4d_root/datacube/Real");
+            tc.verifyEqual(h5read(f, "/quant4d_root/datacube/Real/data"), single(gather(tc.App.images.Real)), "AbsTol", 1e-5);
+            tc.verifyEqual(info.accelerating_voltage_kV, 300);
+            tc.verifyEqual(info.calibration.r_units, "pixels");
+            if tc.App.common_parameters.transmitted_beam_init
+                tc.verifyEqual(info.calibration.beam_xy, tc.App.center - 1, "AbsTol", 1e-9);
+                tc.verifyEqual(info.calibration.q_pixel_size, tc.App.mradPx.Value, "RelTol", 1e-12);
+                tc.verifyEqual(info.calibration.q_units, "mrad");
+            end
+        end
+
+        function emdExportImportsAgain(tc)
+            % the DataCube is contiguous, so Quant4D reads it back, calibration and all
+            tc.selectExport("emd", "l");
+            tc.uiPress(tc.App.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
+            before = gather(tc.App.data);
+            beam = [tc.App.TransBeamX.Value tc.App.TransBeamY.Value];
+            tc.importFile(f);
+            tc.verifyEqual(gather(tc.App.data), before);
+            if tc.App.common_parameters.transmitted_beam_init
+                tc.verifyEqual([tc.App.TransBeamX.Value tc.App.TransBeamY.Value], beam, "AbsTol", 1e-6);
+            end
+        end
+
         function exportDoesNotOverwrite(tc)
             tc.selectExport("raw", "l");
             tc.uiPress(tc.App.SaveExport);
