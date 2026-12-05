@@ -241,6 +241,10 @@ classdef Quant4D < matlab.apps.App
         DiffractionWindowGrid           matlab.ui.container.GridLayout
         DiffractionAxesGrid             matlab.ui.container.GridLayout
         ShowDiffractionAxes             matlab.ui.control.StateButton
+        DiffractionScaleUnits           matlab.ui.control.DropDown
+        DiffractionScaleSetting         matlab.ui.control.NumericEditField
+        DiffractionScaleSettingLabel    matlab.ui.control.Label
+        DiffractionScaleBar             matlab.ui.control.CheckBox
         ReverseDiffractionX             matlab.ui.control.StateButton
         ReverseDiffractionY             matlab.ui.control.StateButton
         RotateDiffraction               matlab.ui.control.DropDown
@@ -256,6 +260,10 @@ classdef Quant4D < matlab.apps.App
         RealWindowGrid                  matlab.ui.container.GridLayout
         RealAxesGrid                    matlab.ui.container.GridLayout
         ShowRealAxes                    matlab.ui.control.StateButton
+        RealScanUnits                   matlab.ui.control.DropDown
+        RealScanStep                    matlab.ui.control.NumericEditField
+        RealScanStepLabel               matlab.ui.control.Label
+        RealScaleBar                    matlab.ui.control.CheckBox
         ReverseRealX                    matlab.ui.control.StateButton
         ReverseRealY                    matlab.ui.control.StateButton
         RotateReal                      matlab.ui.control.DropDown
@@ -326,6 +334,12 @@ classdef Quant4D < matlab.apps.App
         ByteOrderDropDownLabel          matlab.ui.control.Label
         ImportByteOrder                 matlab.ui.control.DropDown
         AxisOrderingLabel               matlab.ui.control.Label
+        ImportScanStepGrid              matlab.ui.container.GridLayout
+        ImportScanUnits                 matlab.ui.control.DropDown
+        ImportScanStep                  matlab.ui.control.NumericEditField
+        ImportScanStepLabel             matlab.ui.control.Label
+        ImportVoltage                   matlab.ui.control.NumericEditField
+        ImportVoltageLabel              matlab.ui.control.Label
         ImportAxisOrder                 matlab.ui.control.DropDown
         ImportDimensionGrid             matlab.ui.container.GridLayout
         XLabel_2                        matlab.ui.control.Label
@@ -1062,6 +1076,408 @@ classdef Quant4D < matlab.apps.App
             % Update global coordinate properties
             detector_coordinates_callbacks(app, event)
 
+            % Settings > Windows > Diffraction > Scale and the scale bars follow mrad/px
+            show_diffraction_scale(app)
+            refresh_scale_bars(app, "Diffraction")
+        end
+
+        %% Calibration (3.1, ported from the Python version)
+        function set_import_scan_step(app, step, units)
+            % Fill the Import window's Scan Step (a new file: its calibration, or uncalibrated)
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    step (double) : distance between neighbouring probe positions in the file
+            %    units (str) : unit as the file spells it; "pixels" = uncalibrated
+
+            arguments
+                app
+                step (1,1) double = 1
+                units {mustBeTextScalar} = "pixels"
+            end
+            set_scan_units(app, app.ImportScanUnits, units)
+            if app.ImportScanUnits.Value == "pixels" || ~(step > 0)
+                step = 1;
+            end
+            app.ImportScanStep.Value = step;
+            sync_import_scan_step(app)
+        end
+
+        function set_scan_units(~, dropdown, units)
+            % Select a scan-step unit in `dropdown`, adding a unit it does not list (e.g. "m")
+            code = quant4d.scanUnits(units);
+            if ~ismember(code, string(dropdown.ItemsData))
+                dropdown.Items{end+1} = char(code);
+                dropdown.ItemsData{end+1} = char(code);
+            end
+            dropdown.Value = char(code);
+        end
+
+        function sync_import_scan_step(app)
+            % The Import window's step is editable only when calibrated (px means one probe position)
+            calibrated = app.ImportScanUnits.Value ~= "pixels";
+            app.ImportScanStep.Enable = calibrated;
+            if ~calibrated
+                app.ImportScanStep.Value = 1;
+            end
+        end
+
+        function notes = calibration_notes(app, adopt)
+            % File notes on the calibration of a DM3/DM4 image or py4DSTEM DataCube; with
+            % `adopt` (a new file) its scan step and voltage fill the Import window
+            %
+            % Returns:
+            %    notes (str) : "" when the file has no calibration
+
+            arguments
+                app
+                adopt (1,1) logical = false
+            end
+            notes = "";
+            if app.DM34.Value && isfield(app.tmp_variables, "dm") && iscell(app.tmp_variables.dm) && numel(app.tmp_variables.dm) > 1
+                img = app.tmp_variables.dm{[strcmp(app.SubDataset.Items, app.SubDataset.Value), false]};
+                c = quant4d.dmCalibration(img);
+                lines = strings(1, 0);
+                if ~isempty(c.scan)
+                    line = sprintf("Scan step: %.6g %s", c.scan{:});
+                    if ~isempty(c.scan_y) && ~isequal(c.scan_y, c.scan)
+                        line = line + sprintf(" (Y: %.6g %s; X is used)", c.scan_y{:});
+                    end
+                    lines(end+1) = line;
+                    if adopt
+                        set_import_scan_step(app, c.scan{:});
+                    end
+                end
+                if ~isempty(c.voltage_kV)
+                    lines(end+1) = sprintf("Accelerating voltage: %g kV", c.voltage_kV);
+                    if adopt
+                        app.ImportVoltage.Value = c.voltage_kV;
+                    end
+                end
+                if ~isempty(c.detector)
+                    line = sprintf("Detector: %.6g %s/px", c.detector{:});
+                    if ~isempty(c.detector_y) && ~isequal(c.detector_y, c.detector)
+                        line = line + sprintf(" (Y: %.6g %s; X is used)", c.detector_y{:});
+                    end
+                    if ~isnan(quant4d.mradPerUnit(c.detector{2}, app.ImportVoltage.Value))
+                        line = line + newline + "Applied as the diffraction scale after import (Alignment mode); " + ...
+                               "the beam centre comes from auto-alignment, not from the DM origin";
+                        if isnan(quant4d.mradPerUnit(c.detector{2}))
+                            line = line + " (converted to mrad at the Accelerating Voltage)";
+                        end
+                    else
+                        line = line + " (not used: Quant4D calibrates in mrad)";
+                    end
+                    lines(end+1) = line;
+                end
+                if ~isempty(lines)
+                    notes = newline + newline + "DM calibration" + newline + strjoin(lines, newline);
+                end
+
+            elseif app.HDF5.Value
+                info = emd_info(app);
+                if ~isempty(info) && info.dataset == string(app.SubDataset.Value)
+                    if adopt && ~isempty(info.accelerating_voltage_kV)
+                        app.ImportVoltage.Value = info.accelerating_voltage_kV;
+                    end
+                    if adopt && lower(strtrim(info.calibration.r_units)) ~= "pixels"
+                        set_import_scan_step(app, info.calibration.r_pixel_size, info.calibration.r_units);
+                    end
+                    notes = newline + newline + quant4d.describeEmd(info, app.ImportVoltage.Value);
+                end
+            end
+        end
+
+        function info = emd_info(app, file)
+            % `quant4d.readEmdInfo` of the Import window's file, read once per file
+            arguments
+                app
+                file = string(app.ImportFilePath.Value)
+            end
+            if ~isfile(file)
+                info = [];
+                return
+            end
+            if ~isfield(app.tmp_variables, "emd") || ~isequal(app.tmp_variables.emd.file, file) ...
+                    || ~isequal(app.tmp_variables.emd.date, dir(file).datenum)
+                app.tmp_variables.emd = struct("file", file, "date", dir(file).datenum, ...
+                                               "info", quant4d.readEmdInfo(file));
+            end
+            info = app.tmp_variables.emd.info;
+        end
+
+        function refresh_calibration_notes(app)
+            % Redo the calibration part of the file notes (the voltage converts 1/Å and 1/nm)
+            if ~isfield(app.tmp_variables, "file_notes")
+                return
+            end
+            app.ImportFileMetadata.Value = app.tmp_variables.file_notes + calibration_notes(app, false);
+        end
+
+        function cal = import_calibration(app, d)
+            % The calibration of the dataset being imported (detector in mrad), or []
+            cal = [];
+            if app.DM34.Value && isfield(app.tmp_variables, "dm") && iscell(app.tmp_variables.dm) && numel(app.tmp_variables.dm) > 1
+                img = app.tmp_variables.dm{[strcmp(app.SubDataset.Items, app.SubDataset.Value), false]};
+                c = quant4d.dmCalibration(img);
+                if ~isempty(c.detector)
+                    cal = quant4d.usableCalibration(quant4d.calibration(q_pixel_size=c.detector{1}, q_units=c.detector{2}), d.kV);
+                    if ~isempty(cal) && cal.q_units ~= "mrad"
+                        cal = [];        % a DM origin is not a beam centre: only the scale is used
+                    end
+                end
+            elseif app.HDF5.Value
+                info = emd_info(app, string(d.file_path));
+                if ~isempty(info) && info.dataset == string(d.subimage)
+                    cal = quant4d.usableCalibration(info.calibration, d.kV);
+                end
+            end
+        end
+
+        function line = describe_scan_step(app)
+            % "1 nm (file 0.5 nm × sampling 2)" for the dataset info
+            d = app.dataset_parameters;
+            [~, units] = quant4d.scanUnits(d.scan_units);
+            line = sprintf("%g %s", d.scan_step, units);
+            if d.frames_sampling > 1 || d.scan_step_file ~= d.scan_step
+                line = line + sprintf(" (file %g %s × sampling %d)", d.scan_step_file, units, d.frames_sampling);
+            end
+        end
+
+        function show_scan_step(app)
+            % Settings > Windows > Real-space: the loaded data's scan step
+            if isempty(app.dataset_parameters)
+                return
+            end
+            set_scan_units(app, app.RealScanUnits, app.dataset_parameters.scan_units)
+            app.RealScanStep.Value = app.dataset_parameters.scan_step;
+            app.RealScanStep.Enable = app.dataset_parameters.scan_units ~= "pixels";
+        end
+
+        function real_scan_step_changed(app)
+            % The loaded data's scan step was edited in Settings > Windows > Real-space
+            if isempty(app.dataset_parameters)
+                return
+            end
+            d = app.dataset_parameters;
+            units = string(app.RealScanUnits.Value);
+            if units == "pixels"
+                step = d.frames_sampling;      % uncalibrated: one position of the file per sampling step
+                app.RealScanStep.Value = step;
+            else
+                step = app.RealScanStep.Value;
+            end
+            app.RealScanStep.Enable = units ~= "pixels";
+            app.dataset_parameters.scan_step = step;
+            app.dataset_parameters.scan_units = units;
+            app.dataset_parameters.scan_step_file = step / max(1, d.frames_sampling);
+            app.DatasetInfo.Value = get_import_info(app);
+            refresh_scale_bars(app, "Real")
+        end
+
+        function f = inverse_angstrom_per_mrad(app)
+            % 1/Å per mrad at the imported dataset's voltage, or [] without one
+            f = [];
+            if ~isempty(app.dataset_parameters) && isfield(app.dataset_parameters, "kV") && app.dataset_parameters.kV > 0
+                f = 1 / quant4d.mradPerUnit("A^-1", app.dataset_parameters.kV);
+            end
+        end
+
+        function show_diffraction_scale(app)
+            % Settings > Windows > Diffraction > Scale: the main window's mrad/px, in the unit chosen
+            % (px: 1, not editable, like an uncalibrated real-space scan step)
+            unit = string(app.DiffractionScaleUnits.Value);
+            f = 1;
+            if unit == "invA"
+                f = inverse_angstrom_per_mrad(app);
+                if isempty(f), f = 1; end
+            end
+            if unit == "invA"
+                app.DiffractionScaleSetting.ValueDisplayFormat = '%.6f';
+            else
+                app.DiffractionScaleSetting.ValueDisplayFormat = '%.4f';
+            end
+            if unit == "px"
+                app.DiffractionScaleSetting.Value = 1;
+            else
+                app.DiffractionScaleSetting.Value = app.mradPx.Value * f;
+            end
+            app.DiffractionScaleSetting.Enable = unit ~= "px";
+        end
+
+        function diffraction_scale_edited(app)
+            % The Scale field was edited: set mrad/px from it (which recalculates through the beam)
+            unit = string(app.DiffractionScaleUnits.Value);
+            if unit == "px"
+                return
+            end
+            f = 1;
+            if unit == "invA"
+                f = inverse_angstrom_per_mrad(app);
+                if isempty(f)
+                    return
+                end
+            end
+            v = app.DiffractionScaleSetting.Value / f;
+            app.mradPx.Value = v;
+            transmitted_beam_callbacks(app, struct("Source", app.mradPx, "Value", v, "EventName", "ValueChanged"));
+        end
+
+        function diffraction_scale_unit_changed(app)
+            % The Scale unit sets the unit of every detector value: pixels for px, mrad otherwise
+            if app.DiffractionScaleUnits.Value == "invA" && isempty(inverse_angstrom_per_mrad(app))
+                app.DiffractionScaleUnits.Value = 'mrad';      % no voltage yet: 1/Å needs one
+            end
+            show_diffraction_scale(app)
+            want = 'mrad';
+            if app.DiffractionScaleUnits.Value == "px"
+                want = 'px';
+            end
+            if ~strcmp(app.DetectorCoordinateUnit.Value, want)
+                app.DetectorCoordinateUnit.Value = want;                    % recalculates the detectors
+                detector_coordinates_callbacks(app, struct("Source", app.DetectorCoordinateUnit, "Value", want, "EventName", "ValueChanged"));
+            end
+            refresh_scale_bars(app, "Diffraction")
+        end
+
+        function apply_file_calibration(app)
+            % Set the transmitted beam from the imported file's calibration (first alignment).
+            %
+            % The beam centre is taken as given. With the detector scale (mrad/px) and the
+            % convergence semi-angle both known, the disk radius follows (semi-angle / scale);
+            % with the scale only, the semi-angle follows from the current (fitted) radius;
+            % with the semi-angle only, it is set and the scale follows from the radius.
+            %
+            % Returns:
+            %    None
+
+            cal = file_calibration(app);
+            if isempty(cal)
+                return
+            end
+            has_q = cal.q_units == "mrad" && cal.q_pixel_size > 0;
+            semi = cal.probe_semiangle_mrad;
+            n = app.dataset_parameters.n_pixels;
+            if ~isempty(cal.beam_xy)
+                xy = clip(cal.beam_xy + 1, 1, n);          % 0-based file pixels -> 1-based
+                app.TransBeamX.Value = xy(1);
+                app.TransBeamY.Value = xy(2);
+            end
+            radius = app.TransBeamR.Value;
+            if has_q && ~isempty(semi)
+                radius = semi / cal.q_pixel_size;
+                alpha = semi;
+            elseif has_q
+                alpha = cal.q_pixel_size * radius;
+            elseif ~isempty(semi)
+                alpha = semi;
+            else
+                alpha = app.Alpha.Value;
+            end
+            if ~(has_q && ~isempty(semi)) && ~isempty(cal.probe_radius_px)
+                radius = cal.probe_radius_px;              % the measured disk radius (pixels)
+                if has_q
+                    alpha = cal.q_pixel_size * radius;
+                end
+            end
+            app.Alpha.Value = alpha;
+            app.annotations.TransBeam.Center = [app.TransBeamX.Value app.TransBeamY.Value];
+            app.annotations.TransBeam.Radius = max(radius, eps);
+            move_transmitted_beam(app, app.annotations.TransBeam, struct("Source", app.annotations.TransBeam, "EventName", "ROIMoved"));
+        end
+
+        function cal = file_calibration(app)
+            % The imported file's calibration in pixels of the imported pattern, or []
+            cal = [];
+            d = app.dataset_parameters;
+            if isempty(d) || ~isfield(d, "calibration") || isempty(d.calibration)
+                return
+            end
+            cal = quant4d.calibrationForRegion(d.calibration, d.pixels_start - 1, d.pixels_binning);
+        end
+
+        function tf = complete_calibration(~, cal)
+            tf = ~isempty(cal) && ~isempty(cal.beam_xy) && cal.q_units == "mrad" && ~isempty(cal.probe_semiangle_mrad);
+        end
+
+        %% Scale bars
+        function [per_pixel, units] = space_scale(app, space)
+            % Units per image pixel of "Real" or "Diffraction" images; [] before import
+            per_pixel = [];
+            units = "px";
+            d = app.dataset_parameters;
+            if isempty(d)
+                return
+            end
+            per_pixel = 1;
+            if space == "Real"
+                if isfield(d, "scan_units") && d.scan_units ~= "pixels"
+                    per_pixel = d.scan_step;
+                    units = d.scan_units;
+                end
+            else
+                calibrated = app.common_parameters.transmitted_beam_init ...
+                    || (isfield(d, "calibration") && ~isempty(d.calibration) && d.calibration.q_units == "mrad");
+                if calibrated && app.DetectorCoordinateUnit.Value == "mrad" && app.mradPx.Value > 0
+                    per_pixel = app.mradPx.Value;
+                    units = "mrad";
+                end
+            end
+        end
+
+        function refresh_scale_bars(app, space)
+            % Redraw the scale bars of one space ("Diffraction"/"Real") or both
+            arguments
+                app
+                space {mustBeTextScalar} = ""
+            end
+            if ~isfield(app.ui_groups, "image_id")
+                return                  % still starting up
+            end
+            ids = app.ui_groups.image_id(ismember(app.ui_groups.image_space, ["Diffraction" "Real"]));
+            for id = reshape(ids, 1, [])
+                if strlength(space) == 0 || app.image_axes.(id).UserData.space == space
+                    draw_scale_bar(app, id)
+                end
+            end
+        end
+
+        function draw_scale_bar(app, id)
+            % Scale bar in the bottom-right corner of image window `id`, about a fifth of its
+            % width, rounded to 1, 2 or 5 x 10^n (see quant4d.niceLength and quant4d.scaleBarGeometry)
+            ax = app.image_axes.(id);
+            space = ax.UserData.space;
+            if ~ismember(space, ["Diffraction" "Real"])
+                return
+            end
+            bar = findobj(ax, "Tag", "ScaleBar");
+            label = findobj(ax, "Tag", "ScaleBarText");
+            show = app.(space+"ScaleBar").Value && isfield(app.images, id) && ~isempty(app.images.(id));
+            [per_pixel, units] = space_scale(app, space);
+            if ~show || isempty(per_pixel)
+                set([bar; label], "Visible", "off")
+                return
+            end
+            px = getpixelposition(ax);
+            g = quant4d.scaleBarGeometry(ax.XLim, ax.YLim, ax.XDir, ax.YDir, ax.View(1), px(3:4), per_pixel, units);
+            if isempty(g)
+                set([bar; label], "Visible", "off")
+                return
+            end
+            if isempty(bar)
+                bar = rectangle(ax, "FaceColor", "w", "EdgeColor", "k", "LineWidth", 0.8, ...
+                                "PickableParts", "none", "HitTest", "off", "Tag", "ScaleBar");
+                label = text(ax, 0, 0, "", "Color", "w", "FontWeight", "bold", "FontSize", 9, ...
+                             "HorizontalAlignment", "center", "VerticalAlignment", "bottom", ...
+                             "BackgroundColor", "k", "Margin", 1, ...
+                             "PickableParts", "none", "HitTest", "off", "Tag", "ScaleBarText");
+                label.BackgroundColor(4) = 0.5;
+                try set([bar; label], "XLimInclude", "off", "YLimInclude", "off"); catch; end
+                addlistener(ax, {'XLim', 'YLim'}, 'PostSet', @(~,~) draw_scale_bar(app, id));   % zoom and pan
+            end
+            set(bar, "Position", g.rect, "Visible", "on")
+            set(label, "Position", [g.text 0], "String", g.label, "Visible", "on")
+            uistack([label; bar], "top")
         end
 
         function notes = get_import_info(app)
@@ -1091,7 +1507,9 @@ classdef Quant4D < matlab.apps.App
                     + "Data Type: " + params.data_type + "\n"...
                     + "Byte Size: " + app.byte_size.(params.data_type) + " bytes\n" ...
                     + sprintf("Diffraction size (X×Y): %d×%d\n",params.n_pixels) ...
-                    + sprintf("Real-spaces size (X×Y): %d×%d\n\n",params.n_frames) ...
+                    + sprintf("Real-spaces size (X×Y): %d×%d\n",params.n_frames) ...
+                    + "Scan step: " + describe_scan_step(app) + "\n" ...
+                    + "Accelerating voltage: " + params.kV + " kV\n\n" ...
                     + "# Data Structure in File #\n" ...
                     + "Data Offset: " + previous_params.offset + " bytes\n" ...
                     + "Data Header: " + previous_params.header + "bytes\n" ...
@@ -1690,6 +2108,10 @@ classdef Quant4D < matlab.apps.App
 
             end
 
+            % Calibration of the loaded data in Settings > Windows
+            show_scan_step(app)
+            show_diffraction_scale(app)
+            refresh_scale_bars(app)
         end
 
         function err = read_file(app, event)
@@ -2056,6 +2478,20 @@ classdef Quant4D < matlab.apps.App
             if app.HDF5.Value && d.memory_type== "Physical Memory"
                 d.h5ds = d.subimage;
             end
+
+            % Accelerating voltage (converts between mrad and 1/Å)
+            d.kV = app.ImportVoltage.Value;
+
+            % Scan step: the file's (Import window) times the import sampling; cropping leaves it unchanged
+            d.scan_units = string(app.ImportScanUnits.Value);
+            d.scan_step_file = app.ImportScanStep.Value;
+            if d.scan_units == "pixels"
+                d.scan_step_file = 1;
+            end
+            d.scan_step = d.scan_step_file * d.frames_sampling;
+
+            % Detector calibration of a DM file or py4DSTEM DataCube, applied at the first alignment
+            d.calibration = import_calibration(app, d);
         end
 
         function output = switch_on_off(~, status)
@@ -2991,6 +3427,9 @@ classdef Quant4D < matlab.apps.App
 
             % Plot vector field, if selected
             plot_vector_field();
+
+            % Scale bar (diffraction and real-space windows)
+            draw_scale_bar(app, id)
             
             % Only update statistics if not in changing Event AND it is the "selected" image
             if isequal(id, app.DisplayImage.Value) && is_static_event(app, event)
@@ -4029,6 +4468,9 @@ classdef Quant4D < matlab.apps.App
                     if source == app.figures.Diffraction
                         app.diffraction_dropdown.Position = [0, app.figures.Diffraction.Position(4) - app.diffraction_dropdown.Position(4), 65, 22];
                     end
+                    if isvalid(app) && isfield(app.ui_groups, "image_id")
+                        draw_scale_bar(app, string(source.UserData.id))
+                    end
                 end
 
                 % Keyboard shortcuts for
@@ -4998,7 +5440,7 @@ classdef Quant4D < matlab.apps.App
                 if isfield(app.tmp_variables, "last_dir") && isfolder(app.tmp_variables.last_dir)
                     start_dir = app.tmp_variables.last_dir;
                 end
-                [fileName, fileDir] = uigetfile({'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.hspy','Supported Formats'; ...
+                [fileName, fileDir] = uigetfile({'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy','Supported Formats'; ...
                                                  '*.*','All Files'}, ...
                                                  'Select 4DSTEM Dataset', start_dir);
                 
@@ -5008,6 +5450,16 @@ classdef Quant4D < matlab.apps.App
                 if fileName
                     app.ImportFilePath.Value = fullfile(fileDir, fileName);
                 end
+            end
+
+            % A new file starts uncalibrated; a calibrated file fills the scan step and
+            % voltage in (see calibration_notes)
+            new_file = ~isfield(app.tmp_variables, "calibration_file") ...
+                       || ~isequal(app.tmp_variables.calibration_file, string(app.ImportFilePath.Value));
+            app.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
+            app.tmp_variables.adopt_calibration = new_file;
+            if new_file
+                set_import_scan_step(app)
             end
 
             if isfile(app.ImportFilePath.Value)
@@ -5036,7 +5488,7 @@ classdef Quant4D < matlab.apps.App
                         % Gatan K2/K3 data
                         app.DM34.Value = true;
                     
-                    case {".h5"; ".hdf5"; ".hspy"}
+                    case {".h5"; ".hdf5"; ".emd"; ".hspy"}
                         app.HDF5.Value = true;
                     
                     case {".raw"}
@@ -5422,6 +5874,14 @@ classdef Quant4D < matlab.apps.App
                 err = -1;
             end
 
+            % Calibration of a DM3/DM4 image or py4DSTEM DataCube; a new file adopts its
+            % scan step and voltage
+            app.tmp_variables.file_notes = string(notes);
+            adopt = isfield(app.tmp_variables, "adopt_calibration") && app.tmp_variables.adopt_calibration;
+            app.tmp_variables.adopt_calibration = false;
+            if err ~= -1
+                notes = string(notes) + calibration_notes(app, adopt);
+            end
             app.ImportFileMetadata.Value = notes;
 
             if app.ImportDataType.Value == "unknown" &&  err ~= -1
@@ -5854,6 +6314,9 @@ classdef Quant4D < matlab.apps.App
             
             % Update axis annotations
             arrayfun(@(x) draw_axis_direction(app, x, space), app.ui_groups.(lower(space)+"_id"));
+
+            % Scale bars follow the rotation and flips
+            refresh_scale_bars(app, space)
 
             debug_toc(app, event, "", debug_time)
 
@@ -6437,6 +6900,36 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, event, "", debug_time)
         end
 
+        % Value changed function: DiffractionScaleBar, DiffractionScaleSetting, 
+        % ...and 7 other components
+        function calibration_callbacks(app, event)
+            % Calibration controls (ported from the Python version): the Import window's
+            % Accelerating Voltage and Scan Step, Settings > Windows > Diffraction Scale and
+            % its unit, Real-space Scan Step and its unit, and the Scale bar boxes
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    event (event.EventData)
+            %
+            % Returns:
+            %    None
+
+            switch event.Source
+                case app.ImportVoltage
+                    refresh_calibration_notes(app)     % 1/Å and 1/nm convert at this voltage
+                case app.ImportScanUnits
+                    sync_import_scan_step(app)
+                case {app.RealScanStep, app.RealScanUnits}
+                    real_scan_step_changed(app)
+                case app.DiffractionScaleSetting
+                    diffraction_scale_edited(app)
+                case app.DiffractionScaleUnits
+                    diffraction_scale_unit_changed(app)
+                case {app.DiffractionScaleBar, app.RealScaleBar}
+                    refresh_scale_bars(app, event.Source.Tag)
+            end
+        end
+
         % Value changed function: AnnularStep, DetectorCoordinatePosition, 
         % ...and 2 other components
         function detector_coordinates_callbacks(app, event)
@@ -6499,6 +6992,17 @@ classdef Quant4D < matlab.apps.App
                 
                 case "Custom"
                     custom_detector_callbacks(app, mock_event)
+            end
+
+            % Detector units set elsewhere (a reset): the Scale unit follows
+            if (app.DetectorCoordinateUnit.Value == "px") ~= (app.DiffractionScaleUnits.Value == "px")
+                if app.DetectorCoordinateUnit.Value == "px"
+                    app.DiffractionScaleUnits.Value = 'px';
+                else
+                    app.DiffractionScaleUnits.Value = 'mrad';
+                end
+                show_diffraction_scale(app)
+                refresh_scale_bars(app, "Diffraction")
             end
         end
 
@@ -6750,9 +7254,17 @@ classdef Quant4D < matlab.apps.App
                     mock_UI_callbacks(app, app.DisplayImage, "Diffraction");
                     
                     % If this is the initializing alignment, then do swap byte check and auto-align
+                    % (a file's calibration then sets the beam; with centre, scale and angle
+                    % all given there is nothing to fit)
                     if ~app.common_parameters.transmitted_beam_init
                         dataset_options_callbacks(app, event);
-                        auto_align(app);
+                        cal = file_calibration(app);
+                        if ~complete_calibration(app, cal)
+                            auto_align(app);
+                        end
+                        if ~isempty(cal)
+                            apply_file_calibration(app);
+                        end
                     end
 
                     % Enable windows

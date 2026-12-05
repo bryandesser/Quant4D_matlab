@@ -68,6 +68,18 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEqual(out.probe_radius_px, 4);
         end
 
+        function scaleBarSitsBottomRight(tc)
+            % image axes (y reversed), 400 x 200 px on screen showing 100 x 50 data pixels
+            g = quant4d.scaleBarGeometry([0.5 100.5], [0.5 50.5], "normal", "reverse", 0, [400 200], 1, "px");
+            tc.verifyEqual(g.label, "20 px");
+            tc.verifyEqual(g.rect, [78.5 47.5 20 1], "AbsTol", 1e-12);
+            tc.verifyEqual(g.text, [88.5 47], "AbsTol", 1e-12);
+            g = quant4d.scaleBarGeometry([0.5 100.5], [0.5 50.5], "normal", "reverse", 90, [200 400], 0.5, "nm");
+            tc.verifyEqual(g.rect(4), 10, "AbsTol", 1e-12);               % rotated: the bar runs along y
+            tc.verifyEqual(g.label, "5 nm");
+            tc.verifyEmpty(quant4d.scaleBarGeometry([0 1], [0 1], "normal", "normal", 0, [0 0], 1, "px"));
+        end
+
         function readsPy4dstemDataCube(tc)
             file = CalibrationTest.writeEmd(tc);
             info = quant4d.readEmdInfo(file);

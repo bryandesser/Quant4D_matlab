@@ -1204,9 +1204,73 @@
                                                     <Row>2</Row>
                                                 </Layout>
                                                 <Padding>[0 0 0 0]</Padding>
-                                                <RowHeight>{24, 24, 24, 24, 24, 24, '1x'}</RowHeight>
+                                                <RowHeight>{24, 24, 24, 24, 24, 24, 24, 24, 24}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
                                                 <Children>
+                                                    <GridLayout name='ImportScanStepGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x', 56}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>9</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{'1x'}</RowHeight>
+                                                        <Children>
+                                                            <DropDown name='ImportScanUnits'>
+                                                                <Items>{'px', 'pm', 'Å', 'nm', 'µm'}</Items>
+                                                                <ItemsData>{'pixels', 'pm', 'A', 'nm', 'um'}</ItemsData>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Units of the scan step; px means uncalibrated (one probe position of the file)'</Tooltip>
+                                                                <Value>'pixels'</Value>
+                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <NumericEditField name='ImportScanStep'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Limits>[0.0001 1000000]</Limits>
+                                                                <Tooltip>'Distance between neighbouring probe positions in the file; partial import multiplies it by the sampling step'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <Label name='ImportScanStepLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>9</Row>
+                                                        </Layout>
+                                                        <Text>'Scan Step'</Text>
+                                                        <Tooltip>'Distance between neighbouring probe positions in the file; partial import multiplies it by the sampling step'</Tooltip>
+                                                    </Label>
+                                                    <NumericEditField name='ImportVoltage' label='ImportVoltageLabel'>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>8</Row>
+                                                        </Layout>
+                                                        <Limits>[1 3000]</Limits>
+                                                        <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                        <Value>300</Value>
+                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.1f kV'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Label name='ImportVoltageLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>8</Row>
+                                                        </Layout>
+                                                        <Text>'Accelerating Voltage'</Text>
+                                                        <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                    </Label>
                                                     <DropDown name='ImportAxisOrder' label='AxisOrderingLabel'>
                                                         <Items>{'(kₓ kᵧ rₓ rᵧ)', '(kᵧ kₓ rᵧ rₓ)', '(rₓ rᵧ kₓ kᵧ)', '(rᵧ rₓ kᵧ kₓ)'}</Items>
                                                         <ItemsData>{'kr', 'kr_inv', 'rk', 'rk_inv'}</ItemsData>
@@ -1724,7 +1788,7 @@
                                                 <ColumnSpacing>4</ColumnSpacing>
                                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                                 <Padding>[4 4 4 4]</Padding>
-                                                <RowHeight>{'2.5x', '1x', 110}</RowHeight>
+                                                <RowHeight>{'2.5x', '1x', 170}</RowHeight>
                                                 <RowSpacing>4</RowSpacing>
                                                 <Children>
                                                     <Panel name='WindowResizePanel'>
@@ -1775,9 +1839,49 @@
                                                                                                         <ColumnSpacing>4</ColumnSpacing>
                                                                                                         <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
                                                                                                         <Padding>[0 0 0 4]</Padding>
-                                                                                                        <RowHeight>{24, 24}</RowHeight>
+                                                                                                        <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                         <RowSpacing>4</RowSpacing>
                                                                                                         <Children>
+                                                                                                            <DropDown name='DiffractionScaleUnits'>
+                                                                                                                <Items>{'mrad/px', '1/Å/px', 'px'}</Items>
+                                                                                                                <ItemsData>{'mrad', 'invA', 'px'}</ItemsData>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[6 7]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Tooltip>'Units of the diffraction scale and of every detector value: mrad per pixel, 1/Å per pixel (at the accelerating voltage set on import), or pixels (uncalibrated)'</Tooltip>
+                                                                                                                <Value>'mrad'</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                            </DropDown>
+                                                                                                            <NumericEditField name='DiffractionScaleSetting'>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[3 5]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Limits>[0 Inf]</Limits>
+                                                                                                                <Tooltip>'Diffraction scale (the main window mrad/px): changing it recalculates the convergence angle, detector values in mrad, scale bars and export'</Tooltip>
+                                                                                                                <Value>1</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                <ValueDisplayFormat>'%.4f'</ValueDisplayFormat>
+                                                                                                            </NumericEditField>
+                                                                                                            <Label name='DiffractionScaleSettingLabel'>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[1 2]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Text>'Scale'</Text>
+                                                                                                            </Label>
+                                                                                                            <CheckBox name='DiffractionScaleBar'>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[1 5]</Column>
+                                                                                                                    <Row>3</Row>
+                                                                                                                </Layout>
+                                                                                                                <Tag>'Diffraction'</Tag>
+                                                                                                                <Text>'Scale bar'</Text>
+                                                                                                                <Tooltip>'Scale bar on the diffraction windows: mrad once the transmitted beam is set (or a file calibrated it) and the detector values are in mrad, else pixels'</Tooltip>
+                                                                                                                <Value>true</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                            </CheckBox>
                                                                                                             <Button name='SetAllDiffractionWindows'>
                                                                                                                 <ButtonPushedFcn>resize_window</ButtonPushedFcn>
                                                                                                                 <Layout>
@@ -1929,9 +2033,50 @@
                                                                                                         <ColumnSpacing>4</ColumnSpacing>
                                                                                                         <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
                                                                                                         <Padding>[0 0 0 4]</Padding>
-                                                                                                        <RowHeight>{24, 24}</RowHeight>
+                                                                                                        <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                         <RowSpacing>4</RowSpacing>
                                                                                                         <Children>
+                                                                                                            <DropDown name='RealScanUnits'>
+                                                                                                                <Items>{'px', 'pm', 'Å', 'nm', 'µm'}</Items>
+                                                                                                                <ItemsData>{'pixels', 'pm', 'A', 'nm', 'um'}</ItemsData>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[6 7]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Tooltip>'Units of the scan step; px means uncalibrated'</Tooltip>
+                                                                                                                <Value>'pixels'</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                            </DropDown>
+                                                                                                            <NumericEditField name='RealScanStep'>
+                                                                                                                <Enable>'off'</Enable>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[3 5]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Limits>[0.0001 1000000]</Limits>
+                                                                                                                <Tooltip>'Distance between neighbouring probe positions of the loaded data (the file step times the import sampling); used for export'</Tooltip>
+                                                                                                                <Value>1</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
+                                                                                                            </NumericEditField>
+                                                                                                            <Label name='RealScanStepLabel'>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[1 2]</Column>
+                                                                                                                    <Row>4</Row>
+                                                                                                                </Layout>
+                                                                                                                <Text>'Scan Step'</Text>
+                                                                                                            </Label>
+                                                                                                            <CheckBox name='RealScaleBar'>
+                                                                                                                <Layout>
+                                                                                                                    <Column>[1 5]</Column>
+                                                                                                                    <Row>3</Row>
+                                                                                                                </Layout>
+                                                                                                                <Tag>'Real'</Tag>
+                                                                                                                <Text>'Scale bar'</Text>
+                                                                                                                <Tooltip>'Scale bar on the real-space windows, from the Scan Step below; pixels when the step is not set'</Tooltip>
+                                                                                                                <Value>true</Value>
+                                                                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                            </CheckBox>
                                                                                                             <NumericEditField name='SetRealWindowWidth' label='WEditField_2Label'>
                                                                                                                 <Layout>
                                                                                                                     <Column>2</Column>
@@ -2391,6 +2536,7 @@
                                                                 <RowSpacing>4</RowSpacing>
                                                                 <Children>
                                                                     <DropDown name='DetectorCoordinateUnit'>
+                                                                        <Visible>'off'</Visible>
                                                                         <Items>{'mrad', 'pixels'}</Items>
                                                                         <ItemsData>{'mrad', 'px'}</ItemsData>
                                                                         <Layout>
@@ -2977,7 +3123,7 @@
                                                         <Limits>[0 Inf]</Limits>
                                                         <Value>1</Value>
                                                         <ValueChangedFcn>transmitted_beam_callbacks</ValueChangedFcn>
-                                                        <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
+                                                        <ValueDisplayFormat>'%.4f'</ValueDisplayFormat>
                                                     </NumericEditField>
                                                     <Label name='DiffractionScaleLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
