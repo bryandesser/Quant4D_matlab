@@ -171,13 +171,13 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorRotateCCW         matlab.ui.control.Button
         CustomDetectorRotateCW          matlab.ui.control.Button
         CustomDetectorMirror            matlab.ui.control.StateButton
-        CustomDetectorAxis              matlab.ui.control.StateButton
         CustomDetectorDetailsTable      matlab.ui.control.Table
         CustomDetectorInvert            matlab.ui.control.StateButton
         CustomDetectorColor             matlab.ui.control.Button
         CustomDetectorFlipHorizontal    matlab.ui.control.StateButton
         CustomDetectorFlipVertical      matlab.ui.control.StateButton
         CustomDetectorTranspose         matlab.ui.control.StateButton
+        CustomDetectorAxis              matlab.ui.control.StateButton
         SettingsPanel                   matlab.ui.container.Panel
         SettingsGrid                    matlab.ui.container.GridLayout
         SettingsTabGroup                matlab.ui.container.TabGroup
@@ -243,10 +243,6 @@ classdef Quant4D < matlab.apps.App
         DiffractionWindowGrid           matlab.ui.container.GridLayout
         DiffractionAxesGrid             matlab.ui.container.GridLayout
         ShowDiffractionAxes             matlab.ui.control.StateButton
-        DiffractionScaleUnits           matlab.ui.control.DropDown
-        DiffractionScaleSetting         matlab.ui.control.NumericEditField
-        DiffractionScaleSettingLabel    matlab.ui.control.Label
-        DiffractionScaleBar             matlab.ui.control.CheckBox
         ReverseDiffractionX             matlab.ui.control.StateButton
         ReverseDiffractionY             matlab.ui.control.StateButton
         RotateDiffraction               matlab.ui.control.DropDown
@@ -256,16 +252,16 @@ classdef Quant4D < matlab.apps.App
         SetDiffractionWindowHeight      matlab.ui.control.NumericEditField
         SetDiffractionWindow            matlab.ui.control.Button
         SetAllDiffractionWindows        matlab.ui.control.Button
+        DiffractionScaleBar             matlab.ui.control.CheckBox
+        DiffractionScaleSettingLabel    matlab.ui.control.Label
+        DiffractionScaleSetting         matlab.ui.control.NumericEditField
+        DiffractionScaleUnits           matlab.ui.control.DropDown
         RealspaceTab                    matlab.ui.container.Tab
         RealspaceTabGrid                matlab.ui.container.GridLayout
         RealWindowPanel                 matlab.ui.container.Panel
         RealWindowGrid                  matlab.ui.container.GridLayout
         RealAxesGrid                    matlab.ui.container.GridLayout
         ShowRealAxes                    matlab.ui.control.StateButton
-        RealScanUnits                   matlab.ui.control.DropDown
-        RealScanStep                    matlab.ui.control.NumericEditField
-        RealScanStepLabel               matlab.ui.control.Label
-        RealScaleBar                    matlab.ui.control.CheckBox
         ReverseRealX                    matlab.ui.control.StateButton
         ReverseRealY                    matlab.ui.control.StateButton
         RotateReal                      matlab.ui.control.DropDown
@@ -275,6 +271,10 @@ classdef Quant4D < matlab.apps.App
         SetAllRealWindows               matlab.ui.control.Button
         WEditField_2Label               matlab.ui.control.Label
         SetRealWindowWidth              matlab.ui.control.NumericEditField
+        RealScaleBar                    matlab.ui.control.CheckBox
+        RealScanStepLabel               matlab.ui.control.Label
+        RealScanStep                    matlab.ui.control.NumericEditField
+        RealScanUnits                   matlab.ui.control.DropDown
         MiscTab                         matlab.ui.container.Tab
         MiscGrid                        matlab.ui.container.GridLayout
         LiveUpdateImagesGrid            matlab.ui.container.GridLayout
@@ -336,13 +336,13 @@ classdef Quant4D < matlab.apps.App
         ByteOrderDropDownLabel          matlab.ui.control.Label
         ImportByteOrder                 matlab.ui.control.DropDown
         AxisOrderingLabel               matlab.ui.control.Label
-        ImportScanStepGrid              matlab.ui.container.GridLayout
-        ImportScanUnits                 matlab.ui.control.DropDown
-        ImportScanStep                  matlab.ui.control.NumericEditField
-        ImportScanStepLabel             matlab.ui.control.Label
-        ImportVoltage                   matlab.ui.control.NumericEditField
-        ImportVoltageLabel              matlab.ui.control.Label
         ImportAxisOrder                 matlab.ui.control.DropDown
+        ImportVoltageLabel              matlab.ui.control.Label
+        ImportVoltage                   matlab.ui.control.NumericEditField
+        ImportScanStepLabel             matlab.ui.control.Label
+        ImportScanStepGrid              matlab.ui.container.GridLayout
+        ImportScanStep                  matlab.ui.control.NumericEditField
+        ImportScanUnits                 matlab.ui.control.DropDown
         ImportDimensionGrid             matlab.ui.container.GridLayout
         XLabel_2                        matlab.ui.control.Label
         ImportPixelsX                   matlab.ui.control.NumericEditField
@@ -7318,8 +7318,8 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, event, "", debug_time)
         end
 
-        % Value changed function: DiffractionScaleBar, DiffractionScaleSetting, 
-        % ...and 7 other components
+        % Value changed function: DiffractionScaleBar, 
+        % ...and 8 other components
         function calibration_callbacks(app, event)
             % Calibration controls (ported from the Python version): the Import window's
             % Accelerating Voltage and Scan Step, Settings > Windows > Diffraction Scale and
@@ -8398,8 +8398,8 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, event, "", debug_time)
         end
 
-        % Callback function: CDDelResetMenu, CustomDetectorColor, 
-        % ...and 22 other components
+        % Callback function: CDDelResetMenu, CustomDetectorAxis, 
+        % ...and 23 other components
         function custom_detector_callbacks(app, event)
             % 
             % 
@@ -9743,7 +9743,7 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Callback function: BandpassFilter, BandpassFilter, 
-        % ...and 5 other components
+        % ...and 6 other components
         function first_moment(app, event)
             % Function called when the user applies a filter to iDPC/dDPC
             % or iCoM/dCoM images, or saves a vector field image

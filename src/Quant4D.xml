@@ -4,14 +4,13 @@
         <AutoResizeChildren>'off'</AutoResizeChildren>
         <CloseRequestFcn>close_function</CloseRequestFcn>
         <Name>'Quant4D'</Name>
-        <Position>[1 1 262 472]</Position>
-        <Resize>'off'</Resize>
+        <Position>[1 1 262 500]</Position>
         <Children>
             <Panel name='SavePanel'>
                 <AutoResizeChildren>'off'</AutoResizeChildren>
                 <BorderType>'none'</BorderType>
                 <FontWeight>'bold'</FontWeight>
-                <Position>[-697 -35 424 500]</Position>
+                <Position>[-697 -7 424 500]</Position>
                 <Children>
                     <GridLayout name='SaveGrid'>
                         <ColumnSpacing>4</ColumnSpacing>
@@ -622,7 +621,7 @@
                 <AutoResizeChildren>'off'</AutoResizeChildren>
                 <BorderType>'none'</BorderType>
                 <FontWeight>'bold'</FontWeight>
-                <Position>[548 -27 600 500]</Position>
+                <Position>[548 1 650 550]</Position>
                 <Children>
                     <GridLayout name='ImportGrid'>
                         <ColumnSpacing>8</ColumnSpacing>
@@ -1485,7 +1484,7 @@
                 <AutoResizeChildren>'off'</AutoResizeChildren>
                 <BorderType>'none'</BorderType>
                 <FontWeight>'bold'</FontWeight>
-                <Position>[280 1 260 470]</Position>
+                <Position>[280 29 260 500]</Position>
                 <TitlePosition>'centertop'</TitlePosition>
                 <Children>
                     <GridLayout name='SettingsGrid'>
@@ -2548,7 +2547,6 @@
                                                                 <RowSpacing>4</RowSpacing>
                                                                 <Children>
                                                                     <DropDown name='DetectorCoordinateUnit'>
-                                                                        <Visible>'off'</Visible>
                                                                         <Items>{'mrad', 'pixels'}</Items>
                                                                         <ItemsData>{'mrad', 'px'}</ItemsData>
                                                                         <Layout>
@@ -2558,6 +2556,7 @@
                                                                         <Tooltip>'Display diffraction coordinates in mrad or pixel'</Tooltip>
                                                                         <Value>'mrad'</Value>
                                                                         <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                                        <Visible>'off'</Visible>
                                                                     </DropDown>
                                                                     <DropDown name='DetectorCoordinatePosition'>
                                                                         <Items>{'Relative', 'Absolute'}</Items>
@@ -2768,7 +2767,7 @@
                 </Children>
             </Panel>
             <TabGroup name='ModeTabGroup'>
-                <Position>[-266 60 260 353]</Position>
+                <Position>[-266 88 260 353]</Position>
                 <TabLocation>'bottom'</TabLocation>
                 <Children>
                     <Tab name='PreviewTab'>
@@ -4404,7 +4403,7 @@
             </GridLayout>
             <DropDown name='diffraction_dropdown'>
                 <Items>{'sum', 'mean', 'max', 'std', 'sqrt', 'ln', 'log10'}</Items>
-                <Position>[-161 -4 65 22]</Position>
+                <Position>[-161 24 65 22]</Position>
                 <Tooltip>'Set how patterns are combined in real space. NOTE: max() and std() can be significantly slower when interactiving with a real space ROI!'</Tooltip>
                 <Value>'sum'</Value>
             </DropDown>
