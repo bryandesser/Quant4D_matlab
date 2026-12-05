@@ -15,6 +15,11 @@ an interactive circular annotation on the diffraction pattern, slider bars, or
 numerical inputs (x, y, radius). All of these UI elements are linked and update
 automatically.
 
+A disk can also be picked directly: double-click it in the diffraction window
+while on the **Alignment** page, and the nearest detected disk (within about
+1.5 radii of the click) becomes the transmitted beam, keeping its fitted centre
+and radius.
+
 Additionally, a routine is provided for aligning the transmitted beam to the
 intersection of two lines. The user can press the **X** button in the
 **Transmitted Beam Position Alignment** panel of the **Main Window**. The
@@ -31,7 +36,9 @@ Diffraction scale
 `Quant4D` can be calibrated in diffraction space by fitting the transmitted
 beam and reporting a known probe convergence angle in mrad, or by simply
 reporting a known scale in mrad/pixels, which is then propagated through the
-rest of the GUI for all detectors and masks generated. 
+rest of the GUI for all detectors and masks generated. The scale can also be
+shown in 1/Å per pixel, and DM3/DM4 or py4DSTEM files can set it on import; see
+:ref:`calibration`.
 
 .. video:: ../_static/alignment.mp4
     :width: 100%

@@ -5609,7 +5609,7 @@ classdef Quant4D < matlab.apps.App
                 debug (1,1) {mustBeNumericOrLogical} = false;
             end
 
-            % Quant4D 3.0 needs MATLAB R2026b or newer. The app installer cannot
+            % Quant4D 3.x needs MATLAB R2026b or newer. The app installer cannot
             % enforce a minimum release, so stop here with a clear message instead
             % of failing later with an obscure error.
             if isMATLABReleaseOlderThan("R2026b")

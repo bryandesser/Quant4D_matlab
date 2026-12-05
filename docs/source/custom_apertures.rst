@@ -46,6 +46,12 @@
 .. |transpose| image:: ../../src/icons/transpose.png
     :height: 2ex
     :class: no-scaled-link
+.. |centreAxis| image:: ../../src/icons/centreAxis.png
+    :height: 2ex
+    :class: no-scaled-link
+.. |math| image:: ../../src/icons/math.png
+    :height: 2ex
+    :class: no-scaled-link
 
 ================
 Custom Detectors
@@ -58,7 +64,8 @@ Detector Types
 **************
 There currently six pre-defined detector mask options, as listed below, with
 the added ability to import a pre-calculated diffraction mask (with caveats).
-At present, all pre-defined masks are centered on the transmitted beam.
+Pre-defined masks are centered on the transmitted beam unless their centre axis
+is moved (see |centreAxis| below).
 
 | |circle| - Circular aperture (can be mirrored for a pair of apertures).
 | |grid| - Grid of circular apertures
@@ -72,6 +79,7 @@ At present, all pre-defined masks are centered on the transmitted beam.
   diffraction space.
 | |poly| - User-drawn polygon shaped diffraction mask.
 | |openMask| - Import a mask image from file.
+| |math| - Mask from a formula combining other masks (see `Mask maths`_).
 
 In the detector mask table, each mask has attributes listed as described below:
 
@@ -83,11 +91,8 @@ In the detector mask table, each mask has attributes listed as described below:
 * **👁** : Show/hide mask annotation (does not affect enable/disable state).
 * **μ** : Mask weighting (default = 1; limits = (-Inf, Inf))
 
-*Tip:* to use the pre-defined detector masks centered on a different region of
-diffraction space, return to **Alignment** mode and shift the position of the
-transmitted beam annotation to be centered on the intended region of interest.
-Now all custom detector masks will be centered on the newly updated
-"transmitted beam" center. 
+*Tip:* to centre a Circle, Grid, Bandpass or Wedge mask somewhere other than
+the transmitted beam, use the |centreAxis| button below.
 
 Detector mask interactions
 **************************
@@ -138,7 +143,35 @@ selected mask geometry. Not all options are available at all times.
 | |mirrorHorz| - mirror the mask across the horizontal plane ([x, y] -> [x, -y]).
 | |mirrorVert| - mirror the mask across the vertical plane ([x, y] -> [-x, y]).
 | |transpose| - transpose the mask ([x, y] -> [y, x])
+| |centreAxis| - free the centre axis (Circle, Grid, Bandpass and Wedge): drag
+  the point that appears to move the mirror centre, grid origin, bandpass
+  centre or wedge apex off the transmitted beam; right-click the point to reset
+  it to the beam centre. Press the button again to lock the axis where it is.
 
 Mask maths
-**************
-Watch this space. 
+**********
+The |math| button adds a mask defined by a formula of the other masks. The
+formula is typed in the **Math** tab of **Settings** and applied with
+**Evaluate**. Each mask is referred to by its **ID** (``A``, ``B``, ...), as a
+2-D array whose 1st and 2nd dimensions are the X and Y axes of the diffraction
+pattern. For example:
+
+* ``A & (B | C)``: the union of B and C, intersected with A.
+* ``(A.^2 + B .* C)'``: A squared plus B times C, element-wise, then transposed.
+* ``[A(1:3,:) ; B(4:end,:)]``: rows 1-3 of A followed by rows 4 to the end
+  of B.
+
+Formulas use MATLAB syntax, but they are parsed rather than run, so only the
+following are accepted:
+
+* numbers, ``pi``, ``eps``, ``Inf``, ``NaN``, ``true``, ``false`` and mask IDs;
+* operators ``+ - .* ./ .^ * / ^``, ``== ~= < <= > >=``, ``& | ~ && ||`` and the
+  transposes ``'`` and ``.'``;
+* ranges ``a:b`` and ``a:s:b``, indexing such as ``A(1:3,:)``,
+  ``A(end,2:end)`` or ``A(k)``, and concatenation ``[A, B; C D]``;
+* the functions ``abs sqrt exp log log2 log10 sin cos tan round floor ceil fix
+  sign mod rem max min sum mean any all rot90 fliplr flipud circshift transpose
+  double single logical not and or xor zeros ones numel size isnan isinf``.
+
+Anything else is reported as an error, and the mask is left unchanged. A
+scalar result fills the whole pattern.

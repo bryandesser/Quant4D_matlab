@@ -16,14 +16,16 @@ Import Window
     :class: no-scaled-link
 
 The import window allows the user to import several common file formats (EMPAD,
-Gatan, Medipix, MRC, HDF5) as well as any file format for which the user knows
-the file structure.
+Gatan, Medipix, MRC, HDF5, py4DSTEM EMD) as well as any file format for which
+the user knows the file structure.
 
 * ``.raw`` files are assumed to be in the EMPAD file format with 128x128
   detector frames separated by a 1024 byte footer.
 * ``.dm3/.dm4``, ``.hdf5``, and ``.hspy`` files are scanned allowing the user to
   select the correct dataset.
 * ``.mib`` file metadata are scanned for the relevant parameters. 
+* Calibrations stored in ``.dm3/.dm4`` files and in py4DSTEM EMD files are
+  applied on import; see :ref:`calibration`.
 
 Parameters
 ^^^^^^^^^^
@@ -44,6 +46,11 @@ Parameters
   where detector images (k\ :sub:`x`, k\ :sub:`y`) are contiguous in memory.
 * **Pixels (x,y)**: Number of detector pixels in each diffraction pattern. 
 * **Frames (x,y)**: Number of probe positions.
+* **Scan Step**: Distance between neighbouring probe positions in the file, in
+  px (uncalibrated, the default), pm, Å, nm or µm. Real-space partial import
+  multiplies it by the sampling step.
+* **Accelerating Voltage**: Beam energy in kV (default 300 kV), used to convert
+  between scattering angle (mrad) and spatial frequency (1/Å).
 
 File information
 ^^^^^^^^^^^^^^^^
@@ -127,10 +134,15 @@ Display Tab
 * **Image stats**: Statistics for the currently selected image window.
 * **Histogram**: Display histogram for currently selected image window. Allows 
   for interactive brightness/contrast and log/linear view.
+* **Histogram handles**: Drag the two round handles (or the box between them)
+  to set the display limits, and drag the gold **γ** handle on the gamma curve
+  up or down to set the gamma. The histogram axis extends 5 % beyond the image
+  range. Double-click the histogram to reset brightness, contrast and gamma.
 * **Brightness/Contrast/Gamma**: Controlled via sliderbar or numerical input;
   reset via the icon at the left. 
 * **Mask**: Modify mask opacity used on currently selected image window (i.e.
-  diffraction pattern mask or real-space ROI). Display mask via icon at the left.
+  diffraction pattern mask or real-space ROI). The icon at the left resets the
+  opacity to 0 %.
 
 Windows Tab
 ^^^^^^^^^^^
@@ -142,9 +154,18 @@ Windows Tab
   hidden).
 * **Vector sampling**: Add vector arrows to real-space images in DPC or CoM
   modes. Modify vector density/sampling and color. Show vector colorwheel.
-* **Window size and orientation**: Set image window size in real or diffraction
-  space; define x,y orientation (i.e. origin location); rotate image; show/hide
-  axes on image.
+* **Window size and orientation**: Set the size of the image display area
+  (W/H) in real or diffraction space; define x,y orientation (i.e. origin
+  location); rotate image; show/hide axes on image. The **Diffraction** and
+  **Real-space** tabs share the same layout.
+* **Scale** (Diffraction tab): the diffraction scale and its units (mrad/px,
+  1/Å/px or px), kept in step with the main window; see :ref:`calibration`.
+* **Scan Step** (Real-space tab): the scan step of the loaded data (the file's
+  step times the import sampling) and its units.
+* **Scale bar**: Show or hide the scale bars on the diffraction or real-space
+  windows.
+* **Bandpass Filter**: Low and high cut-offs for the iCoM/dCoM images, in px,
+  1/Å or mrad; see :ref:`dpc_com`.
 
 Misc Tab
 ^^^^^^^^
@@ -198,7 +219,16 @@ same space respond simultaneously to any changes in zoom and pan to unify their
 field of view. All image windows come with a toolbar |image_toolbar| in the
 upper righthand corner that allows the user to export (save, copy, or copy as
 vector graphic), query pixel intensities, pan, zoom in/out, and reset the field
-of view.
+of view. Zoom and pan also work from the keyboard (see :ref:`shortcuts`).
+
+When the windows first open, they are placed beside the **Settings** window at
+the top of the screen: the diffraction windows in one column and the real-space
+windows in a second, each staggered behind the one before.
+
+Diffraction and real-space windows show a scale bar in the bottom-right corner,
+about a fifth of the window wide. It is in calibrated units once the data are
+calibrated (mrad for diffraction, the scan step units for real space) and in
+pixels otherwise. Scale bars can be switched off in **Settings > Windows**.
 
 Save/Export Window
 ******************
@@ -233,8 +263,9 @@ Export Dataset Tab
     :align: center
 
 The **Export Dataset Tab** allows the users to export the dataset as HDF5
-(``.h5``) or raw binary (``.raw``) format with options for selecting smaller ROIs in
-the diffraction and/or real-space dimensions. The output file dimensions can
+(``.h5``), py4DSTEM EMD (``.h5``) or raw binary (``.raw``) format with options for
+selecting smaller ROIs in the diffraction and/or real-space dimensions (see
+:doc:`export`). The output file dimensions can
 optionally be appended to the filename for convenience. 
 
 * **Diffraction Partial Export**: diffraction space can be binned to reduce file 

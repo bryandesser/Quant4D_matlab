@@ -6,7 +6,7 @@ function [fid, dataPath] = emdCreate(file)
 %   file again by offset. quant4d.emdFinish adds the rest once the data is written.
 %
 %   Layout (emdfile 0.0.x / EMD 1.0, as written by py4DSTEM 0.14 and the Python version of
-%   Quant4D, callbacks/io/emd.py):
+%   Quant4D, callbacks/io/emd.py)::
 %
 %     /                            emd_group_type=file, version 1.0
 %     /quant4d_root                emd_group_type=root

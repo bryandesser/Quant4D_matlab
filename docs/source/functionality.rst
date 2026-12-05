@@ -13,6 +13,7 @@ additional data.
 .. toctree::
    :maxdepth: 2
    
+   calibration
    alignment
    annular_round
    virtual_apertures
@@ -20,3 +21,4 @@ additional data.
    custom_apertures
    rois
    export
+   shortcuts

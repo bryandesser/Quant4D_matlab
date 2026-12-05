@@ -16,13 +16,18 @@ set this angle in the main UI window, or it can be estimated automatically by
 minimizing the curl as a function of the rotation angle. When the user first
 enters either DPC or CoM mode, the **Scanning Direction** panel on the main UI
 window will be highlighted in orange, indicating that the angle has not yet
-been set. The user can enter or estimate the angle by first clicking the |lock|
+been set. On the first visit to DPC or CoM mode with a dataset, `Quant4D` runs
+the curl minimization automatically, places the detector at the transmitted
+beam centre, and opens the phase/magnitude, iCoM and dCoM windows together with
+the **Windows** tab of **Settings**. The user can enter or re-estimate the angle
+by first clicking the |lock|
 icon to enable the inputs. If the user clicks the **Auto** button, the curl
 minimization routine will run, using the estimated rotation angle and
 automatically locking the **Scanning Direction** panel to avoid accidental
 changes. In addition to the rotation angle, the handedness of the scan
 direction can be swapped by enabling or disabling the |swap_y| icon, which
-inverts the y-axis scan direction.
+inverts the y-axis scan direction. When the curl is the same for both
+handedness choices (a symmetric field), **Auto** keeps the current setting.
 
 .. |lock| image:: ../../src/icons/lock.png
     :height: 2ex
@@ -128,8 +133,19 @@ Because the integration step can amplify noise at low spatial frequencies,
 while differentiation can suffer from noise at high spatial frequencies, a
 bandpass filter is made available to the user in the **Windows** tab of the
 **Settings** UI. The user can independently change the low and high frequency
-cutoff values (in pixels) to apply a bandpass, lowpass, or highpass filter. The
-filter is only applied to the iCoM/iDPC and dCoM/dDPC images.
+cutoff values to apply a bandpass, lowpass, or highpass filter. The filter is
+only applied to the iCoM/iDPC and dCoM/dDPC images.
+
+The cut-offs are spatial frequencies, so the filter is round even on a
+non-square scan. Their units are chosen next to them:
+
+* **px**: pixels of the scan's Fourier transform, i.e. cycles per scan width
+  (the default; needs no calibration).
+* **1/Å**: spatial frequency; needs a calibrated scan step.
+* **mrad**: the scattering angle of that spatial frequency; needs a calibrated
+  scan step and the accelerating voltage.
+
+See :ref:`calibration` for the scan step and voltage.
 
 
 .. _[1]: https://doi.org/10.1016/j.ultramic.2015.10.011

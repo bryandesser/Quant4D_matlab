@@ -24,7 +24,10 @@ interact with them on whichever image is most convenient.
 
 Ellipse and Rectangle ROIs can be resized, translated, and rotated. Their aspect
 ratio can be fixed by right clicking on the annotation and selecting "Fix
-Aspect Ratio".
+Aspect Ratio". The same menu has "Fix Circle" (ellipse) or "Fix Square"
+(rectangle), which makes both sides equal to the longer one, keeping the
+centre, and keeps them equal while the ROI is resized; select it again to
+release it.
 
 Additional vertices can be added to Polygon ROIs by right clicking on the
 polygon line and selecting "Add Vertex". Vertices can be removed by right

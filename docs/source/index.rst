@@ -22,6 +22,7 @@ Contents
    installation
    graphical_user_interface
    functionality
+   calibration
    alignment
    annular_round
    virtual_apertures
@@ -30,5 +31,6 @@ Contents
    rois
    export
    api
+   changelog
    license
    acknowledgement
