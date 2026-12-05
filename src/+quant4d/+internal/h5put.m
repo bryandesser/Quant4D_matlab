@@ -22,9 +22,6 @@ switch kind
             H5S.close(space);
             space = H5S.create_simple(1, numel(value), []);
         end
-        if H5A.exists(loc, name)
-            H5A.delete(loc, name);
-        end
         a = H5A.create(loc, name, type, space, "H5P_DEFAULT");
         H5A.write(a, "H5ML_DEFAULT", data);
         H5A.close(a);

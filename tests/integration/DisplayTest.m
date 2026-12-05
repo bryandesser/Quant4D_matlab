@@ -46,7 +46,7 @@ classdef DisplayTest < q4dtest.AppTestCase
             tc.uiChoose(tc.App.DisplayImage, 'Real-space');
             g = tc.App.annotations.hist.Gamma;
             y = tc.App.HistogramAxes.YLim;
-            tc.verifyEqual(g.Position(2), mean(y), "AbsTol", 1e-9, "gamma 1 sits half-way up");
+            tc.verifyEqual(double(g.Position(2)), mean(y), "RelTol", 1e-6, "gamma 1 sits half-way up (ROI positions are single)");
             tc.drag(tc.App.HistogramAxes, g.Position, [g.Position(1), y(1) + 0.7*diff(y)]);
             expected = log(0.7)/log(0.5);
             tc.verifyEqual(tc.App.DisplayGamma.Value, expected, "AbsTol", 0.05);
@@ -57,8 +57,8 @@ classdef DisplayTest < q4dtest.AppTestCase
             tc.uiChoose(tc.App.DisplayImage, 'Real-space');
             im = double(tc.App.images.Real);
             r = max(im, [], "all") - min(im, [], "all");
-            tc.verifyEqual(tc.App.HistogramAxes.XLim, [min(im, [], "all") max(im, [], "all")] + [-1 1]*0.05*r, ...
-                           "RelTol", 1e-6);
+            tc.verifyEqual(double(tc.App.HistogramAxes.XLim), [min(im, [], "all") max(im, [], "all")] + [-1 1]*0.05*r, ...
+                           "RelTol", 1e-6);   % the limits follow the single-precision image
         end
 
         function doubleClickHistogramResetsDisplay(tc)
