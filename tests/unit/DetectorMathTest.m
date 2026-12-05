@@ -113,6 +113,15 @@ classdef DetectorMathTest < matlab.unittest.TestCase
             tc.verifyLessThan(mod(s + 0.5, 180), 1.0001);
         end
 
+        function minimizeCurlKeepsFlipForSymmetricField(tc)
+            % a radial field is curl-free mirrored or not: no evidence for a flip, keep the current one
+            [x, y] = ndgrid(-8:8, -6:6);
+            for startFlip = [false true]
+                [~, f] = quant4d.minimizeCurl(x, y, 0, startFlip);
+                tc.verifyEqual(f, startFlip);
+            end
+        end
+
         function minimizeCurlAllNaNErrors(tc)
             tc.verifyError(@() quant4d.minimizeCurl(NaN(8), NaN(8)), "quant4d:minimizeCurl:nan");
         end

@@ -17,6 +17,28 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifySize(tc.App.masks.Custom.A, tc.DET);
         end
 
+        function centreAxisMovesMirrorAndResets(tc)
+            % Python's CDAxis: a mask's centre axis can leave the beam centre; the mirror follows it
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewCircle);
+            tc.uiPress(app.CustomDetectorMirror);
+            tc.uiPress(app.CustomDetectorAxis);
+            pt = findobj(app.image_axes.Diffraction, "Tag", "Custom A axis");
+            tc.assertNotEmpty(pt, "axis point shown");
+            tc.verifyEqual(pt.Position, app.center, "AbsTol", 1e-9);
+            ROI = app.annotations.Custom.A;
+            new = app.center + [2 1];
+            ROI{1}.UserData.Axis = new;                 % as a drag of the point does
+            app.custom_detector_callbacks(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"));
+            tc.verifyEqual(ROI{2}.Center, 2*new - ROI{1}.Center, "AbsTol", 1e-6);
+            item = findobj(pt.ContextMenu, "Tag", "ResetAxis");
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEmpty(ROI{1}.UserData.Axis, "follows the beam again");
+            tc.verifyEqual(ROI{2}.Center, 2*app.center - ROI{1}.Center, "AbsTol", 1e-6);
+            tc.uiPress(app.CustomDetectorAxis);         % lock: the point goes away
+            tc.verifyEmpty(findobj(app.image_axes.Diffraction, "Tag", "Custom A axis"));
+        end
+
         function idsRollOverPastZ(tc)
             for k = 1:27
                 tc.uiPress(tc.App.CustomDetectorNewCircle);

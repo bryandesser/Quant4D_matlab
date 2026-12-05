@@ -77,6 +77,17 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(tc.App.BandpassFilterLow.Value, 2);
         end
 
+        function firstCoMVisitRunsAutoCurl(tc)
+            % as the Python version: the first CoM/DPC visit aligns the scan direction, starts the
+            % detector at the centre and shows the phase/magnitude, iCoM and dCoM windows
+            tc.chooseMode("Center of Mass");
+            tc.verifyTrue(tc.App.common_parameters.scan_direction_initialized);
+            tc.verifyEqual(tc.App.InnerAnnularRadius.Value, 0);
+            for id = ["CoMPhMag" "iCoM" "dCoM" "Real"]
+                tc.verifyEqual(string(tc.App.figures.(id).Visible), "on", id);
+            end
+        end
+
         function autoCurlToleratesNaNPixels(tc)
             % one probe position with zero counts in the annulus -> 0/0 -> NaN CoM;
             % mean() without "omitnan" turned the whole curl curve NaN
@@ -89,10 +100,11 @@ classdef DetectorModesTest < q4dtest.AppTestCase
         end
 
         function scanRotationAppliesInDpcToo(tc)
-            tc.chooseMode("Segmented (DPC)");
+            tc.chooseMode("Segmented (DPC)");                 % first visit: AutoCurl sets the direction
             before = complex(tc.App.images.CoMX, tc.App.images.CoMY);
+            s0 = tc.App.ScanDirectionSpinner.Value;
             tc.uiPress(tc.App.ScanDirectionLock);
-            tc.uiType(tc.App.ScanDirectionSpinner, 90);
+            tc.uiType(tc.App.ScanDirectionSpinner, mod(s0 + 90 + 180, 360) - 180);   % turn by 90°
             after = complex(tc.App.images.CoMX, tc.App.images.CoMY);
             k = q4dtest.AppTestCase.fieldRatio(after, before);
             tc.verifyEqual(abs(angle(k)), pi/2, "AbsTol", deg2rad(2));

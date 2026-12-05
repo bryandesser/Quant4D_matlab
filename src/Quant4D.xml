@@ -3852,9 +3852,19 @@
                                                 <ColumnSpacing>1</ColumnSpacing>
                                                 <ColumnWidth>{24, '1x', 24}</ColumnWidth>
                                                 <Padding>[1 1 1 1]</Padding>
-                                                <RowHeight>{24, 24, 24, 24, '1x'}</RowHeight>
+                                                <RowHeight>{24, 24, 24, 24, 24, '1x'}</RowHeight>
                                                 <RowSpacing>1</RowSpacing>
                                                 <Children>
+                                                    <StateButton name='CustomDetectorAxis'>
+                                                        <Icon>'centreAxis.png'</Icon>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Text>''</Text>
+                                                        <Tooltip>'Free the centre axis: drag the point that appears to move the mask''s centre (mirror centre, grid origin, band-pass centre, wedge apex) off the beam centre; right-click the point to reset it to the beam centre. Press again to lock it there.'</Tooltip>
+                                                        <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
+                                                    </StateButton>
                                                     <StateButton name='CustomDetectorTranspose'>
                                                         <Icon>'transpose.png'</Icon>
                                                         <Layout>
@@ -3887,7 +3897,7 @@
                                                         <Icon>'colorPicker.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>4</Row>
+                                                            <Row>5</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Change color of current mask display'</Tooltip>
@@ -3896,7 +3906,7 @@
                                                         <Icon>'invertColors.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>3</Row>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Invert mask'</Tooltip>
@@ -3909,7 +3919,7 @@
                                                         <ColumnSortable>true</ColumnSortable>
                                                         <Layout>
                                                             <Column>2</Column>
-                                                            <Row>[2 5]</Row>
+                                                            <Row>[2 6]</Row>
                                                         </Layout>
                                                         <RowName>{}</RowName>
                                                     </Table>
@@ -3917,7 +3927,7 @@
                                                         <Icon>'mirrored.png'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>2</Row>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Mirrored'</Tooltip>

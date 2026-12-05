@@ -35,18 +35,24 @@ if any(size(comx) < 3)
 end
 
 % Candidate fields: current field rotated by phi, either as is or mirrored (cy -> -cy).
-best = [Inf 0 0];                                       % [score phi toggle]
+% Coarse search (1 degree) for each, then refine the better one to 0.1 degrees.
+fits = [Inf 0; Inf 0];                                  % [score phi] for toggle 0, 1
 for toggle = 0:1
     cy = comy*(1 - 2*toggle);
     for phi = 0:179
         c = score(comx, cy, phi);
-        if c < best(1)
-            best = [c phi toggle];
+        if c < fits(toggle + 1, 1)
+            fits(toggle + 1, :) = [c phi];
         end
     end
 end
+% A field that fits equally well mirrored or not is symmetric (e.g. purely radial): there is
+% no evidence for a flip, so the current one is kept (toggle 0), as in the Python version
+scale = mean(hypot(comx(:), comy(:)), 'omitnan');
+if ~(scale > 0), scale = 1; end
+toggle = double(fits(2, 1) < fits(1, 1) - 1e-9*scale);
+best = [fits(toggle + 1, :) toggle];
 
-toggle = best(3);
 cy = comy*(1 - 2*toggle);
 for phi = best(2) + (-1:0.1:1)
     c = score(comx, cy, phi);

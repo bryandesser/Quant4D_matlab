@@ -171,6 +171,7 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorRotateCCW         matlab.ui.control.Button
         CustomDetectorRotateCW          matlab.ui.control.Button
         CustomDetectorMirror            matlab.ui.control.StateButton
+        CustomDetectorAxis              matlab.ui.control.StateButton
         CustomDetectorDetailsTable      matlab.ui.control.Table
         CustomDetectorInvert            matlab.ui.control.StateButton
         CustomDetectorColor             matlab.ui.control.Button
@@ -2379,6 +2380,7 @@ classdef Quant4D < matlab.apps.App
 
             % Reset alignments
             app.common_parameters.scan_direction_initialized = false;
+            app.common_parameters.com_radius_init = false;
 
             % Prepare to enter alignment mode
             app.Mode.Value = "Alignment";
@@ -6944,6 +6946,14 @@ classdef Quant4D < matlab.apps.App
                     end
 
                     app.AnnularDetectorGrid.Visible = "on";
+
+                    % First CoM/DPC visit with this dataset: the detector starts at the centre
+                    % (inner radius 0), as the Python version
+                    if dmod ~= "Annular" && ~(isfield(app.common_parameters, "com_radius_init") && app.common_parameters.com_radius_init)
+                        app.common_parameters.com_radius_init = true;
+                        app.InnerAnnularRadius.Value = 0;
+                        app.InnerAnnularRadiusSpinner.Value = 0;
+                    end
                     annular_detector_callbacks(app, event)
 
                     if dmod ~= "Annular" % 'CoM' OR 'DPC'
@@ -6960,14 +6970,16 @@ classdef Quant4D < matlab.apps.App
                         % Plot ColorWheel
                         plot_image(app, event, "ColorWheel")
                         
-                        % bring ColorWheel and CoM Phase Magnitude to the
-                        % front
-                        figure(app.figures.CoMPhMag);
-                        figure(app.figures.ColorWheel)
-                        
-                        % Flashing to align scan direction
+                        % First visit with this dataset: AutoCurl aligns the scan direction
                         if ~app.common_parameters.scan_direction_initialized
-                            flash_background(app, app.ScanDirectionGrid);
+                            annular_detector_callbacks(app, struct("Source", app.AutoCurl, "EventName", "ButtonPushed"))
+                        end
+
+                        % The phase/magnitude image and iCoM/dCoM come up (even if hidden
+                        % earlier), the real-space image last on top; the others are a click
+                        % away on Settings > Windows (selected above), as the Python version
+                        for id = ["dCoM" "iCoM" "CoMPhMag" "Real"]
+                            figure(app.figures.(id));
                         end
                     
                     else
@@ -8093,6 +8105,7 @@ classdef Quant4D < matlab.apps.App
             % set state button icon color based on value
             for state_button = [app.CustomDetectorInvert, ...
                                 app.CustomDetectorMirror, ...
+                                app.CustomDetectorAxis, ...
                                 app.CustomDetectorFlipHorizontal, ...
                                 app.CustomDetectorFlipVertical, ...
                                 app.CustomDetectorTranspose]
@@ -8149,6 +8162,12 @@ classdef Quant4D < matlab.apps.App
                     move_custom_ROI(ROI{1}, event);
                     %end
 
+                case app.CustomDetectorAxis % Free/lock the centre axis of the selected mask
+                    if isempty(sel)
+                        return;
+                    end
+                    set_axis_free(ROI, app.CustomDetectorAxis.Value)
+
                 case app.CustomDetectorDeleteMask % Delete selected mask
                     % Early return if no mask selected
                     if isempty(sel)
@@ -8157,6 +8176,7 @@ classdef Quant4D < matlab.apps.App
 
                     % Delete Annotations, remove field from app.A.Custom and any mask associated with the detector
                     delete(findobj(app.image_axes.Diffraction.Children, "Tag", "Custom " + sel.ID));
+                    delete(findobj(app.image_axes.Diffraction.Children, "Tag", "Custom " + sel.ID + " axis"));
                     app.annotations.Custom.(sel.ID) = [];
                     app.annotations.Custom = rmfield(app.annotations.Custom,sel.ID);
                     app.masks.Custom.(sel.ID) = [];
@@ -8544,6 +8564,9 @@ classdef Quant4D < matlab.apps.App
                         {user_data.Inverted; ...
                          user_data.IntraMask; ...
                          user_data.Mirrored})
+                    app.CustomDetectorAxis.Value = isfield(user_data, "AxisFree") && user_data.AxisFree;
+                    app.CustomDetectorAxis.Enable = ismember(user_data.Type, ["Circle" "Grid" "GridNoCenter" "Bandpass" "Wedge"]);
+                    change_icon_background(app, app.CustomDetectorAxis)
                     
                     % Set Detail UI color; white font if darker background color
                     set([app.CustomDetectorDetailsGrid; ...
@@ -8663,8 +8686,12 @@ classdef Quant4D < matlab.apps.App
 
                         % draw mirrored circle if enabled by user
                         if user_data.Mirrored
+                            axis0 = b0;
+                            if isfield(user_data, "Axis") && ~isempty(user_data.Axis)
+                                axis0 = user_data.Axis;
+                            end
                             ROI{2} = drawcircle(app.image_axes.Diffraction, ...
-                                                "Center", -p1+2*b0, ...
+                                                "Center", -p1+2*axis0, ...
                                                 "Radius", r1, ...
                                                 "InteractionsAllowed", "none");
                         end
@@ -8830,6 +8857,91 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Function for UI/ROI changes
+            % Centre axis of a mask (mirror centre, grid origin, band-pass centre, wedge apex):
+            % its own once moved, else the beam centre (as the Python version's CDAxis)
+            function ax0 = mask_axis(ROI)
+                ud = ROI{1}.UserData;
+                if ud.Type == "Bandpass"
+                    ax0 = ROI{1}.Center;
+                elseif isfield(ud, "Axis") && ~isempty(ud.Axis)
+                    ax0 = ud.Axis;
+                else
+                    ax0 = app.center;
+                end
+            end
+
+            % Show the axis point (free) or remove it, the axis staying where it is (locked)
+            function set_axis_free(ROI, free)
+                ud = ROI{1}.UserData;
+                id = string(ud.ID);
+                tag = "Custom " + id + " axis";
+                delete(findobj(app.image_axes.Diffraction, "Tag", tag))
+                free = free && ismember(ud.Type, ["Circle" "Grid" "GridNoCenter" "Bandpass" "Wedge"]);
+                ud.AxisFree = free;
+                if free && ud.Type ~= "Bandpass"
+                    ud.Axis = mask_axis(ROI);
+                end
+                ROI{1}.UserData = ud;
+                if free
+                    pt = drawpoint(app.image_axes.Diffraction, ...
+                                   "Position", mask_axis(ROI), ...
+                                   "Color", ud.Color, ...
+                                   "Label", "axis", ...
+                                   "LabelVisible", "hover", ...
+                                   "Deletable", false, ...
+                                   "Tag", tag);
+                    menu = uicontextmenu(app.figures.Diffraction);
+                    uimenu(menu, "Text", "Reset to beam centre", "Tag", "ResetAxis", ...
+                           "MenuSelectedFcn", @(~,~) reset_axis(id));
+                    pt.ContextMenu = menu;
+                    addlistener(pt, "MovingROI", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
+                    addlistener(pt, "ROIMoved", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
+                end
+            end
+
+            % The axis point was dragged: grids and wedges move with it (keeping their shape), the
+            % band-pass is centred on it, a circle keeps its place (only its mirror moves)
+            function move_axis(id, new, event_name)
+                ROI = app.annotations.Custom.(id);
+                shift_mask(ROI, new, new - mask_axis(ROI));
+                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", event_name));
+            end
+
+            function shift_mask(ROI, new, delta)
+                ud = ROI{1}.UserData;
+                switch ud.Type
+                    case "Bandpass"
+                        set([ROI{1} ROI{2}], "Center", new);
+                    case {"Grid", "GridNoCenter"}
+                        ROI{1}.Center = ROI{1}.Center + delta;
+                        ROI{2}.Center = ROI{2}.Center + delta;
+                    case "Wedge"
+                        ROI{1}.Position = ROI{1}.Position + delta;
+                        ROI{2}.Position = ROI{2}.Position + delta;
+                end
+                if ud.Type ~= "Bandpass"
+                    ud.Axis = new;
+                    ROI{1}.UserData = ud;
+                end
+            end
+
+            % Back to the beam centre: the mask moves as if its axis were dragged there, and the
+            % axis follows the beam again
+            function reset_axis(id)
+                ROI = app.annotations.Custom.(id);
+                shift_mask(ROI, app.center, app.center - mask_axis(ROI));
+                ud = ROI{1}.UserData;
+                if ud.Type ~= "Bandpass"
+                    ud.Axis = [];
+                    ROI{1}.UserData = ud;
+                end
+                pt = findobj(app.image_axes.Diffraction, "Tag", "Custom " + id + " axis");
+                if ~isempty(pt)
+                    pt.Position = app.center;
+                end
+                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
+            end
+
             function move_custom_ROI(source, event)
                 debug_time = tic;
                 
@@ -8850,6 +8962,7 @@ classdef Quant4D < matlab.apps.App
                 % Retrieve ROIs of the current interacted-with
                 ROI = app.annotations.Custom.(replace(source.Tag, "Custom ",""));
                 user_data = ROI{1}.UserData;
+                ax0 = mask_axis(ROI);      % mirror centre, grid origin, wedge apex
 
                 % Change selected mask based on the one the user is interacting with
                 if app.CustomDetectorTable.Data.ID(app.CustomDetectorTable.Selection) ~= user_data.ID
@@ -8918,7 +9031,7 @@ classdef Quant4D < matlab.apps.App
 
                         if user_data.Mirrored
                             % update circle{2} location
-                            ROI{2}.Center = 2*b0 - p1;
+                            ROI{2}.Center = 2*ax0 - p1;
                             ROI{2}.Radius = r1;
 
                             % Mask of mirrored circle
@@ -8961,7 +9074,7 @@ classdef Quant4D < matlab.apps.App
                         end
                         
                         % apply basis vectors to each circle
-                        reps = reps*([p1; p2]-b0) + b0;
+                        reps = reps*([p1; p2]-ax0) + ax0;
                         
                         % Remove duplicates within single precision
                         reps = uniquetol(reps,eps("single"),"ByRows",true);
@@ -9023,7 +9136,7 @@ classdef Quant4D < matlab.apps.App
 
                     case "Wedge"
                         % Get polar degrees of the two Point ROIs in `dp`, and sort as `dp(1)` < `dp(2)`
-                        dp = [p1;p2] - b0;
+                        dp = [p1;p2] - ax0;
                         dp = sort(mod(atan2d(dp(:,2), dp(:,1)), 360));
 
                         % Make sure the in-between angle < 180
@@ -9058,7 +9171,7 @@ classdef Quant4D < matlab.apps.App
                             d = d1';
                         end
 
-                        ROI{3}.Position = [0 0; 2*max(ymax,xmax).*[cosd(d) sind(d)]] + b0;
+                        ROI{3}.Position = [0 0; 2*max(ymax,xmax).*[cosd(d) sind(d)]] + ax0;
                         
                         % Generate mask
                         mask = createMask(ROI{3}, app.image_displays.Diffraction)';
