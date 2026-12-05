@@ -7714,6 +7714,15 @@ classdef Quant4D < matlab.apps.App
 
                 % Sub sub function for scan directions
                 function move_scan()
+                    % No scan-direction handles drawn (scan direction unlocked, e.g. AutoCurl on
+                    % the first CoM/DPC visit): only the slider and spinner follow
+                    if ~isfield(app.annotations, "ScanDir") || ~all(isvalid([app.annotations.ScanDir.xc app.annotations.ScanDir.yc]))
+                        if isequal(source, app.ScanDirectionSlider) || isequal(source, app.ScanDirectionSpinner)
+                            set_external_source(app, event, [app.ScanDirectionSlider, app.ScanDirectionSpinner], "Value", event.Value)
+                        end
+                        return
+                    end
+
                     % Use polar relative pixel coordinates for calculation
                     svx = app.annotations.ScanDir.xc.Center - transmitted_beam_center;
                     svy = app.annotations.ScanDir.yc.Center - transmitted_beam_center;
