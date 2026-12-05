@@ -31,7 +31,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.verifyEqual(h5readatt(f, "/metadata", "scan_step"), 1);
             tc.verifyEqual(string(h5readatt(f, "/metadata", "scan_step_units")), "pixels");
             tc.verifyEqual(h5readatt(f, "/metadata", "accelerating_voltage_kV"), 300);
-            tc.verifyEqual(double(h5readatt(f, "/metadata", "detector_count_xy")), tc.DET);
+            tc.verifyEqual(double(h5readatt(f, "/metadata", "detector_count_xy"))', tc.DET);   % 1-D attributes read back as columns
         end
 
         function exportDoesNotOverwrite(tc)

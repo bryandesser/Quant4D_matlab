@@ -14,7 +14,7 @@ classdef CalibrationAppTest < q4dtest.AppTestCase
             label = findobj(app.image_axes.Real, "Tag", "ScaleBarText");
             tc.assertNotEmpty(label);
             tc.verifyTrue(endsWith(string(label.String), " px"));
-            tc.verifyTrue(contains(app.DatasetInfo.Value, "Scan step: 1 px"), "Info tab");
+            tc.verifyTrue(any(contains(string(app.DatasetInfo.Value), "Scan step: 1 px")), "Info tab");
         end
 
         function py4dstemCalibrationSetsBeamScaleAndStep(tc)
@@ -25,7 +25,7 @@ classdef CalibrationAppTest < q4dtest.AppTestCase
             tc.verifyEqual(app.ImportVoltage.Value, 200, "voltage from the file");
             tc.verifyEqual(string(app.ImportScanUnits.Value), "nm");
             tc.verifyEqual(app.ImportScanStep.Value, 2);
-            tc.verifyTrue(contains(string(app.ImportFileMetadata.Value), "py4DSTEM DataCube"));
+            tc.verifyTrue(any(contains(string(app.ImportFileMetadata.Value), "py4DSTEM DataCube")));
             tc.uiPress(app.ImportData);
             drawnow
             tc.verifyEqual([app.TransBeamX.Value app.TransBeamY.Value], [13.5 8], "AbsTol", 1e-9);  % 0-based + 1
