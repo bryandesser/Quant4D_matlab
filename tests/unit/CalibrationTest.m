@@ -1,0 +1,144 @@
+classdef CalibrationTest < matlab.unittest.TestCase
+    %CALIBRATIONTEST  Calibration helpers in src/+quant4d (Python equivalent:
+    %   callbacks/io/emd.py, io/dm.py, scan_step.py and scale_bar.py).
+
+    methods (TestClassSetup)
+        function addSrc(tc)
+            root = fileparts(fileparts(fileparts(mfilename("fullpath"))));
+            tc.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(root, "src")));
+        end
+    end
+
+    methods (Test)
+        function relativisticWavelength(tc)
+            tc.verifyEqual(quant4d.electronWavelength(300), 0.019687, "AbsTol", 1e-6);
+            tc.verifyEqual(quant4d.electronWavelength(200), 0.025079, "AbsTol", 1e-6);
+        end
+
+        function mradPerUnitConvertsAnglesAndFrequencies(tc)
+            tc.verifyEqual(quant4d.mradPerUnit("mrad"), 1);
+            tc.verifyEqual(quant4d.mradPerUnit("rad"), 1000);
+            tc.verifyEqual(quant4d.mradPerUnit("µrad"), 1e-3);
+            tc.verifyTrue(isnan(quant4d.mradPerUnit("A^-1")));            % needs a voltage
+            lambda = quant4d.electronWavelength(300);
+            tc.verifyEqual(quant4d.mradPerUnit("A^-1", 300), 1000*lambda, "RelTol", 1e-12);
+            tc.verifyEqual(quant4d.mradPerUnit("1/nm", 300), 100*lambda, "RelTol", 1e-12);
+            tc.verifyTrue(isnan(quant4d.mradPerUnit("pixels", 300)));
+        end
+
+        function scanUnitAliases(tc)
+            [c, t] = quant4d.scanUnits("Å");
+            tc.verifyEqual([c t], ["A" "Å"]);
+            tc.verifyEqual(quant4d.scanUnits("px"), "pixels");
+            tc.verifyEqual(quant4d.scanUnits("µm"), "um");
+            [c, t] = quant4d.scanUnits("m");                               % unknown: kept
+            tc.verifyEqual([c t], ["m" "m"]);
+        end
+
+        function niceLengthRoundsDownAndRelabels(tc)
+            [s, u, len] = quant4d.niceLength(37, "px");
+            tc.verifyEqual({s, u, len}, {20, "px", 20});
+            [s, u, len] = quant4d.niceLength(4.3, "mrad");
+            tc.verifyEqual({s, u, len}, {2, "mrad", 2});
+            [s, u, len] = quant4d.niceLength(73, "A");                     % 7.3 nm -> 5 nm
+            tc.verifyEqual({s, u}, {5, "nm"});
+            tc.verifyEqual(len, 50, "RelTol", 1e-12);
+            [s, u] = quant4d.niceLength(2500, "nm");                       % 2.5 µm -> 2 µm
+            tc.verifyEqual({s, u}, {2, "µm"});
+            tc.verifyError(@() quant4d.niceLength(0, "px"), "Quant4D:scaleBar");
+        end
+
+        function usableCalibrationConvertsOrDrops(tc)
+            cal = quant4d.calibration(q_pixel_size=0.01, q_units="A^-1", probe_radius_px=10);
+            out = quant4d.usableCalibration(cal, 300);
+            q = 0.01*quant4d.mradPerUnit("A^-1", 300);
+            tc.verifyEqual(out.q_units, "mrad");
+            tc.verifyEqual(out.q_pixel_size, q, "RelTol", 1e-12);
+            tc.verifyEqual(out.probe_semiangle_mrad, 10*q, "RelTol", 1e-12);   % radius at the scale
+            out = quant4d.usableCalibration(cal);                            % no voltage
+            tc.verifyEqual(out.q_units, "pixels");                            % kept: a disk radius
+            tc.verifyEmpty(quant4d.usableCalibration(quant4d.calibration()));
+        end
+
+        function calibrationForRegionShiftsAndBins(tc)
+            cal = quant4d.calibration(beam_xy=[64.5 60], q_pixel_size=0.5, q_units="mrad", probe_radius_px=8);
+            out = quant4d.calibrationForRegion(cal, [16 8], 2);
+            tc.verifyEqual(out.beam_xy, ([64.5 60] - [16 8] + 0.5)/2 - 0.5);
+            tc.verifyEqual(out.q_pixel_size, 1);
+            tc.verifyEqual(out.probe_radius_px, 4);
+        end
+
+        function readsPy4dstemDataCube(tc)
+            file = CalibrationTest.writeEmd(tc);
+            info = quant4d.readEmdInfo(file);
+            tc.assertNotEmpty(info);
+            tc.verifyEqual(info.dataset, "/root/datacube/data");
+            tc.verifyEqual(info.shape, [3 4 8 10]);                         % (ry, rx, py, px)
+            cal = info.calibration;
+            tc.verifyEqual(cal.beam_xy, [4.5 3.25]);                         % (x, y) = (qy0, qx0)
+            tc.verifyEqual(cal.q_pixel_size, 0.25);
+            tc.verifyEqual(cal.q_units, "mrad");
+            tc.verifyEqual(cal.r_pixel_size, 2);
+            tc.verifyEqual(cal.r_units, "A");
+            tc.verifyEqual(cal.probe_semiangle_mrad, 21.4);
+            tc.verifyEqual(info.accelerating_voltage_kV, 200);
+            tc.verifyEqual(info.images, "/root/datacube/bf");
+            notes = quant4d.describeEmd(info, 200);
+            tc.verifyTrue(contains(notes, "Scan step: 2 A"));
+            tc.verifyTrue(contains(notes, "applied to the transmitted beam"));
+        end
+
+        function notEmdGivesEmpty(tc)
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            file = fullfile(folder, "plain.h5");
+            h5create(file, "/data", [2 2 2 2]);
+            tc.verifyEmpty(quant4d.readEmdInfo(file));
+            tc.verifyEmpty(quant4d.readEmdInfo(fullfile(folder, "missing.h5")));
+        end
+
+        function dmCalibrationReadsDimensions(tc)
+            img.Dimensions = {64, 64, 32, 16};
+            dims = {struct("Scale", 0.02, "Units", {{'1/nm'}}), struct("Scale", 0.02, "Units", '1/nm'), ...
+                    struct("Scale", 1.5, "Units", 'nm'), struct("Scale", 1.5, "Units", uint16('nm'))};
+            img.Calibrations.Dimension = dims;
+            img.Voltage = 300000;
+            c = quant4d.dmCalibration(img);
+            tc.verifyEqual(c.scan, {1.5, "nm"});
+            tc.verifyEqual(c.scan_y, {1.5, "nm"});
+            tc.verifyEqual(c.detector, {0.02, "1/nm"});
+            tc.verifyEqual(c.voltage_kV, 300);
+            img.Dimensions = {64, 64};                                       % a single image: nothing
+            c = quant4d.dmCalibration(img);
+            tc.verifyEmpty(c.scan);
+            tc.verifyEmpty(c.detector);
+        end
+    end
+
+    methods (Static)
+        function file = writeEmd(tc)
+            % A minimal py4DSTEM EMD 1.0 file, written the way h5py lays it out
+            folder = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            file = fullfile(folder, "cube.h5");
+            h5create(file, "/root/datacube/data", [10 8 4 3], "Datatype", "single");   % (ry,rx,py,px) in C order
+            h5create(file, "/root/datacube/bf/data", [4 3]);
+            c = "/root/metadatabundle/calibration/";
+            num = struct("Q_pixel_size", 0.25, "R_pixel_size", 2, "qx0_mean", 3.25, "qy0_mean", 4.5, ...
+                         "convergence_semiangle_mrad", 21.4);
+            for k = string(fieldnames(num))'
+                h5create(file, c + k, 1);
+                h5write(file, c + k, num.(k));
+            end
+            for k = ["Q_pixel_units" "R_pixel_units"]
+                h5create(file, c + k, 1, "Datatype", "string");
+            end
+            h5write(file, c + "Q_pixel_units", "mrad");
+            h5write(file, c + "R_pixel_units", "A");
+            h5create(file, "/root/metadatabundle/quant4d/accelerating_voltage_kV", 1);
+            h5write(file, "/root/metadatabundle/quant4d/accelerating_voltage_kV", 200);
+            h5writeatt(file, "/", "emd_group_type", "file");
+            h5writeatt(file, "/", "authoring_program", "test");
+            h5writeatt(file, "/root/datacube", "python_class", "DataCube");
+            h5writeatt(file, "/root/datacube/bf", "emd_group_type", "array");
+        end
+    end
+end

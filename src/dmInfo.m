@@ -85,6 +85,11 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
     dt = Tg.ImageList{R(i)}.ImageData.DataType;
     Tg.ImageList{R(i)}.ImageData.ImageDataType = imgDataType(dt);
     Tg.ImageList{R(i)}.ImageData.Name = sprintf('%s', Tg.ImageList{R(i)}.Name{:});
+    % Microscope voltage (V), for converting 1/nm detector calibrations to mrad
+    try
+      Tg.ImageList{R(i)}.ImageData.Voltage = Tg.ImageList{R(i)}.ImageTags.Microscope_Info.Voltage;
+    catch
+    end
   end
 
   % Setup return
