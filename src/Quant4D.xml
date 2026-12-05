@@ -2410,10 +2410,22 @@
                                                         <Children>
                                                             <GridLayout name='BandpassFilterGrid'>
                                                                 <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', '1x', 64}</ColumnWidth>
                                                                 <Padding>[0 0 0 4]</Padding>
                                                                 <RowHeight>{'fit', 24}</RowHeight>
                                                                 <RowSpacing>4</RowSpacing>
                                                                 <Children>
+                                                                    <DropDown name='BandpassUnits'>
+                                                                        <Items>{'px', '1/Å', 'mrad'}</Items>
+                                                                        <ItemsData>{'px', 'invA', 'mrad'}</ItemsData>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Tooltip>'Units of the filter: pixels of the scan''s Fourier transform (one cycle per scan width), 1/Å or mrad (both need a calibrated scan step; mrad also the accelerating voltage)'</Tooltip>
+                                                                        <Value>'px'</Value>
+                                                                        <ValueChangedFcn>first_moment</ValueChangedFcn>
+                                                                    </DropDown>
                                                                     <Spinner name='BandpassFilterLow'>
                                                                         <Layout>
                                                                             <Column>1</Column>
@@ -2439,7 +2451,7 @@
                                                                     </Spinner>
                                                                     <RangeSlider name='BandpassFilter'>
                                                                         <Layout>
-                                                                            <Column>[1 2]</Column>
+                                                                            <Column>[1 3]</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <MajorTicks>[]</MajorTicks>

@@ -214,6 +214,7 @@ classdef Quant4D < matlab.apps.App
         BandpassFilter                  matlab.ui.control.RangeSlider
         BandpassFilterHigh              matlab.ui.control.Spinner
         BandpassFilterLow               matlab.ui.control.Spinner
+        BandpassUnits                   matlab.ui.control.DropDown
         ShowImageWindowsPanel           matlab.ui.container.Panel
         ShowImageWindowsGrid            matlab.ui.container.GridLayout
         ShowDiffractionWindow           matlab.ui.control.Button
@@ -1273,6 +1274,63 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function f = bandpass_scale(app, unit)
+            % Display units per Fourier pixel of the bandpass filter, or [] if not available:
+            % px 1; 1/Å 1/(NFrX * scan step in Å); mrad that times 1000*lambda (Python's bandpassScale)
+            arguments
+                app
+                unit {mustBeTextScalar} = string(app.BandpassUnits.Value)
+            end
+            f = [];
+            if string(unit) == "px"
+                f = 1;
+                return
+            end
+            d = app.dataset_parameters;
+            angstrom = dictionary(["pm" "A" "nm" "um"], [0.01 1 10 1e4]);
+            if isempty(d) || ~isfield(d, "scan_units") || ~isKey(angstrom, d.scan_units) || ~(d.scan_step > 0)
+                return
+            end
+            per_A = 1 / (d.n_frames(1) * d.scan_step * angstrom(d.scan_units));   % 1/Å per Fourier pixel
+            if string(unit) == "invA"
+                f = per_A;
+            elseif isfield(d, "kV") && ~isnan(quant4d.mradPerUnit("A^-1", d.kV))
+                f = per_A * quant4d.mradPerUnit("A^-1", d.kV);
+            end
+        end
+
+        function kmax = bandpass_max(app)
+            % The corner of the scan's Fourier transform, in Fourier pixels
+            n = app.dataset_parameters.n_frames;
+            kmax = max(1, ceil(n(1) * hypot(floor(n(1)/2)/n(1), floor(n(2)/2)/n(2))));
+        end
+
+        function show_bandpass(app)
+            % Stored limits (Fourier pixels) on the slider, and on the spin boxes in the chosen
+            % unit; a unit that needs a calibration that is not there falls back to px
+            if isempty(app.dataset_parameters) || ~isfield(app.common_parameters, "bandpass")
+                return
+            end
+            f = bandpass_scale(app);
+            if isempty(f)
+                app.BandpassUnits.Value = 'px';
+                f = 1;
+            end
+            kmax = bandpass_max(app);
+            band = min(max(app.common_parameters.bandpass, 0), kmax);
+            app.common_parameters.bandpass = band;
+            app.BandpassFilter.Limits = [0 kmax];
+            app.BandpassFilter.Value = band;
+            spinners = [app.BandpassFilterLow; app.BandpassFilterHigh];
+            if app.BandpassUnits.Value == "px"
+                set(spinners, "ValueDisplayFormat", "%.0f", "Step", 1)
+            else
+                set(spinners, "ValueDisplayFormat", "%.4g", "Step", max(f, 1e-4))
+            end
+            set(spinners, "Limits", [0 kmax*f])
+            set(spinners, {"Value"}, {band(1)*f; band(2)*f})
+        end
+
         function line = describe_scan_step(app)
             % "1 nm (file 0.5 nm × sampling 2)" for the dataset info
             d = app.dataset_parameters;
@@ -1312,6 +1370,7 @@ classdef Quant4D < matlab.apps.App
             app.dataset_parameters.scan_step_file = step / max(1, d.frames_sampling);
             app.DatasetInfo.Value = get_import_info(app);
             refresh_scale_bars(app, "Real")
+            show_bandpass(app)                 % 1/Å and mrad of the bandpass filter follow the step
         end
 
         function f = inverse_angstrom_per_mrad(app)
@@ -1612,7 +1671,7 @@ classdef Quant4D < matlab.apps.App
                 memory_space_id = H5S.create_simple(2, [n_pixels(2), n_pixels(1)], []);
                 property_list = H5P.create('H5P_DATASET_CREATE');
                 H5P.set_chunk(property_list, [1, 1, n_pixels(2), n_pixels(1)]);
-                dataset_id = H5D.create(file_id, '/STEM4D', type_id, file_space_id, property_list);
+                dataset_id = H5D.create(file_id, '/data', type_id, file_space_id, property_list);
 
                 % Whole data in one go
                 %         H5D.write(dset_id,'H5ML_DEFAULT','H5S_ALL','H5S_ALL','H5P_DEFAULT', ...
@@ -1759,7 +1818,7 @@ classdef Quant4D < matlab.apps.App
             filenote = sprintf("Directory: '%s'\nFilename: '%s.%s'", app.SaveDirectoryPath.Value, app.ExportFilename.Value, app.ExportDataType.Value);
 
             if app.ExportDataType.Value == "h5"
-                filenote = filenote + sprintf("\nDataset: '/STEM4D'");
+                filenote = filenote + sprintf("\nDataset: '/data'");
             end
 
             notes = diffraction_note + real_note ...
@@ -2373,20 +2432,16 @@ classdef Quant4D < matlab.apps.App
                 "XLim", app.common_parameters.real_axes_limit(1:2), ...
                 "YLim",app.common_parameters.real_axes_limit(3:4));
 
-            % iCoM/dCoM band-pass (decision D2): smallest and largest feature to keep, in
-            % scan pixels; [1, larger scan size] = no filtering. See quant4d.periodsToBand
-            feature_px = [1 max([2, app.dataset_parameters.n_frames])];
-            band_ui = [app.BandpassFilterLow; app.BandpassFilterHigh; app.BandpassFilter];
-            set(app.BandpassFilterPanel, "Tooltip", "Keep features between these sizes (scan " + ...
-                "pixels). Left: smallest feature kept (removes noise). Right: largest feature " + ...
-                "kept (removes slow background). Full range = no filter.")
-            app.BandpassFilterLow.ValueDisplayFormat = 'min %d px';
-            app.BandpassFilterHigh.ValueDisplayFormat = 'max %d px';
+            % iCoM/dCoM bandpass, as the Python version: spatial frequencies kept, in pixels
+            % of the scan's Fourier transform (one cycle per scan width); [0, corner of the
+            % transform] = no filter. See show_bandpass
+            set(app.BandpassFilterPanel, "Tooltip", "Bandpass, lowpass or highpass filter for " + ...
+                "iCoM/dCoM (iDPC/dDPC): spatial frequencies kept, in pixels of the scan's Fourier " + ...
+                "transform, 1/Å or mrad.")
+            set([app.BandpassFilterLow; app.BandpassFilterHigh], "RoundFractionalValues", "off")
             app.BandpassFilter.MinorTicks = [];
-            set(band_ui(1:2), "Value", 1);        % inside both the old and the new limits
-            app.BandpassFilter.Value = [1 1];
-            set(band_ui, "Limits", feature_px)
-            set(band_ui, {"Value"}, {feature_px(1); feature_px(2); feature_px})
+            app.common_parameters.bandpass = [0 bandpass_max(app)];
+            show_bandpass(app)
 
             % Transmitted Beam controls
             if event.Source ~= app.SwapRealXY
@@ -7906,7 +7961,7 @@ classdef Quant4D < matlab.apps.App
 
                 % iCoM/iDPC and dCoM/dDPC (Lazic et al., doi:10.1016/j.ultramic.2015.10.011),
                 % band-passed by feature size in scan pixels; see quant4d.integrateCoM
-                band = quant4d.periodsToBand([app.BandpassFilterLow.Value app.BandpassFilterHigh.Value]);
+                band = app.common_parameters.bandpass / app.dataset_parameters.n_frames(1);   % cycles/pixel
                 [app.images.iCoM, app.images.dCoM] = quant4d.integrateCoM(CoMX, CoMY, band);
 
                 debug_toc(app, [], "", debug_time)
@@ -9277,16 +9332,24 @@ classdef Quant4D < matlab.apps.App
                     save_vector_field(app);
                     
                 case {app.BandpassFilterLow, app.BandpassFilterHigh}
-                    % update app.BandpassFilter RangeSlider
-                    app.BandpassFilter.Value = sort([app.BandpassFilterLow.Value,app.BandpassFilterHigh.Value]);
-                    app.BandpassFilterLow.Value = min(app.BandpassFilter.Value);
-                    app.BandpassFilterHigh.Value = max(app.BandpassFilter.Value);
+                    % limits typed in the chosen unit
+                    low_high = [app.BandpassFilterLow.Value, app.BandpassFilterHigh.Value];
+                    if isprop(event, "Value") || isfield(event, "Value")
+                        low_high(event.Source == [app.BandpassFilterLow, app.BandpassFilterHigh]) = event.Value;
+                    end
+                    f = bandpass_scale(app);
+                    if isempty(f), f = 1; end
+                    app.common_parameters.bandpass = sort(low_high) / f;
+                    show_bandpass(app)
 
                 case app.BandpassFilter
-                    % update app.BandpassFilterLow and
-                    % app.BandpassFilterLow spinners
-                    app.BandpassFilterLow.Value = event.Value(1);
-                    app.BandpassFilterHigh.Value = event.Value(2);
+                    % slider in Fourier pixels
+                    app.common_parameters.bandpass = sort(event.Value);
+                    show_bandpass(app)
+
+                case app.BandpassUnits
+                    show_bandpass(app)        % only the display changes
+                    return
             end
 
             % update images

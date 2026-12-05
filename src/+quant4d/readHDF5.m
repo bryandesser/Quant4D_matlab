@@ -2,7 +2,7 @@ function [data, cancelled] = readHDF5(path, dataset, opts)
 %READHDF5 Read a 4D-STEM HDF5 dataset into a (kx, ky, rx, ry) array.
 %
 % Supports 4-D datasets stored in C order as (ry, rx, ky, kx), as written by py4DSTEM
-% and by Quant4D's own export ("/STEM4D"), and 3-D datasets stored as (N, ky, kx).
+% and by Quant4D's own export ("/data"; "/STEM4D" up to MATLAB 3.0), and 3-D datasets stored as (N, ky, kx).
 % Replaces the HDF5 branch of the app's read_file, which built the file dataspace by
 % hand and so failed on non-square detectors and 3-D datasets.
 %

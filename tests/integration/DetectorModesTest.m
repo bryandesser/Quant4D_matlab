@@ -65,10 +65,11 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(angle(k), 0, "AbsTol", deg2rad(2), "direction");
         end
 
-        function bandPassIsFeatureSizeAndSurvivesBeamMoves(tc)
-            % D2: the iCoM band-pass is a feature-size range in scan pixels, defaulting to
-            % "no filter" [1, larger scan size]; C10: moving the beam must not reset it
-            tc.verifyEqual(tc.App.BandpassFilter.Value, [1 max(tc.SCAN)]);
+        function bandPassIsFrequencyAndSurvivesBeamMoves(tc)
+            % As the Python version: spatial frequencies in Fourier pixels of the scan, defaulting
+            % to "no filter" [0, corner of the transform]; C10: moving the beam must not reset it
+            n = tc.SCAN;
+            tc.verifyEqual(tc.App.BandpassFilter.Value, [0 ceil(n(1)*hypot(floor(n(1)/2)/n(1), floor(n(2)/2)/n(2)))]);
             tc.chooseMode("Center of Mass");
             tc.uiType(tc.App.BandpassFilterLow, 2);
             tc.chooseMode("Alignment");

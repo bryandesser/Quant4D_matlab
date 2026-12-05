@@ -24,7 +24,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.selectExport("h5", "l");
             tc.uiPress(tc.App.SaveExport);
             f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
-            back = h5read(f, "/STEM4D");                  % MATLAB order (kx, ky, rx, ry)
+            back = h5read(f, "/data");                  % MATLAB order (kx, ky, rx, ry)
             tc.verifyEqual(back, reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
             tc.verifyEqual(size(tc.App.data), [prod(tc.DET) prod(tc.SCAN)], "data reshaped back to 2-D");
             % metadata as the Python version writes it
