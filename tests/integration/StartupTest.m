@@ -4,18 +4,18 @@ classdef StartupTest < q4dtest.AppTestCase
     methods (Test)
         function launchesInImportPreviewMode(tc)
             tc.verifyEqual(string(tc.App.Mode.Value), "Preview");
-            tc.verifyEqual(string(tc.App.DisplayImage.ItemsData), "Preview");
-            tc.verifyEmpty(tc.App.data);
+            tc.verifyEqual(string(tc.App.core.SettingsApp.DisplayImage.ItemsData), "Preview");
+            tc.verifyEmpty(tc.App.core.data);
         end
 
         function createsEveryImageWindow(tc)
             ids = ["Diffraction" "DiffractionMask" "Preview" "ColorWheel" "Real" "CoMPhMag" ...
                    "CoMPh" "CoMMag" "CoMX" "CoMY" "dCoM" "iCoM" "RealMask"];
             for id = ids
-                tc.verifyTrue(isfield(tc.App.figures, id) && isvalid(tc.App.figures.(id)), id);
-                tc.verifyTrue(isfield(tc.App.image_axes, id) && isvalid(tc.App.image_axes.(id)), id);
+                tc.verifyTrue(isfield(tc.App.core.figures, id) && isvalid(tc.App.core.figures.(id)), id);
+                tc.verifyTrue(isfield(tc.App.core.image_axes, id) && isvalid(tc.App.core.image_axes.(id)), id);
             end
-            tc.verifyTrue(all(isfield(tc.App.figures, ["Settings" "Import" "Save"])));
+            tc.verifyTrue(all(isfield(tc.App.core.figures, ["Settings" "Import" "Save"])));
         end
 
         function iconsShipWithTheSource(tc)
@@ -28,8 +28,8 @@ classdef StartupTest < q4dtest.AppTestCase
         end
 
         function closingMainWindowClosesEverything(tc)
-            figs = [tc.App.ui_groups.image_figures; tc.App.figures.Settings; ...
-                    tc.App.figures.Import; tc.App.figures.Save];
+            figs = [tc.App.core.ui_groups.image_figures; tc.App.core.figures.Settings; ...
+                    tc.App.core.figures.Import; tc.App.core.figures.Save];
             close(tc.App.Quant4D_Fig);
             tc.verifyFalse(any(isvalid(figs)));
         end

@@ -4,11 +4,17 @@ function plan = buildfile
 %   buildtool              % check + test (what CI runs)
 %   buildtool testUnit     % pure maths only, no GUI, seconds
 %   buildtool testGPU      % GPU parity tests (self-hosted GPU runner)
+%   buildtool package      % app installer app_installer/Quant4D.mltbx from everything in src
 import matlab.buildtool.tasks.CodeIssuesTask
 import matlab.buildtool.tasks.TestTask
 
 root = fileparts(mfilename("fullpath"));
-addpath(fullfile(root, "tests"), fullfile(root, "src"));   % +q4dtest and +quant4d live here
+% +q4dtest and +quant4d live here; remember which were not on the path already, so that
+% `buildtool package` can take them off again (see packageTask)
+build_paths = string({fullfile(root, "tests"); fullfile(root, "src")});
+on_path = ismember(build_paths, string(strsplit(path, pathsep)));
+setappdata(0, "Quant4D_build_added_paths", build_paths(~on_path));
+addpath(build_paths{:});
 
 plan = buildplan(localfunctions);
 
@@ -26,5 +32,62 @@ plan("test").Dependencies = "check";
 plan("testGPU") = TestTask("tests/gpu", ...
     TestResults = "results/gpu-results.xml");
 
+plan("check").Dependencies = "iconPaths";
+plan("package").Dependencies = "iconPaths";
+
 plan.DefaultTasks = "test";
+end
+
+function iconPathsTask(~)
+% Icon and image paths in the app XML files are bare file names in src/icons
+% (App Designer sometimes saves them as './name.png')
+root = fileparts(mfilename("fullpath"));
+bad = strings(0, 1);
+for f = dir(fullfile(root, "src", "*.xml"))'
+    txt = string(fileread(fullfile(f.folder, f.name)));
+    paths = regexp(txt, "<(?:Icon|ImageSource)>'([^']*)'</", "tokens");
+    paths = string(cellfun(@(c) c{1}, paths, "UniformOutput", false));
+    paths = paths(contains(paths, ["/" "\"]));
+    bad = [bad; f.name + ": " + paths(:)]; %#ok<AGROW>
+end
+assert(isempty(bad), "Icon paths must be bare file names, e.g. 'save.png'. Fix:" + newline + join(bad, newline))
+end
+
+function packageTask(~)
+% Build the app installer from everything in src: the four apps (main window, Settings,
+% Import, Save/Export) with their XML, +quant4d, dmInfo and every icon. src and src/icons go
+% on the MATLAB path, so the apps' bare icon names resolve once installed.
+root = fileparts(mfilename("fullpath"));
+src = fullfile(root, "src");
+% Take the src and tests folders off the path again when done, if buildfile added them
+cleanup = onCleanup(@() remove_build_paths()); %#ok<NASGU>
+
+% App details from the main app's XML (read as text: readstruct chokes on its thumbnail)
+xml = fileread(fullfile(src, "Quant4D.xml"));
+detail = @(name) strtrim(string(regexp(xml, "<AppDetails>.*?<" + name + ">(.*?)</" + name + ">", "tokens", "once")));
+
+opts = matlab.addons.toolbox.ToolboxOptions(src, "213edffb-75ce-46bd-be88-0801431b0be0");
+opts.ToolboxName = "Quant4D";
+opts.ToolboxVersion = detail("Version");
+opts.AuthorName = detail("Author");
+opts.Summary = detail("Summary");
+opts.Description = regexprep(detail("Description"), "\s+", " ");
+opts.MinimumMatlabRelease = "R2026b";
+opts.ToolboxMatlabPath = [string(src); string(fullfile(src, "icons"))];
+opts.AppGalleryFiles = fullfile(src, "Quant4D.m");
+opts.ToolboxImageFile = fullfile(root, "docs", "_static", "screenshot.png");
+opts.OutputFile = fullfile(root, "app_installer", "Quant4D.mltbx");
+matlab.addons.toolbox.packageToolbox(opts);
+fprintf("Packaged %s (version %s)\n", opts.OutputFile, opts.ToolboxVersion);
+end
+
+function remove_build_paths()
+% Remove the folders that buildfile put on the MATLAB path
+added = getappdata(0, "Quant4D_build_added_paths");
+for folder = reshape(string(added), 1, [])
+    rmpath(folder);
+end
+if isappdata(0, "Quant4D_build_added_paths")
+    rmappdata(0, "Quant4D_build_added_paths");
+end
 end

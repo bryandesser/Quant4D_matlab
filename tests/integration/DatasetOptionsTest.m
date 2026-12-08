@@ -6,29 +6,29 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
         function swapDiffractionXYTransposesPatterns(tc)
             % dataset_options_callbacks referenced dataset_parameters.n_pixels_file (no such field)
             tc.importSynthetic();
-            before = tc.App.images.Diffraction;
+            before = tc.App.core.images.Diffraction;
             tc.showInfoTab();
-            tc.uiPress(tc.App.SwapDiffractionXY);
-            tc.verifyEqual(tc.App.dataset_parameters.n_pixels, fliplr(tc.DET));
-            tc.verifyEqual(tc.App.images.Diffraction, before.', "RelTol", 1e-5);
+            tc.uiPress(tc.App.core.SettingsApp.SwapDiffractionXY);
+            tc.verifyEqual(tc.App.core.dataset_parameters.n_pixels, fliplr(tc.DET));
+            tc.verifyEqual(tc.App.core.images.Diffraction, before.', "RelTol", 1e-5);
         end
 
         function swapRealXYTransposesImages(tc)
             tc.importSynthetic();
-            before = tc.App.images.Real;
+            before = tc.App.core.images.Real;
             tc.showInfoTab();
-            tc.uiPress(tc.App.SwapRealXY);
-            tc.verifyEqual(tc.App.dataset_parameters.n_frames, fliplr(tc.SCAN));
-            tc.verifyEqual(tc.App.images.Real, before.', "RelTol", 1e-5);
+            tc.uiPress(tc.App.core.SettingsApp.SwapRealXY);
+            tc.verifyEqual(tc.App.core.dataset_parameters.n_frames, fliplr(tc.SCAN));
+            tc.verifyEqual(tc.App.core.images.Real, before.', "RelTol", 1e-5);
         end
 
         function swapByteOrderTwiceIsIdentity(tc)
             tc.importSynthetic();
             tc.showInfoTab();
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.uiPress(tc.App.SwapByteOrder);
+            tc.uiPress(tc.App.core.SettingsApp.SwapByteOrder);
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.uiPress(tc.App.SwapByteOrder);
+            tc.uiPress(tc.App.core.SettingsApp.SwapByteOrder);
             tc.verifyDataEquals(tc.Data);
         end
 
@@ -42,7 +42,7 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importFile(p);
             tc.verifyEqual(string(tc.App.Mode.Value), "Alignment");
             q4dtest.dialogs("queue", "quest", "No");      % don't swap bytes
-            tc.verifyWarningFree(@() tc.App.check_NaN(tc.App.images.Diffraction, false));
+            tc.verifyWarningFree(@() tc.App.check_NaN(tc.App.core.images.Diffraction, false));
         end
 
         function previewSetNaNsToZeroFixesThePreview(tc)
@@ -54,14 +54,14 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             q4dtest.dialogs("queue", "quest", "Set NaNs to 0");
             % PreviewButton is hidden; users preview with the frame-position buttons
             tc.uiPress(tc.App.PreviewFrame_1_1);
-            tc.verifyFalse(any(isnan(tc.App.images.Preview), "all"));
+            tc.verifyFalse(any(isnan(tc.App.core.images.Preview), "all"));
         end
     end
 
     methods
         function showInfoTab(tc)
-            figure(tc.App.figures.Settings);
-            tc.App.SettingsTabGroup.SelectedTab = tc.App.InfoTab;
+            figure(tc.App.core.figures.Settings);
+            tc.App.core.SettingsApp.SettingsTabGroup.SelectedTab = tc.App.core.SettingsApp.InfoTab;
             drawnow
         end
     end

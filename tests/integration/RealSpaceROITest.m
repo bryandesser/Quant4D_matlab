@@ -39,13 +39,13 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             % as the Python version: right-click "Fix Circle" / "Fix Square" makes the sides
             % equal (the longer one) on every real-space window and keeps them so
             tc.uiChoose(tc.App.RealROIShape, equalShape{1});
-            roi = tc.App.annotations.RealROI.Real;
+            roi = tc.App.core.annotations.RealROI.Real;
             menu = findobj(roi.ContextMenu, "Tag", "EqualSides");
             tc.assertNumElements(menu, 1);
             tc.verifyEqual(string(menu.Text), string(equalShape{2}));
             hgfeval(menu.MenuSelectedFcn, menu, struct("Source", menu, "EventName", "MenuSelected"));
             drawnow
-            for r = struct2cell(tc.App.annotations.RealROI)'
+            for r = struct2cell(tc.App.core.annotations.RealROI)'
                 if isa(r{1}, "images.roi.Ellipse")
                     sides = r{1}.SemiAxes;
                 else
@@ -65,22 +65,22 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.uiChoose(tc.App.RealROIShape, 'Point');
             tc.uiType(tc.App.RealROIFrameX, 2);
             tc.uiType(tc.App.RealROIFrameY, 3);
-            tc.verifyEqual(tc.App.annotations.RealROI.Real.Position, [2 3]);
+            tc.verifyEqual(tc.App.core.annotations.RealROI.Real.Position, [2 3]);
             tc.verifyDiffraction("sum");
         end
     end
 
     methods
         function verifyDiffraction(tc, reducer)
-            m = logical(tc.App.masks.real(:));
-            d = double(gather(tc.App.data(:, m)));
+            m = logical(tc.App.core.masks.real(:));
+            d = double(gather(tc.App.core.data(:, m)));
             switch reducer
                 case "sum",  e = sum(d, 2);
                 case "mean", e = mean(d, 2);
                 case "max",  e = max(d, [], 2);
                 case "std",  e = std(d, 0, 2);
             end
-            tc.verifyEqual(double(tc.App.images.Diffraction), reshape(e, tc.DET), "RelTol", 1e-4);
+            tc.verifyEqual(double(tc.App.core.images.Diffraction), reshape(e, tc.DET), "RelTol", 1e-4);
         end
     end
 end

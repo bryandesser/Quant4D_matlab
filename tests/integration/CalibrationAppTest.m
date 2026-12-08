@@ -7,67 +7,67 @@ classdef CalibrationAppTest < q4dtest.AppTestCase
         function uncalibratedImportIsInPixels(tc)
             tc.importSynthetic();
             app = tc.App;
-            tc.verifyEqual(string(app.RealScanUnits.Value), "pixels");
-            tc.verifyEqual(app.RealScanStep.Value, 1);
-            tc.verifyEqual(string(app.RealScanStep.Enable), "off");
-            tc.verifyEqual(app.dataset_parameters.kV, 300);
-            label = findobj(app.image_axes.Real, "Tag", "ScaleBarText");
+            tc.verifyEqual(string(app.core.SettingsApp.RealScanUnits.Value), "pixels");
+            tc.verifyEqual(app.core.SettingsApp.RealScanStep.Value, 1);
+            tc.verifyEqual(string(app.core.SettingsApp.RealScanStep.Enable), "off");
+            tc.verifyEqual(app.core.dataset_parameters.kV, 300);
+            label = findobj(app.core.image_axes.Real, "Tag", "ScaleBarText");
             tc.assertNotEmpty(label);
             tc.verifyTrue(endsWith(string(label.String), " px"));
-            tc.verifyTrue(any(contains(string(app.DatasetInfo.Value), "Scan step: 1 px")), "Info tab");
+            tc.verifyTrue(any(contains(string(app.core.SettingsApp.DatasetInfo.Value), "Scan step: 1 px")), "Info tab");
         end
 
         function py4dstemCalibrationSetsBeamScaleAndStep(tc)
             p = CalibrationAppTest.writeCalibratedEmd(fullfile(tc.TempDir, "cube.h5"), q4dtest.makeDataset());
             tc.fillImportForm(p);
             app = tc.App;
-            tc.verifyEqual(string(app.SubDataset.Value), "/root/datacube/data");
-            tc.verifyEqual(app.ImportVoltage.Value, 200, "voltage from the file");
-            tc.verifyEqual(string(app.ImportScanUnits.Value), "nm");
-            tc.verifyEqual(app.ImportScanStep.Value, 2);
-            tc.verifyTrue(any(contains(string(app.ImportFileMetadata.Value), "py4DSTEM DataCube")));
-            tc.uiPress(app.ImportData);
+            tc.verifyEqual(string(app.core.ImportApp.SubDataset.Value), "/root/datacube/data");
+            tc.verifyEqual(app.core.ImportApp.ImportVoltage.Value, 200, "voltage from the file");
+            tc.verifyEqual(string(app.core.ImportApp.ImportScanUnits.Value), "nm");
+            tc.verifyEqual(app.core.ImportApp.ImportScanStep.Value, 2);
+            tc.verifyTrue(any(contains(string(app.core.ImportApp.ImportFileMetadata.Value), "py4DSTEM DataCube")));
+            tc.uiPress(app.core.ImportApp.ImportData);
             drawnow
             tc.verifyEqual([app.TransBeamX.Value app.TransBeamY.Value], [13.5 8], "AbsTol", 1e-9);  % 0-based + 1
             tc.verifyEqual(app.TransBeamR.Value, 4, "AbsTol", 1e-6);       % 2 mrad / 0.5 mrad/px
             tc.verifyEqual(app.mradPx.Value, 0.5, "AbsTol", 1e-6);
             tc.verifyEqual(app.Alpha.Value, 2, "AbsTol", 1e-6);
-            tc.verifyEqual(string(app.RealScanUnits.Value), "nm");
-            tc.verifyEqual(app.RealScanStep.Value, 2);
-            tc.verifyEqual(app.DiffractionScaleSetting.Value, 0.5, "AbsTol", 1e-6);
+            tc.verifyEqual(string(app.core.SettingsApp.RealScanUnits.Value), "nm");
+            tc.verifyEqual(app.core.SettingsApp.RealScanStep.Value, 2);
+            tc.verifyEqual(app.core.SettingsApp.DiffractionScaleSetting.Value, 0.5, "AbsTol", 1e-6);
         end
 
         function scanStepEditRelabelsScaleBar(tc)
             tc.importSynthetic();
             app = tc.App;
-            tc.uiChoose(app.RealScanUnits, "nm");
-            tc.uiType(app.RealScanStep, 2);
-            tc.verifyEqual(app.dataset_parameters.scan_step, 2);
-            label = findobj(app.image_axes.Real, "Tag", "ScaleBarText");
+            tc.uiChoose(app.core.SettingsApp.RealScanUnits, "nm");
+            tc.uiType(app.core.SettingsApp.RealScanStep, 2);
+            tc.verifyEqual(app.core.dataset_parameters.scan_step, 2);
+            label = findobj(app.core.image_axes.Real, "Tag", "ScaleBarText");
             tc.verifyTrue(endsWith(string(label.String), " nm"));
-            tc.uiChoose(app.RealScanUnits, "px");                       % back to uncalibrated
-            tc.verifyEqual(app.RealScanStep.Value, 1);
+            tc.uiChoose(app.core.SettingsApp.RealScanUnits, "px");                       % back to uncalibrated
+            tc.verifyEqual(app.core.SettingsApp.RealScanStep.Value, 1);
         end
 
         function scaleBarToggle(tc)
             tc.importSynthetic();
             app = tc.App;
-            tc.uiPress(app.RealScaleBar);                               % untick
-            tc.verifyEqual(string(findobj(app.image_axes.Real, "Tag", "ScaleBar").Visible), "off");
-            tc.uiPress(app.RealScaleBar);
-            tc.verifyEqual(string(findobj(app.image_axes.Real, "Tag", "ScaleBar").Visible), "on");
+            tc.uiPress(app.core.SettingsApp.RealScaleBar);                               % untick
+            tc.verifyEqual(string(findobj(app.core.image_axes.Real, "Tag", "ScaleBar").Visible), "off");
+            tc.uiPress(app.core.SettingsApp.RealScaleBar);
+            tc.verifyEqual(string(findobj(app.core.image_axes.Real, "Tag", "ScaleBar").Visible), "on");
         end
 
         function pixelScaleUnitSwitchesDetectorUnits(tc)
             tc.importSynthetic();
             app = tc.App;
-            tc.uiChoose(app.DiffractionScaleUnits, "px");
-            tc.verifyEqual(string(app.DetectorCoordinateUnit.Value), "px");
-            tc.verifyEqual(string(app.DiffractionScaleSetting.Enable), "off");
-            tc.uiChoose(app.DiffractionScaleUnits, "1/Å/px");
-            tc.verifyEqual(string(app.DetectorCoordinateUnit.Value), "mrad");
+            tc.uiChoose(app.core.SettingsApp.DiffractionScaleUnits, "px");
+            tc.verifyEqual(string(app.core.SettingsApp.DetectorCoordinateUnit.Value), "px");
+            tc.verifyEqual(string(app.core.SettingsApp.DiffractionScaleSetting.Enable), "off");
+            tc.uiChoose(app.core.SettingsApp.DiffractionScaleUnits, "1/Å/px");
+            tc.verifyEqual(string(app.core.SettingsApp.DetectorCoordinateUnit.Value), "mrad");
             expected = app.mradPx.Value / quant4d.mradPerUnit("A^-1", 300);
-            tc.verifyEqual(app.DiffractionScaleSetting.Value, expected, "RelTol", 1e-9);
+            tc.verifyEqual(app.core.SettingsApp.DiffractionScaleSetting.Value, expected, "RelTol", 1e-9);
         end
     end
 

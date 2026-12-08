@@ -1,0 +1,1324 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<MATLABApp schemaVersion='1.0.0' release='R2026b.1' minRelease='R2026b'>
+    <UIFigure name='Settings_Fig'>
+        <AutoResizeChildren>'off'</AutoResizeChildren>
+        <CloseRequestFcn>close_request</CloseRequestFcn>
+        <Name>'Settings'</Name>
+        <Position>[-1000 -1000 270 502]</Position>
+        <Resize>'off'</Resize>
+        <Children>
+            <GridLayout name='Settings_FigGrid'>
+                <ColumnWidth>{'1x'}</ColumnWidth>
+                <Padding>[0 0 0 0]</Padding>
+                <RowHeight>{'1x'}</RowHeight>
+                <Children>
+                    <Panel name='SettingsPanel'>
+                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                        <BorderType>'none'</BorderType>
+                        <FontWeight>'bold'</FontWeight>
+                        <Layout>
+                            <Column>1</Column>
+                            <Row>1</Row>
+                        </Layout>
+                        <TitlePosition>'centertop'</TitlePosition>
+                        <Children>
+                            <GridLayout name='SettingsGrid'>
+                                <ColumnSpacing>4</ColumnSpacing>
+                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                <Padding>[0 0 0 0]</Padding>
+                                <RowHeight>{'1x'}</RowHeight>
+                                <RowSpacing>4</RowSpacing>
+                                <Children>
+                                    <TabGroup name='SettingsTabGroup'>
+                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>1</Row>
+                                        </Layout>
+                                        <Children>
+                                            <Tab name='DisplayTab'>
+                                                <Title>'Display'</Title>
+                                                <Children>
+                                                    <GridLayout name='DisplayGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Padding>[4 4 4 4]</Padding>
+                                                        <RowHeight>{'fit', 46, '1x', 'fit'}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <GridLayout name='DispContrastsGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{24, '1x', 72}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>4</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{24, 24, 24, 24}</RowHeight>
+                                                                <RowSpacing>4</RowSpacing>
+                                                                <Children>
+                                                                    <Spinner name='DisplayMaskOpacitySpinner'>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>4</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0 100]</Limits>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                        <ValueDisplayFormat>'%.4g%%'</ValueDisplayFormat>
+                                                                    </Spinner>
+                                                                    <Slider name='DisplayMaskOpacitySlider'>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>4</Row>
+                                                                        </Layout>
+                                                                        <MajorTicks>[]</MajorTicks>
+                                                                        <MinorTicks>[0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100]</MinorTicks>
+                                                                        <Tooltip>'Mask opacity displayed on pattern'</Tooltip>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                    </Slider>
+                                                                    <Button name='ShowMaskWindow'>
+                                                                        <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                        <Icon>'Aperture.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>4</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Reset mask opacity to 0 %'</Tooltip>
+                                                                    </Button>
+                                                                    <Spinner name='DisplayGammaSpinner'>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>3</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0 2]</Limits>
+                                                                        <Step>0.01</Step>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                        <ValueDisplayFormat>'%.5g'</ValueDisplayFormat>
+                                                                    </Spinner>
+                                                                    <Slider name='DisplayGamma'>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>3</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0 2]</Limits>
+                                                                        <MajorTickLabels>{}</MajorTickLabels>
+                                                                        <MajorTicks>[]</MajorTicks>
+                                                                        <MinorTicks>[0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2]</MinorTicks>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                    </Slider>
+                                                                    <Button name='DisplayGammaReset'>
+                                                                        <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
+                                                                        <Icon>'gamma.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>3</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Reset Gamma'</Tooltip>
+                                                                    </Button>
+                                                                    <Spinner name='DisplayContrastSpinner'>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0 100]</Limits>
+                                                                        <Value>50</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                        <ValueDisplayFormat>'%.4g%%'</ValueDisplayFormat>
+                                                                    </Spinner>
+                                                                    <Slider name='DisplayContrast'>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <MajorTickLabels>{}</MajorTickLabels>
+                                                                        <MajorTicks>[]</MajorTicks>
+                                                                        <MinorTicks>[0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100]</MinorTicks>
+                                                                        <Value>50</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                    </Slider>
+                                                                    <Button name='DisplayContrastReset'>
+                                                                        <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
+                                                                        <Icon>'contrast.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Reset Contrast'</Tooltip>
+                                                                    </Button>
+                                                                    <Spinner name='DisplayBrightnessSpinner'>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0 100]</Limits>
+                                                                        <Value>50</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                        <ValueDisplayFormat>'%.4g%%'</ValueDisplayFormat>
+                                                                    </Spinner>
+                                                                    <Slider name='DisplayBrightness'>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <MajorTickLabels>{}</MajorTickLabels>
+                                                                        <MajorTicks>[]</MajorTicks>
+                                                                        <MinorTicks>[0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100]</MinorTicks>
+                                                                        <Value>50</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                        <ValueChangingFcn>display_callbacks</ValueChangingFcn>
+                                                                    </Slider>
+                                                                    <Button name='DisplayBrightnessReset'>
+                                                                        <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
+                                                                        <Icon>'brightness.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Reset Brightness'</Tooltip>
+                                                                    </Button>
+                                                                </Children>
+                                                            </GridLayout>
+                                                            <GridLayout name='HistogramGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', 'fit', 6}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{6, 'fit', '1x'}</RowHeight>
+                                                                <RowSpacing>4</RowSpacing>
+                                                                <Children>
+                                                                    <UIAxes name='HistogramAxes'>
+                                                                        <Box>'on'</Box>
+                                                                        <Layout>
+                                                                            <Column>[1 3]</Column>
+                                                                            <Row>[1 3]</Row>
+                                                                        </Layout>
+                                                                        <NextPlot>'add'</NextPlot>
+                                                                        <TickDirMode>'manual'</TickDirMode>
+                                                                        <Toolbar>
+                                                                            <Visible>'off'</Visible>
+                                                                        </Toolbar>
+                                                                        <XTick>[]</XTick>
+                                                                        <YTick>[]</YTick>
+                                                                        <ZTick>[]</ZTick>
+                                                                    </UIAxes>
+                                                                    <StateButton name='HistogramLog'>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Text>'log'</Text>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                    </StateButton>
+                                                                </Children>
+                                                            </GridLayout>
+                                                            <TextArea name='ImageStatistics'>
+                                                                <Editable>'off'</Editable>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                            </TextArea>
+                                                            <GridLayout name='DisplayDropDownGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{24, 'fit', '1x', 24}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{24, 24}</RowHeight>
+                                                                <RowSpacing>4</RowSpacing>
+                                                                <Children>
+                                                                    <StateButton name='DispColorMapInvert'>
+                                                                        <Icon>'invertColors.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>4</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Invert colormap'</Tooltip>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                    </StateButton>
+                                                                    <DropDown name='DispColorMap' label='ColormapLabel'>
+                                                                        <Items>{'gray', 'hsv', 'jet', 'parula', 'hot', 'cool', 'spring', 'summer', 'autumn', 'winter', 'bone', 'copper', 'pink'}</Items>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Value>'gray'</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                    </DropDown>
+                                                                    <Label name='ColormapLabel'>
+                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>[1 2]</Column>
+                                                                            <Row>2</Row>
+                                                                        </Layout>
+                                                                        <Text>'Colormap'</Text>
+                                                                    </Label>
+                                                                    <StateButton name='DisplayLock'>
+                                                                        <Icon>'link.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>4</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Stop changing the selected image when clicking on a new image'</Tooltip>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                    </StateButton>
+                                                                    <DropDown name='DisplayImage' label='ImageLabel'>
+                                                                        <Items>{}</Items>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Value>{}</Value>
+                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                    </DropDown>
+                                                                    <Label name='ImageLabel'>
+                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>'Image'</Text>
+                                                                    </Label>
+                                                                    <Button name='ShowImageWindow'>
+                                                                        <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                        <Icon>'frontWindow.png'</Icon>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>''</Text>
+                                                                        <Tooltip>'Bring selected image to front'</Tooltip>
+                                                                    </Button>
+                                                                </Children>
+                                                            </GridLayout>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                            <Tab name='WindowsTab'>
+                                                <Title>'Windows'</Title>
+                                                <Children>
+                                                    <GridLayout name='WindowsTabGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Padding>[4 4 4 4]</Padding>
+                                                        <RowHeight>{'2.5x', '1x', 170}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <Panel name='WindowResizePanel'>
+                                                                <BorderType>'none'</BorderType>
+                                                                <FontWeight>'bold'</FontWeight>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Title>'Window size and orientation'</Title>
+                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Children>
+                                                                    <GridLayout name='WindowResizeGrid'>
+                                                                        <ColumnSpacing>0</ColumnSpacing>
+                                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                                        <Padding>[0 0 0 0]</Padding>
+                                                                        <RowHeight>{'1x'}</RowHeight>
+                                                                        <RowSpacing>0</RowSpacing>
+                                                                        <Children>
+                                                                            <TabGroup name='WindowResizeTabGroup'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Children>
+                                                                                    <Tab name='DiffractionTab'>
+                                                                                        <Title>'Diffraction'</Title>
+                                                                                        <Children>
+                                                                                            <GridLayout name='DiffractionTabGrid'>
+                                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                                                                                <Padding>[4 4 4 4]</Padding>
+                                                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                                                <RowSpacing>4</RowSpacing>
+                                                                                                <Children>
+                                                                                                    <Panel name='DiffractionWindowPanel'>
+                                                                                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                                                                        <BorderType>'none'</BorderType>
+                                                                                                        <FontName>'Arial'</FontName>
+                                                                                                        <FontWeight>'bold'</FontWeight>
+                                                                                                        <Layout>
+                                                                                                            <Column>1</Column>
+                                                                                                            <Row>1</Row>
+                                                                                                        </Layout>
+                                                                                                        <TitlePosition>'centertop'</TitlePosition>
+                                                                                                        <Children>
+                                                                                                            <GridLayout name='DiffractionWindowGrid'>
+                                                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <Padding>[0 0 0 4]</Padding>
+                                                                                                                <RowHeight>{24, 24, 24, 24}</RowHeight>
+                                                                                                                <RowSpacing>4</RowSpacing>
+                                                                                                                <Children>
+                                                                                                                    <DropDown name='DiffractionScaleUnits'>
+                                                                                                                        <Items>{'mrad/px', '1/Å/px', 'px'}</Items>
+                                                                                                                        <ItemsData>{'mrad', 'invA', 'px'}</ItemsData>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[6 7]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tooltip>'Units of the diffraction scale and of every detector value: mrad per pixel, 1/Å per pixel (at the accelerating voltage set on import), or pixels (uncalibrated)'</Tooltip>
+                                                                                                                        <Value>'mrad'</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                    </DropDown>
+                                                                                                                    <NumericEditField name='DiffractionScaleSetting'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[3 5]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[0 Inf]</Limits>
+                                                                                                                        <Tooltip>'Diffraction scale (the main window mrad/px): changing it recalculates the convergence angle, detector values in mrad, scale bars and export'</Tooltip>
+                                                                                                                        <Value>1</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.4f'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='DiffractionScaleSettingLabel'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 2]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'Scale'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <CheckBox name='DiffractionScaleBar'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 5]</Column>
+                                                                                                                            <Row>3</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Diffraction'</Tag>
+                                                                                                                        <Text>'Scale bar'</Text>
+                                                                                                                        <Tooltip>'Scale bar on the diffraction windows: mrad once the transmitted beam is set (or a file calibrated it) and the detector values are in mrad, else pixels'</Tooltip>
+                                                                                                                        <Value>true</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                    </CheckBox>
+                                                                                                                    <Button name='SetAllDiffractionWindows'>
+                                                                                                                        <ButtonPushedFcn>resize_window</ButtonPushedFcn>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>7</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Diffraction'</Tag>
+                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                    </Button>
+                                                                                                                    <Button name='SetDiffractionWindow'>
+                                                                                                                        <ButtonPushedFcn>resize_window</ButtonPushedFcn>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>6</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Diffraction'</Tag>
+                                                                                                                        <Text>'Set'</Text>
+                                                                                                                    </Button>
+                                                                                                                    <NumericEditField name='SetDiffractionWindowHeight' label='HEditFieldLabel'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>4</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[1 Inf]</Limits>
+                                                                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                                                        <Tag>'Diffraction'</Tag>
+                                                                                                                        <Value>400</Value>
+                                                                                                                        <ValueChangedFcn>resize_window</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='HEditFieldLabel'>
+                                                                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>3</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'H'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <NumericEditField name='SetDiffractionWindowWidth' label='WEditFieldLabel'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>2</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[1 Inf]</Limits>
+                                                                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                                                        <Tag>'Diffraction'</Tag>
+                                                                                                                        <Value>400</Value>
+                                                                                                                        <ValueChangedFcn>resize_window</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='WEditFieldLabel'>
+                                                                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>1</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'W'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <GridLayout name='DiffractionAxesGrid'>
+                                                                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                                                                        <ColumnWidth>{'1x', 24, 24, 24, '1x', 24, 'fit', '1x'}</ColumnWidth>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 7]</Column>
+                                                                                                                            <Row>1</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Padding>[0 0 0 0]</Padding>
+                                                                                                                        <RowHeight>{24}</RowHeight>
+                                                                                                                        <RowSpacing>4</RowSpacing>
+                                                                                                                        <Children>
+                                                                                                                            <DropDown name='RotateDiffraction'>
+                                                                                                                                <Items>{'0°', '90°', '180°', '-90°'}</Items>
+                                                                                                                                <ItemsData>[0 90 180 -90]</ItemsData>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>7</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Diffraction'</Tag>
+                                                                                                                                <Tooltip>'Rotate Image Display'</Tooltip>
+                                                                                                                                <Value>0</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </DropDown>
+                                                                                                                            <StateButton name='ReverseDiffractionY'>
+                                                                                                                                <Icon>'axis-y.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>4</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Diffraction'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Reverse Y-axis Direction'</Tooltip>
+                                                                                                                                <Value>true</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                            <StateButton name='ReverseDiffractionX'>
+                                                                                                                                <Icon>'axis-x.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>3</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Diffraction'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Reverse X-axis Direction'</Tooltip>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                            <StateButton name='ShowDiffractionAxes'>
+                                                                                                                                <Icon>'axes.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>2</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Diffraction'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Show Axis Directions on Images'</Tooltip>
+                                                                                                                                <Value>true</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                        </Children>
+                                                                                                                    </GridLayout>
+                                                                                                                </Children>
+                                                                                                            </GridLayout>
+                                                                                                        </Children>
+                                                                                                    </Panel>
+                                                                                                </Children>
+                                                                                            </GridLayout>
+                                                                                        </Children>
+                                                                                    </Tab>
+                                                                                    <Tab name='RealspaceTab'>
+                                                                                        <Title>'Real-space'</Title>
+                                                                                        <Children>
+                                                                                            <GridLayout name='RealspaceTabGrid'>
+                                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                                                                                <Padding>[4 4 4 4]</Padding>
+                                                                                                <RowHeight>{'fit'}</RowHeight>
+                                                                                                <RowSpacing>4</RowSpacing>
+                                                                                                <Children>
+                                                                                                    <Panel name='RealWindowPanel'>
+                                                                                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                                                                        <BorderType>'none'</BorderType>
+                                                                                                        <FontName>'Arial'</FontName>
+                                                                                                        <FontWeight>'bold'</FontWeight>
+                                                                                                        <Layout>
+                                                                                                            <Column>1</Column>
+                                                                                                            <Row>1</Row>
+                                                                                                        </Layout>
+                                                                                                        <TitlePosition>'centertop'</TitlePosition>
+                                                                                                        <Children>
+                                                                                                            <GridLayout name='RealWindowGrid'>
+                                                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <Padding>[0 0 0 4]</Padding>
+                                                                                                                <RowHeight>{24, 24, 24, 24}</RowHeight>
+                                                                                                                <RowSpacing>4</RowSpacing>
+                                                                                                                <Children>
+                                                                                                                    <DropDown name='RealScanUnits'>
+                                                                                                                        <Items>{'px', 'pm', 'Å', 'nm', 'µm'}</Items>
+                                                                                                                        <ItemsData>{'pixels', 'pm', 'A', 'nm', 'um'}</ItemsData>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[6 7]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tooltip>'Units of the scan step; px means uncalibrated'</Tooltip>
+                                                                                                                        <Value>'pixels'</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                    </DropDown>
+                                                                                                                    <NumericEditField name='RealScanStep'>
+                                                                                                                        <Enable>'off'</Enable>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[3 5]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[0.0001 1000000]</Limits>
+                                                                                                                        <Tooltip>'Distance between neighbouring probe positions of the loaded data (the file step times the import sampling); used for export'</Tooltip>
+                                                                                                                        <Value>1</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='RealScanStepLabel'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 2]</Column>
+                                                                                                                            <Row>4</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'Scan Step'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <CheckBox name='RealScaleBar'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 5]</Column>
+                                                                                                                            <Row>3</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Real'</Tag>
+                                                                                                                        <Text>'Scale bar'</Text>
+                                                                                                                        <Tooltip>'Scale bar on the real-space windows, from the Scan Step below; pixels when the step is not set'</Tooltip>
+                                                                                                                        <Value>true</Value>
+                                                                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                                                                    </CheckBox>
+                                                                                                                    <NumericEditField name='SetRealWindowWidth' label='WEditField_2Label'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>2</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[1 Inf]</Limits>
+                                                                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                                                        <Tag>'Real'</Tag>
+                                                                                                                        <Value>400</Value>
+                                                                                                                        <ValueChangedFcn>resize_window</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='WEditField_2Label'>
+                                                                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>1</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'W'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <Button name='SetAllRealWindows'>
+                                                                                                                        <ButtonPushedFcn>resize_window</ButtonPushedFcn>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>7</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Real'</Tag>
+                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                    </Button>
+                                                                                                                    <Button name='SetRealWindow'>
+                                                                                                                        <ButtonPushedFcn>resize_window</ButtonPushedFcn>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>6</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Tag>'Real'</Tag>
+                                                                                                                        <Text>'Set'</Text>
+                                                                                                                    </Button>
+                                                                                                                    <NumericEditField name='SetRealWindowHeight' label='HEditField_2Label'>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>4</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Limits>[1 Inf]</Limits>
+                                                                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                                                        <Tag>'Real'</Tag>
+                                                                                                                        <Value>400</Value>
+                                                                                                                        <ValueChangedFcn>resize_window</ValueChangedFcn>
+                                                                                                                        <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                                                                                    </NumericEditField>
+                                                                                                                    <Label name='HEditField_2Label'>
+                                                                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>3</Column>
+                                                                                                                            <Row>2</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Text>'H'</Text>
+                                                                                                                    </Label>
+                                                                                                                    <GridLayout name='RealAxesGrid'>
+                                                                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                                                                        <ColumnWidth>{'1x', 24, 24, 24, '1x', 24, 'fit', '1x'}</ColumnWidth>
+                                                                                                                        <Layout>
+                                                                                                                            <Column>[1 7]</Column>
+                                                                                                                            <Row>1</Row>
+                                                                                                                        </Layout>
+                                                                                                                        <Padding>[0 0 0 0]</Padding>
+                                                                                                                        <RowHeight>{24}</RowHeight>
+                                                                                                                        <RowSpacing>4</RowSpacing>
+                                                                                                                        <Children>
+                                                                                                                            <DropDown name='RotateReal'>
+                                                                                                                                <Items>{'0°', '90°', '180°', '-90°'}</Items>
+                                                                                                                                <ItemsData>[0 90 180 -90]</ItemsData>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>7</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Real'</Tag>
+                                                                                                                                <Tooltip>'Rotate Image Display'</Tooltip>
+                                                                                                                                <Value>0</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </DropDown>
+                                                                                                                            <StateButton name='ReverseRealY'>
+                                                                                                                                <Icon>'axis-y.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>4</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Real'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Reverse Y-axis Direction'</Tooltip>
+                                                                                                                                <Value>true</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                            <StateButton name='ReverseRealX'>
+                                                                                                                                <Icon>'axis-x.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>3</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Real'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Reverse X-axis Direction'</Tooltip>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                            <StateButton name='ShowRealAxes'>
+                                                                                                                                <Icon>'axes.png'</Icon>
+                                                                                                                                <Layout>
+                                                                                                                                    <Column>2</Column>
+                                                                                                                                    <Row>1</Row>
+                                                                                                                                </Layout>
+                                                                                                                                <Tag>'Real'</Tag>
+                                                                                                                                <Text>''</Text>
+                                                                                                                                <Tooltip>'Show Axis Directions on Images'</Tooltip>
+                                                                                                                                <Value>true</Value>
+                                                                                                                                <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
+                                                                                                                            </StateButton>
+                                                                                                                        </Children>
+                                                                                                                    </GridLayout>
+                                                                                                                </Children>
+                                                                                                            </GridLayout>
+                                                                                                        </Children>
+                                                                                                    </Panel>
+                                                                                                </Children>
+                                                                                            </GridLayout>
+                                                                                        </Children>
+                                                                                    </Tab>
+                                                                                </Children>
+                                                                            </TabGroup>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
+                                                            <Panel name='ShowImageWindowsPanel'>
+                                                                <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                                <BorderType>'none'</BorderType>
+                                                                <FontName>'Arial'</FontName>
+                                                                <FontWeight>'bold'</FontWeight>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Title>'Show Image Windows'</Title>
+                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Children>
+                                                                    <GridLayout name='ShowImageWindowsGrid'>
+                                                                        <ColumnSpacing>0</ColumnSpacing>
+                                                                        <Padding>[0 0 0 4]</Padding>
+                                                                        <RowHeight>{24, 24, 24, 24, 24, 24, 'fit'}</RowHeight>
+                                                                        <RowSpacing>0</RowSpacing>
+                                                                        <Children>
+                                                                            <GridLayout name='VectorSamplingGrid'>
+                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                <ColumnWidth>{'fit', '1x', 24}</ColumnWidth>
+                                                                                <Layout>
+                                                                                    <Column>[1 2]</Column>
+                                                                                    <Row>7</Row>
+                                                                                </Layout>
+                                                                                <Padding>[4 4 4 4]</Padding>
+                                                                                <RowHeight>{24}</RowHeight>
+                                                                                <RowSpacing>4</RowSpacing>
+                                                                                <Children>
+                                                                                    <Button name='DisplayVectorColor'>
+                                                                                        <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
+                                                                                        <Icon>'colorPicker.png'</Icon>
+                                                                                        <Layout>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Text>''</Text>
+                                                                                        <Tooltip>'Change Vector Field color'</Tooltip>
+                                                                                    </Button>
+                                                                                    <DropDown name='DisplayVectorField' label='DispVecFieldLabel'>
+                                                                                        <Items>{'None', '1:1', '1:2', '1:4', '1:8', '1:16'}</Items>
+                                                                                        <ItemsData>[0 1 2 4 8 16]</ItemsData>
+                                                                                        <Layout>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Tooltip>'Plot vector field on the current selected Real-space image'</Tooltip>
+                                                                                        <Value>0</Value>
+                                                                                        <ValueChangedFcn>display_callbacks</ValueChangedFcn>
+                                                                                    </DropDown>
+                                                                                    <Label name='DispVecFieldLabel'>
+                                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                                        <Layout>
+                                                                                            <Column>1</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Text>'Vector Sampling:'</Text>
+                                                                                    </Label>
+                                                                                </Children>
+                                                                            </GridLayout>
+                                                                            <Button name='ShowiCoMWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>6</Row>
+                                                                                </Layout>
+                                                                                <Tag>'iCoM'</Tag>
+                                                                                <Text>'iCoM'</Text>
+                                                                                <Tooltip>'Show iCoM/iDPC Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowdCoMWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>6</Row>
+                                                                                </Layout>
+                                                                                <Tag>'dCoM'</Tag>
+                                                                                <Text>'dCoM'</Text>
+                                                                                <Tooltip>'Show dCoM/dDPC Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowCoMYWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>3</Row>
+                                                                                </Layout>
+                                                                                <Tag>'CoMY'</Tag>
+                                                                                <Text>'CoM Y'</Text>
+                                                                                <Tooltip>'Show CoM/DPC Y Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowCoMXWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>3</Row>
+                                                                                </Layout>
+                                                                                <Tag>'CoMX'</Tag>
+                                                                                <Text>'CoM X'</Text>
+                                                                                <Tooltip>'Show CoM/DPC X Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowCoMMagnitudeWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>4</Row>
+                                                                                </Layout>
+                                                                                <Tag>'CoMMag'</Tag>
+                                                                                <Text>'|CoM|'</Text>
+                                                                                <Tooltip>'Show CoM/DPC Magnitude Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowCoMPhaseWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>4</Row>
+                                                                                </Layout>
+                                                                                <Tag>'CoMPh'</Tag>
+                                                                                <Text>'CoM φ'</Text>
+                                                                                <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowCoMPhaseMagnitudeWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>5</Row>
+                                                                                </Layout>
+                                                                                <Tag>'CoMPhMag'</Tag>
+                                                                                <Text>'|CoM| φ'</Text>
+                                                                                <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowColorWheelWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Icon>'colorwheel.png'</Icon>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>5</Row>
+                                                                                </Layout>
+                                                                                <Tag>'ColorWheel'</Tag>
+                                                                                <Text>'φ'</Text>
+                                                                                <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowRealMaskWindow2'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Icon>'Aperture.png'</Icon>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Tag>'RealMask'</Tag>
+                                                                                <Text>'BF/DF Mask'</Text>
+                                                                                <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowRealWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Tag>'Real'</Tag>
+                                                                                <Text>'BF/DF'</Text>
+                                                                                <Tooltip>'Show Real-space Image'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowDiffractionMaskWindow2'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Icon>'Aperture.png'</Icon>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Tag>'DiffractionMask'</Tag>
+                                                                                <Text>'Diff. Mask'</Text>
+                                                                                <Tooltip>'Show Diffraction Mask'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='ShowDiffractionWindow'>
+                                                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Tag>'Diffraction'</Tag>
+                                                                                <Text>'Diffraction'</Text>
+                                                                                <Tooltip>'Show Diffraction Pattern'</Tooltip>
+                                                                            </Button>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
+                                                            <Panel name='BandpassFilterPanel'>
+                                                                <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                                <BorderType>'none'</BorderType>
+                                                                <FontWeight>'bold'</FontWeight>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Title>'iCoM / dCoM Bandpass Filter'</Title>
+                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Tooltip>'Apply a bandpass, lowpass, or highpass filter. Units are in pixels applied in fourier space.'</Tooltip>
+                                                                <Children>
+                                                                    <GridLayout name='BandpassFilterGrid'>
+                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                        <ColumnWidth>{'1x', '1x', 64}</ColumnWidth>
+                                                                        <Padding>[0 0 0 4]</Padding>
+                                                                        <RowHeight>{'fit', 24}</RowHeight>
+                                                                        <RowSpacing>4</RowSpacing>
+                                                                        <Children>
+                                                                            <DropDown name='BandpassUnits'>
+                                                                                <Items>{'px', '1/Å', 'mrad'}</Items>
+                                                                                <ItemsData>{'px', 'invA', 'mrad'}</ItemsData>
+                                                                                <Layout>
+                                                                                    <Column>3</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Tooltip>'Units of the filter: pixels of the scan''s Fourier transform (one cycle per scan width), 1/Å or mrad (both need a calibrated scan step; mrad also the accelerating voltage)'</Tooltip>
+                                                                                <Value>'px'</Value>
+                                                                                <ValueChangedFcn>first_moment</ValueChangedFcn>
+                                                                            </DropDown>
+                                                                            <Spinner name='BandpassFilterLow'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Limits>[0 100]</Limits>
+                                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                <ValueChangedFcn>first_moment</ValueChangedFcn>
+                                                                                <ValueChangingFcn>first_moment</ValueChangingFcn>
+                                                                                <ValueDisplayFormat>'%d px'</ValueDisplayFormat>
+                                                                            </Spinner>
+                                                                            <Spinner name='BandpassFilterHigh'>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Limits>[0 100]</Limits>
+                                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                <Value>100</Value>
+                                                                                <ValueChangedFcn>first_moment</ValueChangedFcn>
+                                                                                <ValueChangingFcn>first_moment</ValueChangingFcn>
+                                                                                <ValueDisplayFormat>'%d px'</ValueDisplayFormat>
+                                                                            </Spinner>
+                                                                            <RangeSlider name='BandpassFilter'>
+                                                                                <Layout>
+                                                                                    <Column>[1 3]</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <MajorTicks>[]</MajorTicks>
+                                                                                <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
+                                                                                <ValueChangedFcn>first_moment</ValueChangedFcn>
+                                                                                <ValueChangingFcn>first_moment</ValueChangingFcn>
+                                                                            </RangeSlider>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                            <Tab name='MiscTab'>
+                                                <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                <Title>'Misc'</Title>
+                                                <Children>
+                                                    <GridLayout name='MiscGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Padding>[4 4 4 4]</Padding>
+                                                        <RowHeight>{24, 24, 'fit', 24, '1x'}</RowHeight>
+                                                        <Children>
+                                                            <Panel name='DatasetOptionPanel'>
+                                                                <BorderType>'none'</BorderType>
+                                                                <FontName>'Arial'</FontName>
+                                                                <FontWeight>'bold'</FontWeight>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>5</Row>
+                                                                </Layout>
+                                                                <Title>'Swap Dataset Byte Order and Dimensions'</Title>
+                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Children>
+                                                                    <GridLayout name='DatasetOptionGrid'>
+                                                                        <ColumnSpacing>2</ColumnSpacing>
+                                                                        <ColumnWidth>{'1x', 'fit', '1x'}</ColumnWidth>
+                                                                        <Padding>[0 0 0 4]</Padding>
+                                                                        <RowHeight>{10, 10, 10, 10}</RowHeight>
+                                                                        <RowSpacing>4</RowSpacing>
+                                                                        <Children>
+                                                                            <Button name='SwapRealXY'>
+                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>[2 3]</Column>
+                                                                                    <Row>[3 4]</Row>
+                                                                                </Layout>
+                                                                                <Tag>'Real'</Tag>
+                                                                                <Text>'Swap Real-space X/Y'</Text>
+                                                                                <Tooltip>'Swap the X/Y dimension sizes of the real-space images, without re-importing'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='SwapDiffractionXY'>
+                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>[2 3]</Column>
+                                                                                    <Row>[1 2]</Row>
+                                                                                </Layout>
+                                                                                <Tag>'Diffraction'</Tag>
+                                                                                <Text>'Swap Diffraction X/Y'</Text>
+                                                                                <Tooltip>'Swap the X/Y dimension sizes of the diffraction images, without re-importing'</Tooltip>
+                                                                            </Button>
+                                                                            <Button name='SwapByteOrder'>
+                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>[2 3]</Row>
+                                                                                </Layout>
+                                                                                <Text>'Swap Byte Order'</Text>
+                                                                                <Tooltip>'Swap the X/Y dimension sizes of the diffraction images, without re-importing'</Tooltip>
+                                                                            </Button>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
+                                                            <Panel name='DetectorCoordinatePanel'>
+                                                                <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                                <BorderType>'none'</BorderType>
+                                                                <FontName>'Arial'</FontName>
+                                                                <FontWeight>'bold'</FontWeight>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Title>'Detector Coordinate Options'</Title>
+                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Children>
+                                                                    <GridLayout name='DetectorCoordinateGrid'>
+                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                        <ColumnWidth>{'1x', 'fit', '1x', 'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                                        <Padding>[0 0 0 4]</Padding>
+                                                                        <RowHeight>{24}</RowHeight>
+                                                                        <RowSpacing>4</RowSpacing>
+                                                                        <Children>
+                                                                            <DropDown name='DetectorCoordinateUnit'>
+                                                                                <Items>{'mrad', 'pixels'}</Items>
+                                                                                <ItemsData>{'mrad', 'px'}</ItemsData>
+                                                                                <Layout>
+                                                                                    <Column>6</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Tooltip>'Display diffraction coordinates in mrad or pixel'</Tooltip>
+                                                                                <Value>'mrad'</Value>
+                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                                                <Visible>'off'</Visible>
+                                                                            </DropDown>
+                                                                            <DropDown name='DetectorCoordinatePosition'>
+                                                                                <Items>{'Relative', 'Absolute'}</Items>
+                                                                                <Layout>
+                                                                                    <Column>4</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Tooltip>'Display diffraction coordinates as absolute positions or relative to the transmitted beam'</Tooltip>
+                                                                                <Value>'Relative'</Value>
+                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                                            </DropDown>
+                                                                            <DropDown name='DetectorCoordinateSystem'>
+                                                                                <Items>{'Polar', 'Cartesian'}</Items>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Tooltip>'Display diffraction coordinates with a Cartesian or polar system'</Tooltip>
+                                                                                <Value>'Polar'</Value>
+                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                                            </DropDown>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
+                                                            <GridLayout name='LiveUpdateImagesGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', 18, 'fit', 'fit', '1x'}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{20}</RowHeight>
+                                                                <RowSpacing>4</RowSpacing>
+                                                                <Children>
+                                                                    <DropDown name='CalculationPolicy' label='CalculationPolicyDropDownLabel'>
+                                                                        <Items>{'Active', 'Reduced', 'Passive'}</Items>
+                                                                        <ItemsData>[2 1 0]</ItemsData>
+                                                                        <Layout>
+                                                                            <Column>4</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Tooltip>{'Policy to calculate/update images:'; '  1) Active - update in real-time.'; '  2) Reduced - update when interactions finish.'; '  3) Passive - update only when the "Update Images" Button (or F5) is pressed or "Diffraction Detector Mode" changes.'}</Tooltip>
+                                                                        <Value>2</Value>
+                                                                        <ValueChangedFcn>update_images</ValueChangedFcn>
+                                                                    </DropDown>
+                                                                    <Label name='CalculationPolicyDropDownLabel'>
+                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>'Calculation Policy'</Text>
+                                                                    </Label>
+                                                                </Children>
+                                                            </GridLayout>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                            <Tab name='InfoTab'>
+                                                <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                <Title>'Info'</Title>
+                                                <Children>
+                                                    <GridLayout name='InfoGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Padding>[4 4 4 4]</Padding>
+                                                        <RowHeight>{'fit', '1x', 'fit'}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <StateButton name='ShowVariables'>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'Show all variables'</Text>
+                                                                <ValueChangedFcn>variable_viewer</ValueChangedFcn>
+                                                            </StateButton>
+                                                            <TextArea name='DatasetInfo' label='DatasetInfoTextAreaLabel'>
+                                                                <Editable>'off'</Editable>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                            </TextArea>
+                                                            <Label name='DatasetInfoTextAreaLabel'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Dataset Info'</Text>
+                                                                <VerticalAlignment>'bottom'</VerticalAlignment>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                            <Tab name='MathTab'>
+                                                <Title>'Math'</Title>
+                                                <Children>
+                                                    <GridLayout name='MathGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Padding>[4 4 4 4]</Padding>
+                                                        <RowHeight>{'fit', 'fit', '1x', 24}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <GridLayout name='EvaluateGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{18, '1x', 'fit', '1x', 18}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>4</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                <RowSpacing>4</RowSpacing>
+                                                                <Children>
+                                                                    <Button name='Evaluate'>
+                                                                        <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
+                                                                        <Layout>
+                                                                            <Column>3</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Text>'Evaluate'</Text>
+                                                                    </Button>
+                                                                </Children>
+                                                            </GridLayout>
+                                                            <TextArea name='MathFormula' label='FormulaLabel'>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                            </TextArea>
+                                                            <Label name='FormulaLabel'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'Formula'</Text>
+                                                            </Label>
+                                                            <GridLayout name='MathExampleGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', 18}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{18, '1x'}</RowHeight>
+                                                                <RowSpacing>2</RowSpacing>
+                                                                <Children>
+                                                                    <Image name='MathHelpIcon'>
+                                                                        <ImageSource>'help.png'</ImageSource>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Tooltip>{'• MATLAB syntax, limited to operators, indexing, [ ] and common functions (abs, sqrt, max, sum, rot90, circshift, ...; see the documentation).'; '• The X/Y dimensions (in images) are corresponding to the 1st/2nd dimensions (Rows/Columns) of arrays, respectively.'}</Tooltip>
+                                                                    </Image>
+                                                                    <Label name='MathExample'>
+                                                                        <Interpreter>'html'</Interpreter>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>[1 2]</Row>
+                                                                        </Layout>
+                                                                        <Text>{'&lt;center&gt;&lt;b&gt;Syntax Examples&lt;/b&gt;&lt;/center&gt;• Union of B and C, then intersects with A:'; '&lt;b style="font-family:''Consolas''"&gt;  A &amp; (B | C)&lt;/b&gt;'; '• A squared plus B times C (element-wisely), then transposed:'; '&lt;b style="font-family:''Consolas''"&gt;  (A.^2 + B .* C)''&lt;/b&gt;'; '• Concatenates (on X-dimension) A''s Rows 1-3  to B''s Rows 4-to-last:'; '&lt;b style="font-family:''Consolas''"&gt;  [A(1:3,:) ; B(4:end,:)]&lt;/b&gt;'}</Text>
+                                                                    </Label>
+                                                                </Children>
+                                                            </GridLayout>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                            <Tab name='VariablesTab'>
+                                                <Title>'Variables'</Title>
+                                                <Children>
+                                                    <GridLayout name='VariablesGrid'>
+                                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                                        <Children>
+                                                            <Tree name='VariablesTree'>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <SelectionChangedFcn>variable_viewer</SelectionChangedFcn>
+                                                            </Tree>
+                                                            <Table name='VariablesTable'>
+                                                                <ColumnName>'Value'</ColumnName>
+                                                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <RowName>{}</RowName>
+                                                            </Table>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </Tab>
+                                        </Children>
+                                    </TabGroup>
+                                </Children>
+                            </GridLayout>
+                        </Children>
+                    </Panel>
+                </Children>
+            </GridLayout>
+        </Children>
+    </UIFigure>
+    <RunConfiguration>
+        <StartupFcn>startup_function</StartupFcn>
+    </RunConfiguration>
+    <AppDetails>
+        <Author>Bryan D Esser</Author>
+        <Description>Display, detector, calibration, window-size and variable-viewer settings of Quant4D. Opened by Quant4D; share state through quant4d.Session.</Description>
+        <Name>Quant4DSettings</Name>
+        <Summary>Display, detector, calibration, window-size and variable-viewer settings of Quant4D.</Summary>
+        <Version>3.1</Version>
+    </AppDetails>
+    <InternalData>
+        <AppId>38c40c36-0228-529d-a68e-b98a0f59d86e</AppId>
+    </InternalData>
+    <!-- Thumbnail is used by file previewers. To change how the thumbnail is captured or stored, use the App Details dialog box in App Designer. -->
+    <Thumbnail autoCapture='true'></Thumbnail>
+</MATLABApp>
