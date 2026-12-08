@@ -56,10 +56,10 @@ classdef SeparateAppsTest < q4dtest.AppTestCase
 
         function closingTheMainWindowDeletesTheOtherApps(tc)
             core = tc.App.core;
-            others = [core.SettingsApp core.ImportApp core.ExportApp];
+            others = {core.SettingsApp, core.ImportApp, core.ExportApp};   % different classes: a cell, not an array
             figs = [core.figures.Settings core.figures.Import core.figures.Save];
             close(tc.App.Quant4D_Fig);
-            tc.verifyFalse(any(isvalid(others)));
+            tc.verifyFalse(any(cellfun(@isvalid, others)));
             tc.verifyFalse(any(isvalid(figs)));
         end
     end
