@@ -30,7 +30,7 @@ classdef (TestTags = {'GPU'}) GpuParityTest < q4dtest.AppTestCase
 
         function dataLivesOnGpu(tc)
             tc.runMode("Alignment", 1);
-            tc.verifyClass(tc.App.data, "gpuArray");
+            tc.verifyClass(tc.App.core.data, "gpuArray");
         end
     end
 
@@ -38,10 +38,10 @@ classdef (TestTags = {'GPU'}) GpuParityTest < q4dtest.AppTestCase
         function out = runMode(tc, mode, gpuIndex)
             tc.importSynthetic(GPU=gpuIndex);
             tc.chooseMode(mode);
-            out.Real = gather(tc.App.images.Real);
-            if isfield(tc.App.images, "CoMX") && ismember(mode, ["Center of Mass" "Segmented (DPC)"])
-                out.CoMX = gather(tc.App.images.CoMX);
-                out.CoMY = gather(tc.App.images.CoMY);
+            out.Real = gather(tc.App.core.images.Real);
+            if isfield(tc.App.core.images, "CoMX") && ismember(mode, ["Center of Mass" "Segmented (DPC)"])
+                out.CoMX = gather(tc.App.core.images.CoMX);
+                out.CoMY = gather(tc.App.core.images.CoMY);
             end
         end
     end

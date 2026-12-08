@@ -1,0 +1,899 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<MATLABApp schemaVersion='1.0.0' release='R2026b.1' minRelease='R2026b'>
+    <UIFigure name='Import_Fig'>
+        <AutoResizeChildren>'off'</AutoResizeChildren>
+        <CloseRequestFcn>close_request</CloseRequestFcn>
+        <Name>'Import Data'</Name>
+        <Position>[1 1 652 552]</Position>
+        <Resize>'off'</Resize>
+        <Visible>'off'</Visible>
+        <Children>
+            <GridLayout name='Import_FigGrid'>
+                <ColumnWidth>{'1x'}</ColumnWidth>
+                <Padding>[0 0 0 0]</Padding>
+                <RowHeight>{'1x'}</RowHeight>
+                <Children>
+                    <Panel name='ImportPanel'>
+                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                        <BorderType>'none'</BorderType>
+                        <FontWeight>'bold'</FontWeight>
+                        <Layout>
+                            <Column>1</Column>
+                            <Row>1</Row>
+                        </Layout>
+                        <Children>
+                            <GridLayout name='ImportGrid'>
+                                <ColumnSpacing>8</ColumnSpacing>
+                                <ColumnWidth>{'1x', '1.8x'}</ColumnWidth>
+                                <Padding>[4 4 4 4]</Padding>
+                                <RowHeight>{24, '1x', 24}</RowHeight>
+                                <RowSpacing>4</RowSpacing>
+                                <Children>
+                                    <GridLayout name='ImportButtonGrid'>
+                                        <ColumnSpacing>4</ColumnSpacing>
+                                        <ColumnWidth>{'1x', '1x', '1x'}</ColumnWidth>
+                                        <Layout>
+                                            <Column>2</Column>
+                                            <Row>3</Row>
+                                        </Layout>
+                                        <Padding>[0 0 0 0]</Padding>
+                                        <RowHeight>{24}</RowHeight>
+                                        <RowSpacing>4</RowSpacing>
+                                        <Children>
+                                            <Button name='CancelImport'>
+                                                <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
+                                                <Layout>
+                                                    <Column>3</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Cancel'</Text>
+                                            </Button>
+                                            <CheckBox name='SwapDataset'>
+                                                <Layout>
+                                                    <Column>2</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Swap Dataset'</Text>
+                                                <Tooltip>'Keep all current parameters/alignments/setups, and swap the already-imported dataset with another with exact (import) dimensions/datatype'</Tooltip>
+                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                            </CheckBox>
+                                            <Button name='ImportData'>
+                                                <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
+                                                <Layout>
+                                                    <Column>1</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Import Data'</Text>
+                                            </Button>
+                                        </Children>
+                                    </GridLayout>
+                                    <Panel name='ImportOptionsPanel'>
+                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                        <BorderType>'none'</BorderType>
+                                        <FontName>'Arial'</FontName>
+                                        <FontSize>14</FontSize>
+                                        <FontWeight>'bold'</FontWeight>
+                                        <Layout>
+                                            <Column>2</Column>
+                                            <Row>2</Row>
+                                        </Layout>
+                                        <Title>'Import Options'</Title>
+                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Children>
+                                            <GridLayout name='ImportOptionsGrid'>
+                                                <ColumnSpacing>6</ColumnSpacing>
+                                                <Padding>[0 0 0 4]</Padding>
+                                                <RowHeight>{24, 'fit', 'fit', 'fit', '1x'}</RowHeight>
+                                                <RowSpacing>6</RowSpacing>
+                                                <Children>
+                                                    <TextArea name='ImportSummary' label='ImportSummaryLabel'>
+                                                        <Editable>'off'</Editable>
+                                                        <Layout>
+                                                            <Column>[1 2]</Column>
+                                                            <Row>5</Row>
+                                                        </Layout>
+                                                    </TextArea>
+                                                    <Label name='ImportSummaryLabel'>
+                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>[1 2]</Column>
+                                                            <Row>4</Row>
+                                                        </Layout>
+                                                        <Text>'Import Summary'</Text>
+                                                        <VerticalAlignment>'bottom'</VerticalAlignment>
+                                                    </Label>
+                                                    <GridLayout name='RealPartialImportGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24, 24, 24}</RowHeight>
+                                                        <RowSpacing>2</RowSpacing>
+                                                        <Children>
+                                                            <Spinner name='RealPartialImportY' label='INFrYl'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Total frames after sampling on Y (4th dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='INFrYl'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'Y'</Text>
+                                                            </Label>
+                                                            <Spinner name='RealPartialImportX' label='INFrXl'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Total frames after sampling on X (3rd dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='INFrXl'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'X'</Text>
+                                                            </Label>
+                                                            <Spinner name='RealPartialImportYStart' label='ysub1Label_6'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Starting frame on Y (4th dimension of image stack) to import'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='ysub1Label_6'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'html'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'y&lt;sub&gt;1'</Text>
+                                                            </Label>
+                                                            <Spinner name='RealPartialImportXStart' label='xsub1Label_6'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Starting frame on X (3rd dimension of image stack) to import'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='xsub1Label_6'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'html'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'x&lt;sub&gt;1'</Text>
+                                                            </Label>
+                                                            <Spinner name='RealPartialImportFramesDist' label='SamplingIntervalLabel_2'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Distance between sampling frames in both X &amp; Y directions (neighboring frames have distance of 1)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='SamplingIntervalLabel_2'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>[1 3]</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Sampling Interval'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <GridLayout name='DiffractionPartialImportGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24, 24, 24}</RowHeight>
+                                                        <RowSpacing>2</RowSpacing>
+                                                        <Children>
+                                                            <Spinner name='DiffractionPartialImportY' label='YLabel_3'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Total pixels after binning on Y (2nd dimension of image stack), in each frame'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='YLabel_3'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'Y'</Text>
+                                                            </Label>
+                                                            <Spinner name='DiffractionPartialImportX' label='XLabel_3'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Total pixels after binning on X (1st dimension of image stack), in each frame'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='XLabel_3'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'X'</Text>
+                                                            </Label>
+                                                            <Spinner name='DiffractionPartialImportYStart' label='ysub1Label_5'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Starting pixel on Y (2nd dimension of image stack) to import, in each frame'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='ysub1Label_5'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'html'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'y&lt;sub&gt;1'</Text>
+                                                            </Label>
+                                                            <Spinner name='DiffractionPartialImportXStart' label='xsub1Label_5'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Starting pixel on X (1st dimension of image stack) to import, in each frame'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='xsub1Label_5'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'html'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'x&lt;sub&gt;1'</Text>
+                                                            </Label>
+                                                            <Spinner name='DiffractionPartialImportPixelsDist' label='BinningDistanceLabel'>
+                                                                <Enable>'off'</Enable>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'To bin n×n pixels into one (by averaging)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.0f'</ValueDisplayFormat>
+                                                            </Spinner>
+                                                            <Label name='BinningDistanceLabel'>
+                                                                <Enable>'off'</Enable>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>[1 3]</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Binning Distance'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <CheckBox name='ImportPartialFrames'>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Tag>'Import Real'</Tag>
+                                                        <Text>'    Real-space Partial Import'</Text>
+                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                    </CheckBox>
+                                                    <CheckBox name='ImportPartialPixels'>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Tag>'Import Diffraction'</Tag>
+                                                        <Text>'    Diffraction Partial Import'</Text>
+                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                    </CheckBox>
+                                                    <GridLayout name='MemoryGrid'>
+                                                        <ColumnSpacing>8</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>[1 2]</Column>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{'1x'}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <DropDown name='GPU'>
+                                                                <Items>{'GPU off'}</Items>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'GPU acceleration'</Tooltip>
+                                                                <Value>'GPU off'</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <DropDown name='MemoryType'>
+                                                                <Items>{'Physical Memory', 'Virtual Mapping'}</Items>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>{'VIRTUAL MEMORY is best for most large datasets as it does not physically load the dataset into RAM. This can be significantly faster depending on drive speed and file size. HOWEVER - it is currently only beneficial for datasets with no header of footer.'; ''; 'Virtual mapping to the GPU is not recommended at this point. It is extremely fast to load, but still requires significant GPU memory resources.'}</Tooltip>
+                                                                <Value>'Physical Memory'</Value>
+                                                            </DropDown>
+                                                        </Children>
+                                                    </GridLayout>
+                                                </Children>
+                                            </GridLayout>
+                                        </Children>
+                                    </Panel>
+                                    <Panel name='ImportDatasetInfoPanel'>
+                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                        <BorderType>'none'</BorderType>
+                                        <FontName>'Arial'</FontName>
+                                        <FontSize>14</FontSize>
+                                        <FontWeight>'bold'</FontWeight>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>[2 3]</Row>
+                                        </Layout>
+                                        <Title>'Dataset Info'</Title>
+                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Children>
+                                            <GridLayout name='ImportDatasetInfoGrid'>
+                                                <ColumnSpacing>4</ColumnSpacing>
+                                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                                <Padding>[0 0 0 4]</Padding>
+                                                <RowHeight>{48, 'fit', 'fit', 'fit', 'fit', '1x'}</RowHeight>
+                                                <RowSpacing>4</RowSpacing>
+                                                <Children>
+                                                    <TextArea name='ImportFileMetadata' label='DatasetInfofromMetadataLabel'>
+                                                        <Editable>'off'</Editable>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>6</Row>
+                                                        </Layout>
+                                                    </TextArea>
+                                                    <Label name='DatasetInfofromMetadataLabel'>
+                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>5</Row>
+                                                        </Layout>
+                                                        <Text>'Dataset Info from Metadata'</Text>
+                                                        <VerticalAlignment>'bottom'</VerticalAlignment>
+                                                    </Label>
+                                                    <GridLayout name='ImportFileSizeGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>4</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{'fit', 'fit'}</RowHeight>
+                                                        <RowSpacing>2</RowSpacing>
+                                                        <Children>
+                                                            <Label name='ImportEstimatedFilesize'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>''</Text>
+                                                                <Tooltip>'File size calculated from info above. Size after the image stack (the "data tail") is implicit, thus may not be accurate'</Tooltip>
+                                                            </Label>
+                                                            <Label name='ImportEstimatedFilesizeLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'Est.:'</Text>
+                                                            </Label>
+                                                            <Label name='ImportActualFilesize'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>''</Text>
+                                                                <Tooltip>'Actual physical file size'</Tooltip>
+                                                            </Label>
+                                                            <Label name='ImportActualFilesizeLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Size:'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <GridLayout name='ImportDimensionGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24, 24}</RowHeight>
+                                                        <RowSpacing>4</RowSpacing>
+                                                        <Children>
+                                                            <NumericEditField name='ImportFramesY' label='YLabel'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Limits>[1 Inf]</Limits>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Number of frames on Y axis (4th dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='YLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'r_y'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='ImportFramesX' label='XLabel'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Limits>[1 Inf]</Limits>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Real'</Tag>
+                                                                <Tooltip>'Number of frames on X axis (3rd dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='XLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'r_x'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='ImportPixelsY' label='YLabel_2'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Limits>[1 Inf]</Limits>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Number of pixels on Y axis in each frame (2nd dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='YLabel_2'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'k_y'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='ImportPixelsX' label='XLabel_2'>
+                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Limits>[1 Inf]</Limits>
+                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                <Tag>'Import Diffraction'</Tag>
+                                                                <Tooltip>'Number of pixels on X axis in each frame (1st dimension of image stack)'</Tooltip>
+                                                                <Value>1</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='XLabel_2'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'k_x'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <GridLayout name='ImportDatasetStructureGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24, 24, 24, 24, 24, 24, 24, 24, 24}</RowHeight>
+                                                        <RowSpacing>2</RowSpacing>
+                                                        <Children>
+                                                            <GridLayout name='ImportScanStepGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', 56}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>9</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                <Children>
+                                                                    <DropDown name='ImportScanUnits'>
+                                                                        <Items>{'px', 'pm', 'Å', 'nm', 'µm'}</Items>
+                                                                        <ItemsData>{'pixels', 'pm', 'A', 'nm', 'um'}</ItemsData>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Tooltip>'Units of the scan step; px means uncalibrated (one probe position of the file)'</Tooltip>
+                                                                        <Value>'pixels'</Value>
+                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                    </DropDown>
+                                                                    <NumericEditField name='ImportScanStep'>
+                                                                        <Enable>'off'</Enable>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[0.0001 1000000]</Limits>
+                                                                        <Tooltip>'Distance between neighbouring probe positions in the file; partial import multiplies it by the sampling step'</Tooltip>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                        <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
+                                                                    </NumericEditField>
+                                                                </Children>
+                                                            </GridLayout>
+                                                            <Label name='ImportScanStepLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>9</Row>
+                                                                </Layout>
+                                                                <Text>'Scan Step'</Text>
+                                                                <Tooltip>'Distance between neighbouring probe positions in the file; partial import multiplies it by the sampling step'</Tooltip>
+                                                            </Label>
+                                                            <NumericEditField name='ImportVoltage' label='ImportVoltageLabel'>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>8</Row>
+                                                                </Layout>
+                                                                <Limits>[1 3000]</Limits>
+                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                                <Value>300</Value>
+                                                                <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.1f kV'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='ImportVoltageLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>8</Row>
+                                                                </Layout>
+                                                                <Text>'Accelerating Voltage'</Text>
+                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                            </Label>
+                                                            <DropDown name='ImportAxisOrder' label='AxisOrderingLabel'>
+                                                                <Items>{'(kₓ kᵧ rₓ rᵧ)', '(kᵧ kₓ rᵧ rₓ)', '(rₓ rᵧ kₓ kᵧ)', '(rᵧ rₓ kᵧ kₓ)'}</Items>
+                                                                <ItemsData>{'kr', 'kr_inv', 'rk', 'rk_inv'}</ItemsData>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>7</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Select ordering of data on disk. kₓ and kᵧ describe pixels in the detector (generally diffraction space). rₓ and rᵧ describe probe positions in real space.'</Tooltip>
+                                                                <Value>'kr'</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <Label name='AxisOrderingLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>7</Row>
+                                                                </Layout>
+                                                                <Text>'Axis Ordering'</Text>
+                                                            </Label>
+                                                            <DropDown name='ImportByteOrder' label='ByteOrderDropDownLabel'>
+                                                                <Items>{'Little Endian', 'Big Endian'}</Items>
+                                                                <ItemsData>{'l', 'b'}</ItemsData>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>6</Row>
+                                                                </Layout>
+                                                                <Value>'l'</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <Label name='ByteOrderDropDownLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>6</Row>
+                                                                </Layout>
+                                                                <Text>'Byte Order'</Text>
+                                                            </Label>
+                                                            <DropDown name='ImportDataType' label='DataTypeLabel'>
+                                                                <Items>{}</Items>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>5</Row>
+                                                                </Layout>
+                                                                <Value>{}</Value>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <Label name='DataTypeLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>5</Row>
+                                                                </Layout>
+                                                                <Text>'Data Type'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='DataFooter' label='FrameFooterLabel'>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>4</Row>
+                                                                </Layout>
+                                                                <Limits>[0 Inf]</Limits>
+                                                                <Tooltip>'Number of bytes after each image in the dataset (e.g. for metadata)'</Tooltip>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d bytes'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='FrameFooterLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>4</Row>
+                                                                </Layout>
+                                                                <Text>'DataFooter'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='DataHeader' label='FrameHeaderLabel'>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Limits>[0 Inf]</Limits>
+                                                                <Tooltip>'Number of bytes before each image in the dataset (e.g. for metadata)'</Tooltip>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d bytes'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='FrameHeaderLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Text>'Data Header'</Text>
+                                                            </Label>
+                                                            <NumericEditField name='DatasetOffset' label='DataOffsetLabel'>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Limits>[0 Inf]</Limits>
+                                                                <Tooltip>'Number of bytes before the image stack in file (e.g. for metadata)'</Tooltip>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%d bytes'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='DataOffsetLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Text>'Dataset Offset'</Text>
+                                                            </Label>
+                                                            <DropDown name='SubDataset' label='SubdatasetDropDownLabel'>
+                                                                <Items>{}</Items>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Some file formats (e.g. DM3, DM4 or HDF5) can contain multiple image-stacks in one file'</Tooltip>
+                                                                <Value>{}</Value>
+                                                                <ValueChangedFcn>import_file_type</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <Label name='SubdatasetDropDownLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Sub-dataset'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <ButtonGroup name='FileTypeButtonGroup'>
+                                                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                                                        <BorderType>'none'</BorderType>
+                                                        <FontWeight>'bold'</FontWeight>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <SelectionChangedFcn>import_file_type</SelectionChangedFcn>
+                                                        <TitlePosition>'centertop'</TitlePosition>
+                                                        <Tooltip>{'EMPAD'; '128x128 pixels'; 'Header: 0 bytes'; 'Footer: 1024 bytes'; '32-bit Real, Little endian'; ''; 'MEDIPIX'; '256x256 pixels'; 'Header: 384 bytes'; 'Footer: 0 bytes'; 'Unsigned integer, Big endian'; ''; 'MRC'; 'variable # of pixels'; 'Header: 1024 bytes'; 'Footer: 0 bytes'; 'Signed integer, Little endian'}</Tooltip>
+                                                        <Children>
+                                                            <ToggleButton name='EMPAD'>
+                                                                <Position>[3 27 68 22]</Position>
+                                                                <Text>'EMPAD'</Text>
+                                                                <Tooltip>{'*.raw'; '128x128 pixels'; 'Data Offset: 0 bytes'; 'Data Header: 0 bytes'; 'Data Footer: 1024 bytes'; '32-bit Real, Little Endian'}</Tooltip>
+                                                                <Value>true</Value>
+                                                            </ToggleButton>
+                                                            <ToggleButton name='Medipix'>
+                                                                <Position>[71 27 68 22]</Position>
+                                                                <Text>'Medipix'</Text>
+                                                                <Tooltip>{'*.mib'; '256x256 pixels'; 'Data Offset: 0 bytes'; 'Data Header: 384 bytes'; 'Data Footer: 0 bytes'; 'Unsigned integer, Big Endian'}</Tooltip>
+                                                            </ToggleButton>
+                                                            <ToggleButton name='MRC'>
+                                                                <Position>[139 27 68 22]</Position>
+                                                                <Text>'MRC'</Text>
+                                                                <Tooltip>{'*.mrc'; 'Data Offset: 1024 bytes'; 'Data Header: 0 bytes'; 'Data Footer: 0 bytes'; 'Signed integer, Little Endian'}</Tooltip>
+                                                            </ToggleButton>
+                                                            <ToggleButton name='DM34'>
+                                                                <Position>[3 5 68 22]</Position>
+                                                                <Text>'DM3/4'</Text>
+                                                                <Tooltip>'Gatan *.dm3/*.dm4'</Tooltip>
+                                                            </ToggleButton>
+                                                            <ToggleButton name='HDF5'>
+                                                                <Position>[71 5 68 22]</Position>
+                                                                <Text>'HDF5'</Text>
+                                                                <Tooltip>'*.h5/*.hdf5'</Tooltip>
+                                                            </ToggleButton>
+                                                            <ToggleButton name='Custom'>
+                                                                <Position>[139 5 68 22]</Position>
+                                                                <Text>'Custom'</Text>
+                                                                <Tooltip>'E.g. simulated/raw data'</Tooltip>
+                                                            </ToggleButton>
+                                                        </Children>
+                                                    </ButtonGroup>
+                                                </Children>
+                                            </GridLayout>
+                                        </Children>
+                                    </Panel>
+                                    <GridLayout name='ImportFileGrid'>
+                                        <ColumnSpacing>4</ColumnSpacing>
+                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                        <Layout>
+                                            <Column>[1 2]</Column>
+                                            <Row>1</Row>
+                                        </Layout>
+                                        <Padding>[0 0 0 0]</Padding>
+                                        <RowHeight>{'1x'}</RowHeight>
+                                        <Children>
+                                            <EditField name='ImportFilePath'>
+                                                <Layout>
+                                                    <Column>2</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <ValueChangedFcn>import_select_file</ValueChangedFcn>
+                                            </EditField>
+                                            <Button name='ImportFileSelect'>
+                                                <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
+                                                <ButtonPushedFcn>import_select_file</ButtonPushedFcn>
+                                                <IconAlignment>'center'</IconAlignment>
+                                                <Layout>
+                                                    <Column>1</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Select'</Text>
+                                            </Button>
+                                        </Children>
+                                    </GridLayout>
+                                </Children>
+                            </GridLayout>
+                        </Children>
+                    </Panel>
+                </Children>
+            </GridLayout>
+        </Children>
+    </UIFigure>
+    <RunConfiguration>
+        <StartupFcn>startup_function</StartupFcn>
+    </RunConfiguration>
+    <AppDetails>
+        <Author>Bryan D Esser</Author>
+        <Description>Import window of Quant4D: file, data type, dimensions, calibration, GPU and memory options. Opened by Quant4D; share state through quant4d.Session.</Description>
+        <Name>Quant4DImport</Name>
+        <Summary>Import window of Quant4D: file, data type, dimensions, calibration, GPU and memory options.</Summary>
+        <Version>3.1</Version>
+    </AppDetails>
+    <InternalData>
+        <AppId>d7cb8d8c-2f44-5250-9c2d-e43870450669</AppId>
+    </InternalData>
+</MATLABApp>

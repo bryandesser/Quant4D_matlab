@@ -48,7 +48,7 @@ classdef AppTestCase < matlab.uitest.TestCase
             %IMPORTFILE  Import through the Import window, as a user would.
             %   Takes the same name-value options as fillImportForm.
             tc.fillImportForm(path, varargin{:});
-            tc.uiPress(tc.App.ImportData);
+            tc.uiPress(tc.App.core.ImportApp.ImportData);
             drawnow
         end
 
@@ -69,29 +69,29 @@ classdef AppTestCase < matlab.uitest.TestCase
             end
             app = tc.App;
             tc.showWindow(app.ShowImportWindow);
-            tc.uiType(app.ImportFilePath, char(path));   % import_select_file -> import_file_type
+            tc.uiType(app.core.ImportApp.ImportFilePath, char(path));   % import_select_file -> import_file_type
 
             if ~endsWith(lower(path), [".h5" ".hdf5" ".hspy"])   % HDF5 fills these in itself
                 if opts.AxisOrder ~= ""
-                    tc.uiChoose(app.ImportAxisOrder, char(opts.AxisOrder));
+                    tc.uiChoose(app.core.ImportApp.ImportAxisOrder, char(opts.AxisOrder));
                 end
-                tc.uiChoose(app.ImportDataType, char(opts.DataType));
-                tc.uiChoose(app.ImportByteOrder, char(opts.ByteOrder));
-                tc.uiType(app.DatasetOffset, opts.Offset);
-                tc.uiType(app.DataHeader, opts.Header);
-                tc.uiType(app.DataFooter, opts.Footer);
-                tc.uiType(app.ImportPixelsX, opts.Dims(1));
-                tc.uiType(app.ImportPixelsY, opts.Dims(2));
-                tc.uiType(app.ImportFramesX, opts.Dims(3));
-                tc.uiType(app.ImportFramesY, opts.Dims(4));
+                tc.uiChoose(app.core.ImportApp.ImportDataType, char(opts.DataType));
+                tc.uiChoose(app.core.ImportApp.ImportByteOrder, char(opts.ByteOrder));
+                tc.uiType(app.core.ImportApp.DatasetOffset, opts.Offset);
+                tc.uiType(app.core.ImportApp.DataHeader, opts.Header);
+                tc.uiType(app.core.ImportApp.DataFooter, opts.Footer);
+                tc.uiType(app.core.ImportApp.ImportPixelsX, opts.Dims(1));
+                tc.uiType(app.core.ImportApp.ImportPixelsY, opts.Dims(2));
+                tc.uiType(app.core.ImportApp.ImportFramesX, opts.Dims(3));
+                tc.uiType(app.core.ImportApp.ImportFramesY, opts.Dims(4));
             end
             if opts.Binning > 1
-                tc.uiChoose(app.ImportPartialPixels, true);
-                tc.uiType(app.DiffractionPartialImportPixelsDist, opts.Binning);
+                tc.uiChoose(app.core.ImportApp.ImportPartialPixels, true);
+                tc.uiType(app.core.ImportApp.DiffractionPartialImportPixelsDist, opts.Binning);
             end
             if ~isempty(opts.GPU)
                 % set last: every form edit re-runs check_memory, which re-picks the GPU
-                app.GPU.Value = opts.GPU;
+                app.core.ImportApp.GPU.Value = opts.GPU;
             end
         end
 
@@ -99,8 +99,10 @@ classdef AppTestCase < matlab.uitest.TestCase
         % (press, choose and type are sealed in matlab.uitest, so these wrappers have other names.)
         % matlab.uitest gestures (press/choose/type) never complete on Quant4D's main window on
         % R2026b: even a callback that only calls disp() does not run and the gesture times out
-        % after 20 s, while the same gestures on the Settings/Import/Save windows work. So for
-        % components in the main window the callback is called directly, which still checks
+        % after 20 s, while the same gestures on the Settings/Import/Save windows worked while
+        % those were plain uifigures. Now that they are App Designer apps too, gestures there
+        % hang the same way. So for components in any app window the callback is called
+        % directly, which still checks
         % that the component is enabled and that a callback is connected, and runs the app's
         % real code. Gestures on every other window are real user-like gestures.
 
@@ -144,8 +146,13 @@ classdef AppTestCase < matlab.uitest.TestCase
         end
 
         function tf = inMainWindow(tc, H)
+            % Any window that is an App Designer app's own figure: the main window, and since
+            % the split into separate apps also Settings, Import and Save/Export
             fig = ancestor(H, "figure");
-            tf = ~isempty(fig) && isequal(fig, tc.App.Quant4D_Fig);
+            core = tc.App.core;
+            app_figs = {tc.App.Quant4D_Fig, core.SettingsApp.Settings_Fig, ...
+                        core.ImportApp.Import_Fig, core.ExportApp.Save_Fig};
+            tf = ~isempty(fig) && any(cellfun(@(f) isequal(fig, f), app_figs));
         end
 
         function fireCallback(tc, H, how, value)
@@ -217,7 +224,7 @@ classdef AppTestCase < matlab.uitest.TestCase
             if nargin < 3 || isempty(tol), tol = 1e-6; end
             if nargin < 4, cls = "single"; end
             sz = size(expected4d, 1:4);
-            actual = gather(tc.App.data);
+            actual = gather(tc.App.core.data);
             tc.verifyClass(actual, cls, "Quant4D computes in single (double for 64-bit files).");
             tc.verifySize(actual, [prod(sz(1:2)) prod(sz(3:4))]);
             tc.verifyEqual(double(actual), double(reshape(expected4d, prod(sz(1:2)), [])), ...

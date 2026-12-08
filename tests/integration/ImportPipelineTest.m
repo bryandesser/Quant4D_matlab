@@ -28,7 +28,7 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             p = q4dtest.writeRaw(fullfile(tc.TempDir, "typed.bin"), expected, Precision=precision);
             tc.importFile(p, DataType=label);
             tc.verifyDataEquals(expected, [], quant4d.internal.outputClass(precision));
-            tc.verifyNotEmpty(tc.App.images.Real, "first image update failed (mtimes on integer data?)");
+            tc.verifyNotEmpty(tc.App.core.images.Real, "first image update failed (mtimes on integer data?)");
         end
 
         function bigEndian(tc)
@@ -86,10 +86,10 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             sz = size(data);
             p = q4dtest.writeHDF5(fullfile(tc.TempDir, "data3d.h5"), reshape(data, sz(1), sz(2), []));
             tc.fillImportForm(p);
-            tc.uiType(tc.App.ImportFramesX, sz(3));   % 24 frames: the sqrt guess gives 5 x 5
-            tc.uiType(tc.App.ImportFramesY, sz(4));
-            tc.uiPress(tc.App.ImportData);
-            tc.verifyEqual(size(gather(tc.App.data)), [prod(sz(1:2)) prod(sz(3:4))]);
+            tc.uiType(tc.App.core.ImportApp.ImportFramesX, sz(3));   % 24 frames: the sqrt guess gives 5 x 5
+            tc.uiType(tc.App.core.ImportApp.ImportFramesY, sz(4));
+            tc.uiPress(tc.App.core.ImportApp.ImportData);
+            tc.verifyEqual(size(gather(tc.App.core.data)), [prod(sz(1:2)) prod(sz(3:4))]);
         end
 
         function hdf5SubDatasetListRefreshesWhenPathTyped(tc)
@@ -97,9 +97,9 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             h5create(two, "/extra", [4 4]);
             one = q4dtest.writeHDF5(fullfile(tc.TempDir, "one.h5"), q4dtest.makeDataset());
             tc.showWindow(tc.App.ShowImportWindow);
-            tc.uiType(tc.App.ImportFilePath, char(two));
-            tc.uiType(tc.App.ImportFilePath, char(one));
-            tc.verifyNumElements(tc.App.SubDataset.Items, 1, "stale items from the previous file");
+            tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(two));
+            tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(one));
+            tc.verifyNumElements(tc.App.core.ImportApp.SubDataset.Items, 1, "stale items from the previous file");
         end
 
         function empadSizeCheckUsesBothScanAxes(tc)
@@ -107,9 +107,9 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             data = q4dtest.makeDataset(8, 4, 128, 128);
             p = q4dtest.writeRaw(fullfile(tc.TempDir, "scan_x8_y4.raw"), data);   % no footer
             tc.showWindow(tc.App.ShowImportWindow);
-            tc.uiType(tc.App.ImportFilePath, char(p));
-            tc.verifyTrue(tc.App.Custom.Value, "plain .raw of the right size should switch to Custom");
-            tc.verifyEqual(tc.App.DataFooter.Value, 0);
+            tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(p));
+            tc.verifyTrue(tc.App.core.ImportApp.Custom.Value, "plain .raw of the right size should switch to Custom");
+            tc.verifyEqual(tc.App.core.ImportApp.DataFooter.Value, 0);
         end
 
         function secondImportKeepsScaleBarWorking(tc)
@@ -117,13 +117,13 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             % transmitted beam is reset; the scale-bar zoom listener used to fail there.
             tc.importSynthetic();
             app = tc.App;
-            tc.verifyNotEmpty(findobj(app.image_axes.Diffraction, "Tag", "ScaleBar"));
-            saved = app.common_parameters;
-            app.common_parameters = [];                % as import_data leaves it
+            tc.verifyNotEmpty(findobj(app.core.image_axes.Diffraction, "Tag", "ScaleBar"));
+            saved = app.core.common_parameters;
+            app.core.common_parameters = [];                % as import_data leaves it
             tc.verifyWarningFree(@() app.draw_scale_bar("Diffraction"));
-            app.common_parameters = saved;
+            app.core.common_parameters = saved;
             tc.importSynthetic();
-            bars = findobj(app.image_axes.Diffraction, "Tag", "ScaleBar");
+            bars = findobj(app.core.image_axes.Diffraction, "Tag", "ScaleBar");
             tc.verifyNumElements(bars, 1, "one scale bar after re-import");
             tc.verifyClass(bars.UserData, "event.proplistener");
             tc.verifyDataEquals(tc.Data);
@@ -131,8 +131,8 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
 
         function cancellingImportLeavesNothingLoaded(tc)
             tc.showWindow(tc.App.ShowImportWindow);
-            close(tc.App.figures.Import);              % = CancelImport
-            tc.verifyEmpty(tc.App.data);
+            close(tc.App.core.figures.Import);              % = CancelImport
+            tc.verifyEmpty(tc.App.core.data);
             tc.verifyEqual(string(tc.App.Mode.Value), "Preview");
         end
     end

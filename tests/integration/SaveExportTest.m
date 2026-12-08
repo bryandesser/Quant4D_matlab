@@ -6,27 +6,27 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function load(tc)
             tc.importSynthetic();
             tc.showWindow(tc.App.ShowSaveWindow);
-            tc.App.SaveDirectoryPath.Value = char(tc.TempDir);
+            tc.App.core.ExportApp.SaveDirectoryPath.Value = char(tc.TempDir);
         end
     end
 
     methods (Test)
         function rawExportRoundTrip(tc, byteOrder)
             tc.selectExport("raw", byteOrder);
-            tc.uiPress(tc.App.SaveExport);
-            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".raw");
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.core.ExportApp.ExportFilename.Value + ".raw");
             fid = fopen(f, "r", byteOrder); c = onCleanup(@() fclose(fid));
             back = fread(fid, Inf, "single=>single");
-            tc.verifyEqual(back, reshape(gather(tc.App.data), [], 1));
+            tc.verifyEqual(back, reshape(gather(tc.App.core.data), [], 1));
         end
 
         function hdf5ExportRoundTrip(tc)
             tc.selectExport("h5", "l");
-            tc.uiPress(tc.App.SaveExport);
-            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.core.ExportApp.ExportFilename.Value + ".h5");
             back = h5read(f, "/data");                  % MATLAB order (kx, ky, rx, ry)
-            tc.verifyEqual(back, reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
-            tc.verifyEqual(size(tc.App.data), [prod(tc.DET) prod(tc.SCAN)], "data reshaped back to 2-D");
+            tc.verifyEqual(back, reshape(gather(tc.App.core.data), [tc.DET tc.SCAN]));
+            tc.verifyEqual(size(tc.App.core.data), [prod(tc.DET) prod(tc.SCAN)], "data reshaped back to 2-D");
             % metadata as the Python version writes it
             tc.verifyEqual(h5readatt(f, "/metadata", "scan_step"), 1);
             tc.verifyEqual(string(h5readatt(f, "/metadata", "scan_step_units")), "pixels");
@@ -37,23 +37,23 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function emdExportRoundTrip(tc)
             % as the Python version: a py4DSTEM DataCube with its calibration, the images
             % selected on the Save Images tab and Quant4D's session record
-            tc.App.SaveImageList.Value = {'Real'};
+            tc.App.core.ExportApp.SaveImageList.Value = {'Real'};
             tc.selectExport("emd", "l");
-            tc.App.update_export_range(tc.event(tc.App.ExportDataType, "ValueChanged"));
-            tc.verifyTrue(any(contains(string(tc.App.ExportNotes.Value), "py4DSTEM DataCube")));
-            tc.uiPress(tc.App.SaveExport);
-            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
+            tc.App.core.ExportApp.update_export_range(tc.event(tc.App.core.ExportApp.ExportDataType, "ValueChanged"));
+            tc.verifyTrue(any(contains(string(tc.App.core.ExportApp.ExportNotes.Value), "py4DSTEM DataCube")));
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.core.ExportApp.ExportFilename.Value + ".h5");
             info = quant4d.readEmdInfo(f);
             tc.assertNotEmpty(info, "a py4DSTEM EMD file");
             tc.verifyEqual(info.dataset, "/quant4d_root/datacube/data");
             tc.verifyEqual(info.shape, [fliplr(tc.SCAN) fliplr(tc.DET)]);           % (ry, rx, py, px)
-            tc.verifyEqual(h5read(f, info.dataset), reshape(gather(tc.App.data), [tc.DET tc.SCAN]));
+            tc.verifyEqual(h5read(f, info.dataset), reshape(gather(tc.App.core.data), [tc.DET tc.SCAN]));
             tc.verifyEqual(info.images, "/quant4d_root/datacube/Real");
-            tc.verifyEqual(h5read(f, "/quant4d_root/datacube/Real/data"), single(gather(tc.App.images.Real)), "AbsTol", 1e-5);
+            tc.verifyEqual(h5read(f, "/quant4d_root/datacube/Real/data"), single(gather(tc.App.core.images.Real)), "AbsTol", 1e-5);
             tc.verifyEqual(info.accelerating_voltage_kV, 300);
             tc.verifyEqual(info.calibration.r_units, "pixels");
-            if tc.App.common_parameters.transmitted_beam_init
-                tc.verifyEqual(info.calibration.beam_xy, tc.App.center - 1, "AbsTol", 1e-9);
+            if tc.App.core.common_parameters.transmitted_beam_init
+                tc.verifyEqual(info.calibration.beam_xy, tc.App.core.center - 1, "AbsTol", 1e-9);
                 tc.verifyEqual(info.calibration.q_pixel_size, tc.App.mradPx.Value, "RelTol", 1e-12);
                 tc.verifyEqual(info.calibration.q_units, "mrad");
             end
@@ -62,21 +62,21 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function emdExportImportsAgain(tc)
             % the DataCube is contiguous, so Quant4D reads it back, calibration and all
             tc.selectExport("emd", "l");
-            tc.uiPress(tc.App.SaveExport);
-            f = fullfile(tc.TempDir, tc.App.ExportFilename.Value + ".h5");
-            before = gather(tc.App.data);
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            f = fullfile(tc.TempDir, tc.App.core.ExportApp.ExportFilename.Value + ".h5");
+            before = gather(tc.App.core.data);
             beam = [tc.App.TransBeamX.Value tc.App.TransBeamY.Value];
             tc.importFile(f);
-            tc.verifyEqual(gather(tc.App.data), before);
-            if tc.App.common_parameters.transmitted_beam_init
+            tc.verifyEqual(gather(tc.App.core.data), before);
+            if tc.App.core.common_parameters.transmitted_beam_init
                 tc.verifyEqual([tc.App.TransBeamX.Value tc.App.TransBeamY.Value], beam, "AbsTol", 1e-6);
             end
         end
 
         function exportDoesNotOverwrite(tc)
             tc.selectExport("raw", "l");
-            tc.uiPress(tc.App.SaveExport);
-            tc.uiPress(tc.App.SaveExport);
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
             shown = q4dtest.dialogs("shown");
             tc.verifyTrue(any(contains([shown.message], "already exists")));
         end
@@ -85,7 +85,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.saveImages("Real", tiff=true, png=false);
             im = imread(tc.imageFile("Real") + ".tif");
             tc.verifyClass(im, "single");
-            tc.verifyEqual(im, single(tc.App.images.Real.'));
+            tc.verifyEqual(im, single(tc.App.core.images.Real.'));
         end
 
         function dpcMaskStackDoesNotGrowOnResave(tc)
@@ -99,8 +99,8 @@ classdef SaveExportTest < q4dtest.AppTestCase
         end
 
         function pngWithoutAnnotationsForConstantImage(tc)
-            tc.App.images.Real = 5*ones(tc.SCAN, "single");
-            tc.App.plot_image(tc.event(tc.App.UpdateImages), "Real");
+            tc.App.core.images.Real = 5*ones(tc.SCAN, "single");
+            tc.App.core.SettingsApp.plot_image(tc.event(tc.App.UpdateImages), "Real");
             tc.saveImages("Real", tiff=false, png=true);
             tc.verifyTrue(isfile(tc.imageFile("Real") + ".png"));
         end
@@ -108,14 +108,14 @@ classdef SaveExportTest < q4dtest.AppTestCase
         function pngWithAnnotationsExportsTheAxes(tc)
             % print() refused the image windows (they hold UI components) and left
             % the app locked; the annotated PNG now comes from exportgraphics
-            tc.App.images.Real = reshape(single(1:prod(tc.SCAN)), tc.SCAN);
-            tc.App.plot_image(tc.event(tc.App.UpdateImages), "Real");
-            tc.App.SaveImageDPI.Value = 72;
+            tc.App.core.images.Real = reshape(single(1:prod(tc.SCAN)), tc.SCAN);
+            tc.App.core.SettingsApp.plot_image(tc.event(tc.App.UpdateImages), "Real");
+            tc.App.core.ExportApp.SaveImageDPI.Value = 72;
             tc.saveImages("Real", tiff=false, png=true, annotations=true);
             f = tc.imageFile("Real") + ".png";
             tc.assertTrue(isfile(f));
             tc.verifyEqual(size(imread(f), 3), 3);
-            tc.verifyEqual(string(tc.App.SavePanel.Enable), "on", ...
+            tc.verifyEqual(string(tc.App.core.ExportApp.SavePanel.Enable), "on", ...
                 "windows are re-enabled after saving");
         end
     end
@@ -126,11 +126,11 @@ classdef SaveExportTest < q4dtest.AppTestCase
 
     methods
         function selectExport(tc, type, byteOrder)
-            tc.App.SaveTabGroup.SelectedTab = tc.App.ExportDatasetTab;
-            tc.App.ExportDataType.Value = char(type);
-            tc.App.ExportByteOrder.Value = char(byteOrder);
-            tc.App.ExportFilename.Value = 'export';
-            tc.App.ExportDimensionSuffix.Value = false;
+            tc.App.core.ExportApp.SaveTabGroup.SelectedTab = tc.App.core.ExportApp.ExportDatasetTab;
+            tc.App.core.ExportApp.ExportDataType.Value = char(type);
+            tc.App.core.ExportApp.ExportByteOrder.Value = char(byteOrder);
+            tc.App.core.ExportApp.ExportFilename.Value = 'export';
+            tc.App.core.ExportApp.ExportDimensionSuffix.Value = false;
         end
 
         function saveImages(tc, id, opts)
@@ -138,17 +138,17 @@ classdef SaveExportTest < q4dtest.AppTestCase
                 tc; id (1,1) string; opts.tiff (1,1) logical; opts.png (1,1) logical
                 opts.annotations (1,1) logical = false
             end
-            tc.App.SaveTabGroup.SelectedTab = tc.App.SaveImagesTab;
-            tc.App.SaveImageTIFF.Value = opts.tiff;
-            tc.App.SaveImagePNG.Value = opts.png;
-            tc.App.SaveImageAnnotations.Value = opts.annotations;
-            tc.App.SaveImageList.Value = {char(id)};
-            tc.uiPress(tc.App.SaveExport);
+            tc.App.core.ExportApp.SaveTabGroup.SelectedTab = tc.App.core.ExportApp.SaveImagesTab;
+            tc.App.core.ExportApp.SaveImageTIFF.Value = opts.tiff;
+            tc.App.core.ExportApp.SaveImagePNG.Value = opts.png;
+            tc.App.core.ExportApp.SaveImageAnnotations.Value = opts.annotations;
+            tc.App.core.ExportApp.SaveImageList.Value = {char(id)};
+            tc.uiPress(tc.App.core.ExportApp.SaveExport);
         end
 
         function f = imageFile(tc, id)
-            items = string(tc.App.SaveImageList.Items);
-            f = fullfile(tc.TempDir, items(string(tc.App.SaveImageList.ItemsData) == id));
+            items = string(tc.App.core.ExportApp.SaveImageList.Items);
+            f = fullfile(tc.TempDir, items(string(tc.App.core.ExportApp.SaveImageList.ItemsData) == id));
         end
     end
 end

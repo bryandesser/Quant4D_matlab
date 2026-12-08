@@ -17,15 +17,15 @@ classdef DetectorModesTest < q4dtest.AppTestCase
     methods (Test)
         function everyModeProducesARealSpaceImage(tc, mode)
             tc.chooseMode(mode);
-            tc.verifySize(tc.App.images.Real, tc.SCAN);
-            tc.verifySize(tc.App.images.DiffractionMask, tc.DET);
+            tc.verifySize(tc.App.core.images.Real, tc.SCAN);
+            tc.verifySize(tc.App.core.images.DiffractionMask, tc.DET);
         end
 
         function annularImageMatchesDrawnMask(tc)
             % BF/ADF came from summed annular bins incl. the bin starting AT the outer radius
             tc.chooseMode("Annular/Round");
             tc.uiType(tc.App.OuterAnnularRadiusSpinner, 0.5*tc.App.OuterAnnularRadiusSpinner.Limits(2));
-            tc.verifyRealMatchesMask(tc.App.masks.annular);
+            tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
         function annularImageFollowsCalibrationChange(tc)
@@ -35,7 +35,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.chooseMode("Alignment");
             tc.uiType(tc.App.Alpha, 7.3);
             tc.chooseMode("Annular/Round");
-            tc.verifyRealMatchesMask(tc.App.masks.annular);
+            tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
         function radiusEditKeepsAlphaConsistent(tc)
@@ -50,13 +50,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % With many segments and rungs the DPC estimate must approach true CoM. Catches the
             % degree/radian centroid factor (x57.3) and the doubled detector rotation.
             tc.chooseMode("Center of Mass");
-            com = complex(tc.App.images.CoMX, tc.App.images.CoMY);
+            com = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
 
             tc.chooseMode("Segmented (DPC)");
             tc.uiType(tc.App.NSeg, 32);
             tc.uiType(tc.App.NRung, 16);
             tc.uiType(tc.App.DetectorRotationSpinner, detectorRotation);
-            dpc = complex(tc.App.images.CoMX, tc.App.images.CoMY);
+            dpc = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
 
             % least-squares factor dpc = k*com over all probe positions; comparing the means
             % was ill-conditioned (the mean CoM is small once the beam is centred)
@@ -69,29 +69,29 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % As the Python version: spatial frequencies in Fourier pixels of the scan, defaulting
             % to "no filter" [0, corner of the transform]; C10: moving the beam must not reset it
             n = tc.SCAN;
-            tc.verifyEqual(tc.App.BandpassFilter.Value, [0 ceil(n(1)*hypot(floor(n(1)/2)/n(1), floor(n(2)/2)/n(2)))]);
+            tc.verifyEqual(tc.App.core.SettingsApp.BandpassFilter.Value, [0 ceil(n(1)*hypot(floor(n(1)/2)/n(1), floor(n(2)/2)/n(2)))]);
             tc.chooseMode("Center of Mass");
-            tc.uiType(tc.App.BandpassFilterLow, 2);
+            tc.uiType(tc.App.core.SettingsApp.BandpassFilterLow, 2);
             tc.chooseMode("Alignment");
             tc.uiType(tc.App.TransBeamXSpinner, tc.App.TransBeamXSpinner.Value + 1);
-            tc.verifyEqual(tc.App.BandpassFilterLow.Value, 2);
+            tc.verifyEqual(tc.App.core.SettingsApp.BandpassFilterLow.Value, 2);
         end
 
         function firstCoMVisitRunsAutoCurl(tc)
             % as the Python version: the first CoM/DPC visit aligns the scan direction, starts the
             % detector at the centre and shows the phase/magnitude, iCoM and dCoM windows
             tc.chooseMode("Center of Mass");
-            tc.verifyTrue(tc.App.common_parameters.scan_direction_initialized);
+            tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
             tc.verifyEqual(tc.App.InnerAnnularRadius.Value, 0);
             for id = ["CoMPhMag" "iCoM" "dCoM" "Real"]
-                tc.verifyEqual(string(tc.App.figures.(id).Visible), "on", id);
+                tc.verifyEqual(string(tc.App.core.figures.(id).Visible), "on", id);
             end
         end
 
         function autoCurlToleratesNaNPixels(tc)
             % one probe position with zero counts in the annulus -> 0/0 -> NaN CoM;
             % mean() without "omitnan" turned the whole curl curve NaN
-            tc.App.data(:, 1) = 0;
+            tc.App.core.data(:, 1) = 0;
             tc.chooseMode("Center of Mass");
             tc.uiPress(tc.App.ScanDirectionLock);
             tc.uiPress(tc.App.AutoCurl);
@@ -101,11 +101,11 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function scanRotationAppliesInDpcToo(tc)
             tc.chooseMode("Segmented (DPC)");                 % first visit: AutoCurl sets the direction
-            before = complex(tc.App.images.CoMX, tc.App.images.CoMY);
+            before = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             s0 = tc.App.ScanDirectionSpinner.Value;
             tc.uiPress(tc.App.ScanDirectionLock);
             tc.uiType(tc.App.ScanDirectionSpinner, mod(s0 + 90 + 180, 360) - 180);   % turn by 90°
-            after = complex(tc.App.images.CoMX, tc.App.images.CoMY);
+            after = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             k = q4dtest.AppTestCase.fieldRatio(after, before);
             tc.verifyEqual(abs(angle(k)), pi/2, "AbsTol", deg2rad(2));
         end
@@ -123,14 +123,14 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function virtualApertureMaskDrivesImage(tc)
             tc.chooseMode("Virtual Aperture");
-            tc.verifyRealMatchesMask(tc.App.images.DiffractionMask);
+            tc.verifyRealMatchesMask(tc.App.core.images.DiffractionMask);
         end
     end
 
     methods
         function verifyRealMatchesMask(tc, mask)
-            expected = reshape(double(mask(:)).'*double(gather(tc.App.data)), tc.SCAN);
-            tc.verifyEqual(double(tc.App.images.Real), expected, "RelTol", 1e-4);
+            expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
+            tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
         end
     end
 end

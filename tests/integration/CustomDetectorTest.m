@@ -14,7 +14,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.verifyEqual(height(tc.App.CustomDetectorTable.Data), 1);
             tc.verifyEqual(string(tc.App.CustomDetectorTable.Data.ID), "A");
-            tc.verifySize(tc.App.masks.Custom.A, tc.DET);
+            tc.verifySize(tc.App.core.masks.Custom.A, tc.DET);
         end
 
         function centreAxisMovesMirrorAndResets(tc)
@@ -23,20 +23,20 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.uiPress(app.CustomDetectorNewCircle);
             tc.uiPress(app.CustomDetectorMirror);
             tc.uiPress(app.CustomDetectorAxis);
-            pt = findobj(app.image_axes.Diffraction, "Tag", "Custom A axis");
+            pt = findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis");
             tc.assertNotEmpty(pt, "axis point shown");
-            tc.verifyEqual(pt.Position, app.center, "AbsTol", 1e-9);
-            ROI = app.annotations.Custom.A;
-            new = app.center + [2 1];
+            tc.verifyEqual(pt.Position, app.core.center, "AbsTol", 1e-9);
+            ROI = app.core.annotations.Custom.A;
+            new = app.core.center + [2 1];
             ROI{1}.UserData.Axis = new;                 % as a drag of the point does
             app.custom_detector_callbacks(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"));
             tc.verifyEqual(ROI{2}.Center, 2*new - ROI{1}.Center, "AbsTol", 1e-6);
             item = findobj(pt.ContextMenu, "Tag", "ResetAxis");
             item.MenuSelectedFcn(item, []);
             tc.verifyEmpty(ROI{1}.UserData.Axis, "follows the beam again");
-            tc.verifyEqual(ROI{2}.Center, 2*app.center - ROI{1}.Center, "AbsTol", 1e-6);
+            tc.verifyEqual(ROI{2}.Center, 2*app.core.center - ROI{1}.Center, "AbsTol", 1e-6);
             tc.uiPress(app.CustomDetectorAxis);         % lock: the point goes away
-            tc.verifyEmpty(findobj(app.image_axes.Diffraction, "Tag", "Custom A axis"));
+            tc.verifyEmpty(findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis"));
         end
 
         function idsRollOverPastZ(tc)
@@ -55,10 +55,10 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             imwrite(m.', f);                           % images are stored row-major (y, x)
             q4dtest.dialogs("queue", "file", f);
             tc.uiPress(tc.App.CustomDetectorNewFromFile);
-            tc.verifyEqual(logical(tc.App.masks.Custom.A), m);
+            tc.verifyEqual(logical(tc.App.core.masks.Custom.A), m);
 
             tc.uiPress(tc.App.CustomDetectorInvert);
-            tc.verifyEqual(logical(tc.App.masks.Custom.A), ~m);
+            tc.verifyEqual(logical(tc.App.core.masks.Custom.A), ~m);
             tc.verifyRealMatchesMask(~m);
         end
 
@@ -66,15 +66,15 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             % RealColorMix was [nx ny 3] while plot_image expects the transposed [ny nx 3]
             tc.uiChoose(tc.App.CustomDetectorInterMask, 'Color Mix');
             tc.uiPress(tc.App.CustomDetectorNewCircle);
-            tc.verifySize(tc.App.image_displays.Real.CData, [fliplr(tc.SCAN) 3]);
+            tc.verifySize(tc.App.core.image_displays.Real.CData, [fliplr(tc.SCAN) 3]);
         end
 
         function unionOfTwoMasks(tc)
             tc.uiChoose(tc.App.CustomDetectorInterMask, 'Union');
             tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.uiPress(tc.App.CustomDetectorNewBandpass);
-            expected = tc.App.masks.Custom.A | tc.App.masks.Custom.B;
-            tc.verifyEqual(logical(tc.App.images.DiffractionMask), expected);
+            expected = tc.App.core.masks.Custom.A | tc.App.core.masks.Custom.B;
+            tc.verifyEqual(logical(tc.App.core.images.DiffractionMask), expected);
             tc.verifyRealMatchesMask(expected);
         end
 
@@ -82,10 +82,10 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.uiPress(tc.App.CustomDetectorNewCircle);       % A
             tc.uiPress(tc.App.CustomDetectorNewBandpass);     % B
             tc.uiPress(tc.App.CustomDetectorNewMath);         % C
-            tc.App.MathFormula.Value = {'A & ~B'};
-            tc.uiPress(tc.App.Evaluate);
-            tc.verifyEqual(logical(tc.App.masks.Custom.C), ...
-                           logical(tc.App.masks.Custom.A) & ~logical(tc.App.masks.Custom.B));
+            tc.App.core.SettingsApp.MathFormula.Value = {'A & ~B'};
+            tc.uiPress(tc.App.core.SettingsApp.Evaluate);
+            tc.verifyEqual(logical(tc.App.core.masks.Custom.C), ...
+                           logical(tc.App.core.masks.Custom.A) & ~logical(tc.App.core.masks.Custom.B));
         end
 
         function deleteSelectedMask(tc)
@@ -93,14 +93,14 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.uiPress(tc.App.CustomDetectorDeleteMask);
             tc.verifyEqual(string(tc.App.CustomDetectorTable.Data.ID), "A");
-            tc.verifyFalse(isfield(tc.App.masks.Custom, "B"));
+            tc.verifyFalse(isfield(tc.App.core.masks.Custom, "B"));
         end
     end
 
     methods
         function verifyRealMatchesMask(tc, mask)
-            expected = reshape(double(mask(:)).'*double(gather(tc.App.data)), tc.SCAN);
-            tc.verifyEqual(double(tc.App.images.Real), expected, "RelTol", 1e-4);
+            expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
+            tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
         end
     end
 end
