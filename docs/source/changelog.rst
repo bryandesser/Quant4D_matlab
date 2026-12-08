@@ -3,6 +3,44 @@
 Changelog
 =========
 
+3.2 (December 2026)
+-------------------
+`Quant4D` 3.2 splits the app into four App Designer apps, one per window, so each
+window can be edited on its own in App Designer.
+
+Windows and startup
+^^^^^^^^^^^^^^^^^^^
+* The **Settings**, **Import** and **Save/Export** windows are now apps of their
+  own (``Quant4DSettings``, ``Quant4DImport``, ``Quant4DExport``) alongside the
+  main window (``Quant4D``); they share the dataset and settings through
+  ``quant4d.Session``.
+* A **"Starting Quant4D"** window shows while the app opens.
+* Until a file is chosen in the Import window, the preview panel, preview image
+  and Settings window stay hidden.
+* The Import window opens on top of the preview image.
+* In Import mode the Misc and Info tabs (Settings) and the Export Dataset tab
+  (Save/Export) are greyed out instead of removed.
+
+Images and detectors
+^^^^^^^^^^^^^^^^^^^^
+* **Click and drag** on an image pans it (ROIs and other annotations still drag
+  as before).
+* The diffraction combine dropdown (sum, mean, max, ...) is created on the
+  Diffraction window by the app.
+* The bandpass panel is named **iDPC / dDPC** in DPC mode and is disabled outside
+  CoM and DPC modes.
+* Rotating a custom detector whose centre axis has been moved turns it about that
+  axis instead of the beam centre.
+* Dragging an export ROI moves it in every window of the same space, and the
+  export details update when the drag ends.
+
+Packaging and development
+^^^^^^^^^^^^^^^^^^^^^^^^^
+* ``buildtool package`` builds the app installer from everything in ``src``,
+  including all four apps and every icon.
+* ``buildtool check`` fails if an icon path in the app XML files is not a bare
+  file name.
+
 3.1 (December 2026)
 -------------------
 `Quant4D` 3.1 brings the MATLAB version level with the features added to the

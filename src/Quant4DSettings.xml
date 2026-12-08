@@ -1314,7 +1314,7 @@
         <Description>Display, detector, calibration, window-size and variable-viewer settings of Quant4D. Opened by Quant4D; share state through quant4d.Session.</Description>
         <Name>Quant4DSettings</Name>
         <Summary>Display, detector, calibration, window-size and variable-viewer settings of Quant4D.</Summary>
-        <Version>3.1</Version>
+        <Version>3.2</Version>
     </AppDetails>
     <InternalData>
         <AppId>38c40c36-0228-529d-a68e-b98a0f59d86e</AppId>

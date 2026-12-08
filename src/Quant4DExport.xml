@@ -638,7 +638,7 @@
         <Description>Save/Export window of Quant4D: images, data, calibration and vector fields. Opened by Quant4D; share state through quant4d.Session.</Description>
         <Name>Quant4DExport</Name>
         <Summary>Save/Export window of Quant4D: images, data, calibration and vector fields.</Summary>
-        <Version>3.1</Version>
+        <Version>3.2</Version>
     </AppDetails>
     <InternalData>
         <AppId>88c3ed77-1baa-5228-8fa0-7ce5edbe3db4</AppId>
