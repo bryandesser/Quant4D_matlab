@@ -1,0 +1,186 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calibration &mdash; Quant4D 3.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/calibration.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=b576230a"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Alignment" href="alignment.html" />
+    <link rel="prev" title="Functionality" href="functionality.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Calibration</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#scan-step">Scan step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#diffraction-scale">Diffraction scale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#calibration-from-the-file">Calibration from the file</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#scale-bars">Scale bars</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular/Round detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="functionality.html">Functionality</a></li>
+      <li class="breadcrumb-item active">Calibration</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/calibration.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="calibration">
+<span id="id1"></span><h1>Calibration<a class="headerlink" href="#calibration" title="Link to this heading"></a></h1>
+<p><cite>Quant4D</cite> keeps two calibrations: the diffraction scale (detector pixel size)
+and the scan step (distance between probe positions). Both are optional; until
+they are set, images, detectors and scale bars are in pixels.</p>
+<section id="scan-step">
+<h2>Scan step<a class="headerlink" href="#scan-step" title="Link to this heading"></a></h2>
+<p>The <strong>Scan Step</strong> field in the <strong>Import Window</strong> sets the distance between
+neighbouring probe positions in the file, in pm, Å, nm or µm (px means
+uncalibrated, the default). Real-space partial import multiplies the step by
+the sampling interval, so the step of the loaded data is always correct. The
+loaded step is shown, and can be changed, in the <strong>Real-space</strong> tab of
+<strong>Settings &gt; Windows</strong>; it is listed in the <strong>Info</strong> tab, drives the real-space
+scale bars and is written to exported files.</p>
+</section>
+<section id="diffraction-scale">
+<h2>Diffraction scale<a class="headerlink" href="#diffraction-scale" title="Link to this heading"></a></h2>
+<p>The diffraction scale is set in the <strong>Alignment</strong> page of the main window, from
+the convergence angle and the fitted transmitted beam or directly as a scale
+(see <a class="reference internal" href="alignment.html#alignment"><span class="std std-ref">Alignment</span></a>). It is also shown in the <strong>Diffraction</strong> tab of
+<strong>Settings &gt; Windows</strong>, where its units can be chosen:</p>
+<ul class="simple">
+<li><p><strong>mrad/px</strong>: scattering angle per detector pixel (default).</p></li>
+<li><p><strong>1/Å/px</strong>: spatial frequency per detector pixel, converted from mrad with the
+relativistic electron wavelength at the <strong>Accelerating Voltage</strong> set on
+import (default 300 kV).</p></li>
+<li><p><strong>px</strong>: uncalibrated.</p></li>
+</ul>
+<p>Changing the scale recalculates the convergence angle, every detector value
+shown in mrad, the scale bars and the calibration written on export. The scale
+is displayed to 4 decimal places.</p>
+</section>
+<section id="calibration-from-the-file">
+<h2>Calibration from the file<a class="headerlink" href="#calibration-from-the-file" title="Link to this heading"></a></h2>
+<p>When a file carries its own calibration, <cite>Quant4D</cite> applies it on import:</p>
+<ul class="simple">
+<li><p><strong>DM3/DM4</strong>: the detector calibration sets the diffraction scale (mrad, rad,
+1/nm or Å<sup>-1</sup> per pixel) and the scan calibration sets the scan step.</p></li>
+<li><p><strong>py4DSTEM EMD</strong>: the beam centre, the reciprocal pixel size in mrad and the
+convergence semi-angle set the transmitted beam and the diffraction scale; the
+real-space pixel size sets the scan step.</p></li>
+</ul>
+<p>Both allow for partial import: cropping, binning and subsampling are applied to
+the calibration as they are to the data. The calibration found in the file is
+listed under <strong>Dataset Info from Metadata</strong> in the <strong>Import Window</strong>.</p>
+</section>
+<section id="scale-bars">
+<h2>Scale bars<a class="headerlink" href="#scale-bars" title="Link to this heading"></a></h2>
+<p>Diffraction and real-space windows show a scale bar in the bottom-right corner,
+rounded to 1, 2 or 5 × 10<sup>n</sup> and about a fifth of the window wide. The
+diffraction scale bar is in mrad once the transmitted beam is set (or the file
+calibrated it) and the detector values are shown in mrad; the real-space scale
+bar uses the scan step. Otherwise both are in pixels. They follow zoom and pan
+and can be hidden with the <strong>Scale bar</strong> boxes in <strong>Settings &gt; Windows</strong>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="functionality.html" class="btn btn-neutral float-left" title="Functionality" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="alignment.html" class="btn btn-neutral float-right" title="Alignment" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
