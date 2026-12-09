@@ -1489,6 +1489,13 @@ classdef Quant4DSettings < matlab.apps.App
                     quant4d.setTabEnabled(app.VariablesTab, false)
                     app.ShowVariables.Text = "Show all variables";
             end
+            % Only build/refresh the tree while it is shown. Nodes created while the tab is disabled and the
+            % window has never been drawn (Quant4D's startup call) are never drawn, and once they are reused the
+            % whole tree stops drawing, so the tree is filled on the first "Show all variables" instead.
+            if ~app.ShowVariables.Value
+                return
+            end
+
             % Get currently selected node
             selectedNode = app.VariablesTree.SelectedNodes;
 
@@ -1532,7 +1539,7 @@ classdef Quant4DSettings < matlab.apps.App
                 end
 
                 % Absolute path 
-                tree_path = ['app.', tree_path];
+                tree_path = ['app.core.', tree_path];   % the variables live on the shared quant4d.Session
 
                 % Get variable in a suitable way for displaying
                 app.VariablesTable.Data = get_variable_display(tree_path);
