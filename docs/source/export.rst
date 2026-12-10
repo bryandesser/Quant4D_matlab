@@ -1,6 +1,6 @@
 .. _export:
 
-.. |save_icon| image:: ../../src/icons/save.png
+.. |save_icon| image:: ../../src/icons/save.svg
     :height: 2ex
     :class: no-scaled-link
 

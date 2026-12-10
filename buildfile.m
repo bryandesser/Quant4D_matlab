@@ -50,7 +50,7 @@ for f = dir(fullfile(root, "src", "*.xml"))'
     paths = paths(contains(paths, ["/" "\"]));
     bad = [bad; f.name + ": " + paths(:)]; %#ok<AGROW>
 end
-assert(isempty(bad), "Icon paths must be bare file names, e.g. 'save.png'. Fix:" + newline + join(bad, newline))
+assert(isempty(bad), "Icon paths must be bare file names, e.g. 'save.svg'. Fix:" + newline + join(bad, newline))
 end
 
 function packageTask(~)

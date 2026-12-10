@@ -1,9 +1,10 @@
 function fixIconPaths(app, appdir, xmlname, refresh)
 %FIXICONPATHS  Point an app's button icons and images at the `icons` folder next to it.
 %
-%   App Designer stores them in the app's XML as './././icons/<file>', which MATLAB resolves
-%   against the current folder when the app is run from source, leaving empty buttons. (The
-%   packaged app resolves them correctly.)
+%   The app's XML stores them as bare file names (checked by `buildtool iconPaths`), which
+%   resolve only when `icons` is on the MATLAB path, as in the installed app. This sets full
+%   paths, in the copy drawn for each window's light or dark theme (quant4d.iconFile), and
+%   makes each window swap its icons when its theme changes (quant4d.applyIconTheme).
 %
 % Parameters:
 %    app : a Quant4D app (main, Settings, Import or Export)
@@ -38,13 +39,23 @@ function fixIconPaths(app, appdir, xmlname, refresh)
             if ~isfile(file)
                 warning("Quant4D:icons", "Icon file %s of %s not found.", file, owner)
             elseif isprop(app, owner) && isvalid(app.(owner)) && isprop(app.(owner), prop)
+                fig = ancestor(app.(owner), "figure");
+                file = quant4d.iconFile(fullfile(appdir, 'icons'), icons{k}{2}, quant4d.figureTheme(fig));
                 if refresh
                     app.(owner).(prop) = '';
                 end
                 app.(owner).(prop) = file;
+                follow_theme(fig)
             end
         end
     catch err
         warning("Quant4D:icons", "Could not set button icons: %s", err.message)
     end
+end
+
+function follow_theme(fig)
+% Swap the window's icons when its theme changes (figures have ThemeChangedFcn from R2025a)
+if ~isempty(fig) && isvalid(fig) && isprop(fig, "ThemeChangedFcn") && isempty(fig.ThemeChangedFcn)
+    fig.ThemeChangedFcn = @(f, ~) quant4d.applyIconTheme(f);
+end
 end

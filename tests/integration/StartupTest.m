@@ -19,12 +19,40 @@ classdef StartupTest < q4dtest.AppTestCase
         end
 
         function iconsShipWithTheSource(tc)
-            % the app references src/icons/*.png by relative path; guard against them going
+            % the apps reference src/icons by bare file name; guard against icons going
             % missing, since CI runs the app straight from a clone
             icons = fullfile(q4dtest.AppTestCase.repoRoot(), "src", "icons");
-            for f = ["settings.png" "save.png" "import.png" "lock.png" "unlock.png"]
+            for f = ["settings.svg" "save.svg" "import.svg" "lock.svg" "unlock.svg"]
                 tc.verifyTrue(isfile(fullfile(icons, f)), "missing src/icons/" + f);
+                tc.verifyTrue(isfile(fullfile(icons, "dark", f)), "missing src/icons/dark/" + f);
             end
+            for kind = ["app" "settings" "import" "export" "diffraction" "realspace" "mask" "com"]
+                tc.verifyTrue(isfile(fullfile(icons, "windows", kind + ".png")), "missing window icon " + kind);
+            end
+        end
+
+        function iconsAreSetFromTheIconSet(tc)
+            % every button icon is a full path into src/icons, and the windows have their icons
+            app = tc.App;
+            tc.verifyTrue(endsWith(string(app.ScanDirectionLock.Icon), ["lock.svg" "unlock.svg"]));
+            tc.verifyTrue(isfile(app.ScanDirectionLock.Icon));
+            tc.verifyTrue(endsWith(string(app.core.figures.Diffraction.Icon), "diffraction.png"));
+            tc.verifyTrue(endsWith(string(app.Quant4D_Fig.Icon), "app.png"));
+        end
+
+        function iconsFollowTheTheme(tc)
+            % a dark figure gets the light glyphs from icons/dark, and back
+            tc.assumeTrue(exist("theme", "file") > 0, "figure themes need R2025a or newer");
+            icons = fullfile(q4dtest.AppTestCase.repoRoot(), "src", "icons");
+            fig = uifigure("Visible", "off");
+            tc.addTeardown(@() delete(fig));
+            b = uibutton(fig, "Icon", quant4d.iconFile(icons, "save.svg", "light"));
+            theme(fig, "dark");
+            quant4d.applyIconTheme(fig);
+            tc.verifyEqual(string(b.Icon), string(fullfile(icons, "dark", "save.svg")));
+            theme(fig, "light");
+            quant4d.applyIconTheme(fig);
+            tc.verifyEqual(string(b.Icon), string(fullfile(icons, "save.svg")));
         end
 
         function closingMainWindowClosesEverything(tc)

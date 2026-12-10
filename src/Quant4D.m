@@ -2871,16 +2871,21 @@ classdef Quant4D < matlab.apps.App
             app.core.ui_groups.real_axes = arrayfun(@(x) app.core.image_axes.(x), app.core.ui_groups.real_id);
 
             % set title bar icons
-            app.Quant4D_Fig.Icon = reshape(app.core.sys_constants.background_color,[1,1,3]);
-            app.core.figures.Settings.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'settings.png');
-            app.core.figures.Save.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'save.png');
-            app.core.figures.Import.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'import.png');
-            app.core.figures.ColorWheel.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'colorwheel.png');
-            set(arrayfun(@(x) app.core.figures.(x), app.core.ui_groups.real_id),'Icon',fullfile(fileparts(mfilename('fullpath')), 'icons', 'image.png'))
-            app.core.figures.Diffraction.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Diffraction_Pattern.png');
-            app.core.figures.Preview.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Diffraction_Pattern.png');
-            app.core.figures.DiffractionMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
-            app.core.figures.RealMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
+            % (the Python version's window icons, icons/windows: app, settings, import, export,
+            % diffraction, real space, masks, CoM)
+            window_icon = @(kind) fullfile(fileparts(mfilename('fullpath')), 'icons', 'windows', kind + ".png");
+            app.Quant4D_Fig.Icon = window_icon("app");
+            app.core.figures.Settings.Icon = window_icon("settings");
+            app.core.figures.Save.Icon = window_icon("export");
+            app.core.figures.Import.Icon = window_icon("import");
+            app.core.figures.ColorWheel.Icon = window_icon("com");
+            set(arrayfun(@(x) app.core.figures.(x), app.core.ui_groups.real_id), 'Icon', window_icon("realspace"))
+            com_id = app.core.ui_groups.real_id(startsWith(app.core.ui_groups.real_id, ["CoM" "iCoM" "dCoM"]));
+            set(arrayfun(@(x) app.core.figures.(x), com_id), 'Icon', window_icon("com"))
+            app.core.figures.Diffraction.Icon = window_icon("diffraction");
+            app.core.figures.Preview.Icon = window_icon("diffraction");
+            app.core.figures.DiffractionMask.Icon = window_icon("mask");
+            app.core.figures.RealMask.Icon = window_icon("mask");
 
             % Button icons and images, which App Designer stores relative to the app
             quant4d.fixIconPaths(app, fileparts(mfilename('fullpath')), "Quant4D.xml")
@@ -4555,10 +4560,12 @@ classdef Quant4D < matlab.apps.App
                     move_annular_detector(event.Source, event)
 
                 case app.ScanDirectionLock
+                    icons = fullfile(fileparts(mfilename('fullpath')), 'icons');
+                    theme = quant4d.figureTheme(app.Quant4D_Fig);
                     if app.ScanDirectionLock.Value
-                        app.ScanDirectionLock.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'unlock.png'); 
+                        app.ScanDirectionLock.Icon = quant4d.iconFile(icons, 'unlock.svg', theme);
                     else
-                        app.ScanDirectionLock.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'lock.png');
+                        app.ScanDirectionLock.Icon = quant4d.iconFile(icons, 'lock.svg', theme);
                     end
 
                     % Flag scan directions as aligned
