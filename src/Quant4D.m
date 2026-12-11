@@ -3986,6 +3986,10 @@ classdef Quant4D < matlab.apps.App
 
             % make main app UI visible
             debug_time2 = tic;
+            % Flush pending drawing first: under `buildtool test`, MATLAB's GUI test framework
+            % locks a window as it is shown and waits for its view to report ready, which now and
+            % then never happened while other windows were still being drawn (a hang inside MATLAB)
+            drawnow
             app.Quant4D_Fig.Visible = "on";
             clear remove_splash   % closes the "Starting Quant4D" window
             debug_toc(app, [], "Visible finished", debug_time2)
