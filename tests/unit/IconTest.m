@@ -42,5 +42,24 @@ classdef IconTest < matlab.unittest.TestCase
         function figureThemeOfNothingIsLight(tc)
             tc.verifyEqual(quant4d.figureTheme([]), "light");
         end
+
+        function windowIconsExist(tc)
+            for kind = ["app" "settings" "import" "export" "diffraction" "realspace" "mask" "com"]
+                tc.verifyTrue(isfile(quant4d.windowIcon(kind)), kind);
+            end
+        end
+
+        function dialogIconIsRestored(tc)
+            % the default figure icon is Quant4D's only while the returned object lives
+            try
+                before = get(groot, "DefaultFigureIcon");
+            catch
+                tc.assumeFail("figures of this release have no Icon default");
+            end
+            restore = quant4d.dialogIcon();
+            tc.verifyEqual(string(get(groot, "DefaultFigureIcon")), string(quant4d.windowIcon("app")));
+            clear restore
+            tc.verifyEqual(get(groot, "DefaultFigureIcon"), before);
+        end
     end
 end

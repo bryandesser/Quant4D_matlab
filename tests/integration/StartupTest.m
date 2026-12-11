@@ -38,6 +38,24 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyTrue(isfile(app.ScanDirectionLock.Icon));
             tc.verifyTrue(endsWith(string(app.core.figures.Diffraction.Icon), "diffraction.png"));
             tc.verifyTrue(endsWith(string(app.Quant4D_Fig.Icon), "app.png"));
+            tc.verifyTrue(endsWith(string(app.core.figures.Import.Icon), "import.png"));
+            tc.verifyTrue(endsWith(string(app.core.figures.Settings.Icon), "settings.png"));
+            tc.verifyTrue(endsWith(string(app.core.figures.Save.Icon), "export.png"));
+        end
+
+        function progressWindowsHaveTheAppIcon(tc)
+            % the startup splash and every progress window are quant4d.ProgressDialog
+            d = quant4d.ProgressDialog([], "testing", "Quant4D", true);
+            tc.addTeardown(@() delete(d));
+            tc.verifyEqual(string(d.Figure.Icon), string(quant4d.windowIcon("app")));
+            tc.verifyTrue(isfile(d.Figure.Icon));
+        end
+
+        function importerIsShownWhereItWasPlaced(tc)
+            % startup shows the importer only once it is in place (no garbled first draw)
+            imp = tc.App.core.figures.Import;
+            tc.verifyEqual(string(imp.Visible), "on");
+            tc.verifyEqual(imp.Position, tc.App.core.tmp_variables.window_positions.Import, "AbsTol", 2);
         end
 
         function iconsFollowTheTheme(tc)

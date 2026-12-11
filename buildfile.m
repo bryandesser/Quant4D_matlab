@@ -9,9 +9,10 @@ import matlab.buildtool.tasks.CodeIssuesTask
 import matlab.buildtool.tasks.TestTask
 
 root = fileparts(mfilename("fullpath"));
-% +q4dtest and +quant4d live here; remember which were not on the path already, so that
-% `buildtool package` can take them off again (see packageTask)
-build_paths = string({fullfile(root, "tests"); fullfile(root, "src")});
+% +q4dtest and +quant4d live here, and src/icons as in the installed app (the apps' XML
+% names icons bare, so they resolve on the path); remember which were not on the path
+% already, so that `buildtool package` can take them off again (see packageTask)
+build_paths = string({fullfile(root, "tests"); fullfile(root, "src"); fullfile(root, "src", "icons")});
 on_path = ismember(build_paths, string(strsplit(path, pathsep)));
 setappdata(0, "Quant4D_build_added_paths", build_paths(~on_path));
 addpath(build_paths{:});
@@ -59,7 +60,7 @@ function packageTask(~)
 % on the MATLAB path, so the apps' bare icon names resolve once installed.
 root = fileparts(mfilename("fullpath"));
 src = fullfile(root, "src");
-% Take the src and tests folders off the path again when done, if buildfile added them
+% Take the src, src/icons and tests folders off the path again when done, if buildfile added them
 cleanup = onCleanup(@() remove_build_paths()); %#ok<NASGU>
 
 % App details from the main app's XML (read as text: readstruct chokes on its thumbnail)

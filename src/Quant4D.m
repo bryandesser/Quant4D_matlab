@@ -2242,6 +2242,9 @@ classdef Quant4D < matlab.apps.App
             end
 
             selection = "";
+
+            % Quant4D's title-bar icon rather than MATLAB's on the dialog
+            restore_icon = quant4d.dialogIcon(); %#ok<NASGU>
             
             % Set global default UI font size temporarily
             font_size = 9.5;
@@ -2286,6 +2289,9 @@ classdef Quant4D < matlab.apps.App
                                title_name, ...
                                icon, ...
                                struct('WindowStyle','modal','Interpreter','tex'));
+                    if isprop(f, "Icon")
+                        f.Icon = quant4d.windowIcon("app");
+                    end
 
                     % Enable windows when the notification is gone
                     f.DeleteFcn = {@(~,~) enable_windows(app,true)};
@@ -2629,6 +2635,12 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Settings.Position = pos.Settings;
             app.core.figures.Import.Position = pos.Import;
             app.core.figures.Save.Position = pos.Save;
+            if app.Mode.Value == "Preview"
+                % Startup left the importer hidden (see `detector_mode_callbacks()`): show it in place
+                app.core.figures.Import.Visible = "on";
+                drawnow
+                app.core.figures.Import.Position = pos.Import;
+            end
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -2873,7 +2885,7 @@ classdef Quant4D < matlab.apps.App
             % set title bar icons
             % (the Python version's window icons, icons/windows: app, settings, import, export,
             % diffraction, real space, masks, CoM)
-            window_icon = @(kind) fullfile(fileparts(mfilename('fullpath')), 'icons', 'windows', kind + ".png");
+            window_icon = @quant4d.windowIcon;
             app.Quant4D_Fig.Icon = window_icon("app");
             app.core.figures.Settings.Icon = window_icon("settings");
             app.core.figures.Save.Icon = window_icon("export");
@@ -4169,8 +4181,12 @@ classdef Quant4D < matlab.apps.App
                 % Preview panel, preview image and Settings: only once a file is chosen
                 show_preview_windows(app)
 
-                % The importer goes on top of the preview image it shares the screen with
-                figure(app.core.figures.Import)
+                % The importer goes on top of the preview image it shares the screen with.
+                % Not while starting up: `place_app_windows()` shows it once it is in place,
+                % drawn at its own size (shown earlier, its layout was drawn garbled first)
+                if app.Quant4D_Fig.Visible == "on"
+                    figure(app.core.figures.Import)
+                end
             else
                 % Note current mode
                 app.core.common_parameters.detector_mode = app.Mode.Value;
