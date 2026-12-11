@@ -2587,7 +2587,7 @@ classdef Quant4D < matlab.apps.App
                 top = app.Quant4D_Fig
             end
 
-            drawnow limitrate   % a plain drawnow can wait for ever, see `place_app_windows()`
+            drawnow
             for f = reshape(app.core.ui_groups.all_figures, 1, [])
                 if isvalid(f) && f.Visible == "on" && f ~= top
                     figure(f)
@@ -2629,23 +2629,18 @@ classdef Quant4D < matlab.apps.App
             if ~isstruct(app.core.tmp_variables) || ~isfield(app.core.tmp_variables, "window_positions")
                 return
             end
-            % `drawnow limitrate`, not `drawnow`: a plain drawnow waits until every window is
-            % drawn and, now and then (about one launch in a hundred under `buildtool test`),
-            % never returned. limitrate skips the wait while the windows are still drawing, so
-            % the positions are set again shortly after, once they are drawn (timer below).
-            drawnow limitrate
+            drawnow
             pos = app.core.tmp_variables.window_positions;
-            figs = [app.Quant4D_Fig, app.core.figures.Settings, app.core.figures.Import, app.core.figures.Save];
-            places = {pos.Main, pos.Settings, pos.Import, pos.Save};
-            set(figs, {"Position"}, places(:))
+            app.Quant4D_Fig.Position = pos.Main;
+            app.core.figures.Settings.Position = pos.Settings;
+            app.core.figures.Import.Position = pos.Import;
+            app.core.figures.Save.Position = pos.Save;
             if app.Mode.Value == "Preview"
                 % Startup left the importer hidden (see `detector_mode_callbacks()`): show it in place
                 app.core.figures.Import.Visible = "on";
+                drawnow
+                app.core.figures.Import.Position = pos.Import;
             end
-            t = timer("Name", "Quant4D_place_windows", "StartDelay", 0.5, "ExecutionMode", "singleShot");
-            t.TimerFcn = @(~, ~) quant4d.placeWindows(figs, places);
-            t.StopFcn = @(tmr, ~) delete(tmr);
-            start(t)
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn

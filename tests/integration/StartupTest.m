@@ -54,7 +54,6 @@ classdef StartupTest < q4dtest.AppTestCase
         function importerIsShownWhereItWasPlaced(tc)
             % startup shows the importer only once it is in place (no garbled first draw)
             imp = tc.App.core.figures.Import;
-            pause(1)   % positions are set once more 0.5 s after startup
             tc.verifyEqual(string(imp.Visible), "on");
             tc.verifyEqual(imp.Position, tc.App.core.tmp_variables.window_positions.Import, "AbsTol", 2);
         end

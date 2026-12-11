@@ -285,7 +285,6 @@ classdef AppTestCase < matlab.uitest.TestCase
             delete(findall(groot, "Tag", "q4dtest-dialog"));
             delete(timerfindall("Name", "Import"));
             delete(timerfindall("Name", "Export"));
-            delete(timerfindall("Name", "Quant4D_place_windows"));
         end
     end
 end
