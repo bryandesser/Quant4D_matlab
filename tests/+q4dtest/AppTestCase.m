@@ -292,7 +292,7 @@ classdef AppTestCase < matlab.uitest.TestCase
             % them so the leak can be fixed, then close them.
             leftover = findall(groot, "Type", "figure");
             if ~isempty(leftover)
-                names = strjoin(compose("'%s' (%s)", string({leftover.Name}), string({leftover.Tag})), ", ");
+                names = strjoin(compose("'%s' (%s)", string({leftover.Name}).', string({leftover.Tag}).'), ", ");
                 warning("q4dtest:leftoverFigures", "%d window(s) left open after closing the app: %s", ...
                     numel(leftover), names);
                 delete(leftover);
