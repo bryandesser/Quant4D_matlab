@@ -30,9 +30,11 @@ cpuFallback = false;
 for first = 1:step:nRings
     rings = first:min(first+step-1, nRings);
     count = numel(rings);
-    weight = cast(ring.' == rings.', type);
+    baseWeight = cast(ring.' == rings.', type);
     if opts.FirstMoments
-        weight = [weight; weight.*coords(1,:); weight.*coords(2,:)];
+        weight = [baseWeight; baseWeight.*coords(1,:); baseWeight.*coords(2,:)];
+    else
+        weight = baseWeight;
     end
     [block, usedCpu] = quant4d.internal.projectWeights(weight, data);
     moments.intensity(:, rings) = block(1:count, :).';

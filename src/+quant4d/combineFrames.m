@@ -28,8 +28,8 @@ if mode == "max"
         pattern = quant4d.internal.gather(max(data, [], 2, "includemissing"));
     else
         pattern(:) = -Inf;
-        for first = 1:blockFrames:nSelected
-            part = max(readBlock(first), [], 2, "includemissing");
+        for blockStart = 1:blockFrames:nSelected
+            part = max(readBlock(blockStart), [], 2, "includemissing");
             pattern = max(pattern, quant4d.internal.gather(part), "includemissing");
         end
     end
@@ -39,8 +39,8 @@ if mode == "std"
     % Two passes keep a stable sample variance even for large offsets.
     average = sumSelected()/nSelected;
     m2 = zeros(nPixels, 1);
-    for first = 1:blockFrames:nSelected
-        deviations = double(readBlock(first)) - average;
+    for blockStart = 1:blockFrames:nSelected
+        deviations = double(readBlock(blockStart)) - average;
         m2 = m2 + quant4d.internal.gather(sum(deviations.^2, 2));
     end
     pattern = cast(sqrt(m2/(nSelected-1)), dataType);
@@ -64,8 +64,8 @@ switch mode
         pattern = max(log10(abs(pattern)), 0, "includemissing");
 end
 
-    function block = readBlock(first)
-        indices = selected(first:min(first+blockFrames-1, nSelected));
+    function block = readBlock(start)
+        indices = selected(start:min(start+blockFrames-1, nSelected));
         block = data(:, indices);
         if ~unitWeights
             block = block.*cast(weights(indices).', dataType);
@@ -74,8 +74,8 @@ end
 
     function result = sumSelected()
         result = zeros(nPixels, 1);
-        for first = 1:blockFrames:nSelected
-            result = result + quant4d.internal.gather(sum(readBlock(first), 2, "double"));
+        for offset = 1:blockFrames:nSelected
+            result = result + quant4d.internal.gather(sum(readBlock(offset), 2, "double"));
         end
     end
 end

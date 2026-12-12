@@ -122,7 +122,7 @@ classdef ImageAnalysis < handle
             else
                 view.RowHeight = {'1x', 55, 25};
                 bar = uigridlayout(view, [2 7], Padding=[0 0 0 0], ...
-                    RowHeight={24 24}, ColumnWidth={102 73 105 74 66 73 '1x'});
+                    RowHeight={24 24}, RowSpacing=5, ColumnWidth={102 73 105 74 66 73 '1x'});
                 tool.Controls.Mode = uidropdown(bar, Items=["Magnitude", "Phase"], ...
                     ValueChangedFcn=@(~,~) tool.renderFFT());
                 tool.Controls.Hann = uicheckbox(bar, Text="Hann", Value=true, ...
@@ -252,8 +252,10 @@ classdef ImageAnalysis < handle
 
         function [scale, units] = scale(tool)
             [scale, units] = tool.ReadScale();
-            if ~tool.Controls.Units.Value || isempty(scale) || ...
-                    (tool.Mode == "FFT of Region" && tool.Source.UserData.space ~= "Real")
+            usable = ~isempty(scale) && string(units) ~= "px" && ...
+                (tool.Mode == "Line Profile" || tool.Source.UserData.space == "Real");
+            tool.Controls.Units.Enable = usable;
+            if ~usable || ~tool.Controls.Units.Value
                 scale = 1;
                 units = "px";
             end

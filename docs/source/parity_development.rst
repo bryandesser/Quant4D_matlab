@@ -82,9 +82,9 @@ Feature disposition
        inconsistent hints. Touched controls describe the relevant units.
    * - 17–18
      - Standalone windows and tiling remain the supported layout. Native
-       docking was accepted by the local R2026b runtime. Desktop focus,
-       platform portability and interactive dark-theme appearance still
-       need a visual check.
+       docking was accepted by the local R2026b runtime. The analysis
+       windows were inspected in light and dark themes. Desktop focus and
+       docking portability still need an interactive check.
    * - 19–21
      - Dataset revisions, tool lifetime, bounded whole-pattern and ring
        buffers, and detector-frame caching. A background scheduler is
@@ -135,5 +135,5 @@ representative datasets before closing the corresponding release gates.
 Use ``writeAnalysisExports`` to generate the interoperability case and
 ``check_analysis_exports.py`` to load it with NumPy and SciPy. The app's
 programmatic changes sit outside the paired XML layout. A desktop
-App Designer open/save check and interactive focus, geometry, and theme
-checks are still required before a release.
+App Designer open/save check and interactive focus and drag checks
+are still required before a release.
