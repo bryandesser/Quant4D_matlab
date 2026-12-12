@@ -88,6 +88,20 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
                            logical(tc.App.core.masks.Custom.A) & ~logical(tc.App.core.masks.Custom.B));
         end
 
+        function duplicateKeepsSeparateIdentityAndGeometry(tc)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewCircle);
+            menu = app.custom_detector_duplicate;
+            app.custom_detector_callbacks(struct("Source", menu, "EventName", "MenuSelected"));
+            tc.verifyEqual(string(app.CustomDetectorTable.Data.ID).', ["A" "B"])
+            first = app.core.annotations.Custom.A;
+            copy = app.core.annotations.Custom.B;
+            tc.verifyEqual(copy{1}.Center, first{1}.Center)
+            tc.verifyNotEqual(copy{1}.Color, first{1}.Color)
+            copy{1}.Center = copy{1}.Center + [1 0];
+            tc.verifyNotEqual(copy{1}.Center, first{1}.Center)
+        end
+
         function deleteSelectedMask(tc)
             tc.uiPress(tc.App.CustomDetectorNewCircle);
             tc.uiPress(tc.App.CustomDetectorNewCircle);

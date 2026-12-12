@@ -25,3 +25,8 @@ Home               Show the whole image
 Arrow keys         Pan by 5 % of the image
 Ctrl+arrow keys    Pan by 15 % of the image
 =================  ===========================================
+
+When a line profile is active, **+** and **−** change its width.
+Use **Ctrl/Command +** or **Ctrl/Command −** for zoom in the image
+window. Escape closes the analysis window, or uses the existing
+close action in Import and Export Data.

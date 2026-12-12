@@ -1025,38 +1025,20 @@ classdef Quant4DImport < matlab.apps.App
             if isfile(app.ImportFilePath.Value)
                 switch app.FileTypeButtonGroup.SelectedObject
                     case app.EMPAD
-                        app.DataFooter.Value = 1024;
+                        file = dir(app.ImportFilePath.Value);
+                        [layout, note] = quant4d.detectEmpad(app.ImportFilePath.Value, file.bytes);
                         app.ImportDataType.Value = "single";
-                        app.ImportPixelsX.Value = 128;
-                        app.ImportPixelsY.Value = 128;
-                        notes = sprintf('Pixels:\t128x128\n32-bit Real\n** EMPAD data have 1024-byte frame footers');
-                        guess_frames_from_size(app);
-                        get_dims_from_name(app, app.ImportFilePath.Value)
-
-                        % check if file size matches (i.e. likely an EMPAD
-                        % file), or if it suits better to set FrameHeader,
-                        % FrameFoot, and DataOffset to 0 (i.e. a .raw
-                        % binary file from simulation or other)
-                        file_size = app.DatasetOffset.Value ...
-                                    + (app.DataHeader.Value...
-                                       + app.ImportPixelsX.Value ...
-                                       * app.ImportPixelsY.Value ...
-                                       * app.core.byte_size.(app.ImportDataType.Value) ...
-                                       + app.DataFooter.Value ...
-                                       ) ...
-                                    * (app.ImportFramesX.Value* app.ImportFramesY.Value);
-                        if file_size > dir(app.ImportFilePath.Value).bytes
-                            test_size = app.ImportPixelsX.Value * ...
-                                        app.ImportPixelsY.Value * ...
-                                        app.ImportFramesX.Value * ...
-                                        app.ImportFramesY.Value * ...
-                                        app.core.byte_size.(app.ImportDataType.Value);
-                            if test_size == dir(app.ImportFilePath.Value).bytes
-                                app.Custom.Value = 1;
-                                app.DataFooter.Value = 0;
-                                app.DataHeader.Value = 0;
-                                app.DatasetOffset.Value = 0;
-                            end
+                        if isempty(layout)
+                            app.Custom.Value = true;
+                            get_dims_from_name(app, app.ImportFilePath.Value)
+                            notes = note;
+                        else
+                            app.DataFooter.Value = layout.footer;
+                            set([app.ImportPixelsX, app.ImportPixelsY], "Value", 128)
+                            app.ImportFramesX.Value = layout.scan(1);
+                            app.ImportFramesY.Value = layout.scan(2);
+                            notes = compose("EMPAD v%d, 128 × 128, little-endian float32, %d-byte frame footer.", ...
+                                layout.version, layout.footer) + newline + note;
                         end
 
                     case app.Medipix

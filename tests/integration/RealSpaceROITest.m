@@ -17,7 +17,7 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
     methods (Test)
         function diffractionMatchesRoi(tc, shape)
             tc.uiChoose(tc.App.RealROIShape, char(shape));
-            tc.verifyDiffraction("sum");
+            tc.verifyDiffraction("mean");
         end
 
         function invertedRoi(tc, shape)
@@ -25,7 +25,7 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.assumeNotEqual(shape, "Full Image", "Invert is disabled for the full image");
             tc.uiChoose(tc.App.RealROIShape, char(shape));
             tc.uiPress(tc.App.RealROIInvert);
-            tc.verifyDiffraction("sum");
+            tc.verifyDiffraction("mean");
         end
 
         function reducersUseOnlyRoiFrames(tc, reducer)
@@ -55,7 +55,7 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
                 tc.verifyTrue(r{1}.FixedAspectRatio);
             end
             tc.verifyEqual(string(menu.Checked), "on");
-            tc.verifyDiffraction("sum");
+            tc.verifyDiffraction("mean");
 
             hgfeval(menu.MenuSelectedFcn, menu, struct("Source", menu, "EventName", "MenuSelected"));
             tc.verifyFalse(roi.FixedAspectRatio, "unchecked: free again");
@@ -66,7 +66,7 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.uiType(tc.App.RealROIFrameX, 2);
             tc.uiType(tc.App.RealROIFrameY, 3);
             tc.verifyEqual(tc.App.core.annotations.RealROI.Real.Position, [2 3]);
-            tc.verifyDiffraction("sum");
+            tc.verifyDiffraction("mean");
         end
     end
 

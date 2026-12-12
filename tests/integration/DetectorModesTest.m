@@ -88,15 +88,15 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             end
         end
 
-        function autoCurlToleratesNaNPixels(tc)
-            % one probe position with zero counts in the annulus -> 0/0 -> NaN CoM;
-            % mean() without "omitnan" turned the whole curl curve NaN
+        function autoCurlToleratesZeroCountFrames(tc)
+            % A probe position with no counts is a zero CoM vector in Python.
             tc.App.core.data(:, 1) = 0;
             tc.chooseMode("Center of Mass");
             tc.uiPress(tc.App.ScanDirectionLock);
             tc.uiPress(tc.App.AutoCurl);
             v = tc.App.ScanDirectionSlider.Value;
             tc.verifyTrue(isscalar(v) && isfinite(v));
+            tc.verifyEqual([tc.App.core.images.CoMX(1), tc.App.core.images.CoMY(1)], [0 0]);
         end
 
         function scanRotationAppliesInDpcToo(tc)
@@ -104,7 +104,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             before = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             s0 = tc.App.ScanDirectionSpinner.Value;
             tc.uiPress(tc.App.ScanDirectionLock);
-            tc.uiType(tc.App.ScanDirectionSpinner, mod(s0 + 90 + 180, 360) - 180);   % turn by 90°
+            tc.uiType(tc.App.ScanDirectionSpinner, mod(s0 + 90 + 180, 360) - 180);   % turn by 90Â°
             after = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             k = q4dtest.AppTestCase.fieldRatio(after, before);
             tc.verifyEqual(abs(angle(k)), pi/2, "AbsTol", deg2rad(2));

@@ -276,11 +276,13 @@ classdef Quant4DSettings < matlab.apps.App
                 if isequal(id, app.DisplayImage.Value)
                     app.ImageStatistics.Value = ax.UserData.name;
                 end
+                app.core.MainApp.update_line_scan(id, [])
+                app.core.MainApp.refresh_image_analysis(id, false)
                 return;
             end
 
             % Raw array is column-major; transposed to row-major `im`
-            im = app.core.images.(id)';
+            im = double(app.core.images.(id).');
 
             % special case for color mixing custom masks
             if strcmp(app.core.MainApp.Mode.Value, "Custom") && strcmp(app.core.MainApp.CustomDetectorInterMask.Value, "Color Mix")
@@ -317,7 +319,7 @@ classdef Quant4DSettings < matlab.apps.App
             
             % Brightness between -0.5 and 0.5; Contrast between -Inf and 0.5
             image_brightness = (user_data.brightness-50)/100;
-            image_contrast = log2(max(realmin(), user_data.contrast/50))/2; % Avoid log2(0)
+            image_contrast = log2(max(double(eps("single")), user_data.contrast/50))/2;
             
             % Display limits from brightness/contrast; have the same magnitude to the raw image `im`
             image_low = image_min - (image_brightness - image_contrast)*image_range;
@@ -342,9 +344,14 @@ classdef Quant4DSettings < matlab.apps.App
                 im_norm = double(im > im_norm);
             end
             
+            valid = isfinite(im);
+            if ismatrix(im)
+                im_norm(~valid) = 0;
+            end
             % Plot the row-major array as row-major `image` and apply gamma
             im_display = imagesc(ax, ...
                                  im_norm.^user_data.gamma, ...
+                                 "ContextMenu", ax.ContextMenu, ...
                                  "Tag", "Image "+user_data.space+" "+user_data.type);
             
             % Plot the background, which zooms with the image, for images that rely on `AlphaData` shading
@@ -352,6 +359,7 @@ classdef Quant4DSettings < matlab.apps.App
                               [0.5 ax.XLim(2) ax.XLim(2) 0.5], ...
                               [0.5 0.5 ax.YLim(2) ax.YLim(2)], ...
                               "k", ...
+                              "ContextMenu", ax.ContextMenu, ...
                               "Tag", "Image "+user_data.space+" "+user_data.type);
 
             % Plot mask opacity on non-mask/non-preview image
@@ -360,6 +368,10 @@ classdef Quant4DSettings < matlab.apps.App
                 im_display.AlphaData = (1-user_data.mask_opacity/100)*(1-logical(mask))+logical(mask);
             end
             
+            if ismatrix(im)
+                im_display.AlphaData = im_display.AlphaData.*valid;
+            end
+
             % Shade CoM/DPC Phase with Magnitude
             if id == "CoMPhMag"
                 im_display.AlphaData = im_display.AlphaData.*app.core.images.CoMMagNorm';
@@ -377,6 +389,8 @@ classdef Quant4DSettings < matlab.apps.App
 
             % Scale bar (diffraction and real-space windows)
             app.core.MainApp.draw_scale_bar(id)
+            app.core.MainApp.update_line_scan(id, app.core.images.(id).')
+            app.core.MainApp.refresh_image_analysis(id, false)
             
             % Only update statistics if not in changing Event AND it is the "selected" image
             if isequal(id, app.DisplayImage.Value) && app.core.MainApp.is_static_event(event)
@@ -1277,7 +1291,7 @@ classdef Quant4DSettings < matlab.apps.App
                     % zero the NaNs of the preview (this used to zero app.data, i.e. the
                     % previously loaded dataset, and left the preview unchanged)
                     if strcmp(selection,'Set NaNs to 0')
-                        app.core.images.Preview(isnan(app.core.images.Preview)) = 0;
+                        app.core.images.Preview(~isfinite(app.core.images.Preview)) = 0;
                         plot_image(app, event, "Preview")
                     end
 
@@ -1287,7 +1301,7 @@ classdef Quant4DSettings < matlab.apps.App
                     % Check data NaN/Inf, ask whether to sway byte-order
                     selection = app.core.MainApp.check_NaN(app.core.images.Diffraction, false);
                     if strcmp(selection,'Set NaNs to 0')
-                        app.core.data(isnan(app.core.data(:)))=0;
+                        app.core.MainApp.clean_dataset_nonfinite()
                     end
 
             end

@@ -30,6 +30,8 @@ Contents
    custom_apertures
    rois
    export
+   analysis_tools
+   parity_development
    api
    changelog
    license

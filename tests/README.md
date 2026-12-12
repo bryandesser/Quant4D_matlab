@@ -20,7 +20,7 @@ tests/
 ├── integration/                matlab.uitest: Startup, ImportPipeline, DetectorModes,
 │                               RealSpaceROI, Display, DatasetOptions, CustomDetector, SaveExport
 ├── gpu/                        GpuParityTest (TestTags GPU; skipped without a usable GPU)
-└── data/                       small DM3/DM4 fixtures (generate with Python tests/dm_writer.py)
+└── data/                       synthetic DM3/DM4 ramps from Python tests/dm_writer.py
 ```
 
 Run from the repo root:
@@ -42,3 +42,7 @@ Conventions
 - Answer a dialog before triggering it: `q4dtest.dialogs("queue", "quest", "Continue")`.
   Unqueued dialogs return their default button. `q4dtest.dialogs("shown")` lists what was shown.
 - Synthetic data only, deliberately non-square in both spaces so any x/y swap fails a test.
+
+Python parity fixtures, export round-trip checks, and the performance harness
+are in `tests/parity/`. See [Python parity development](../docs/source/parity_development.rst)
+for the pinned revisions and numerical contracts.
