@@ -1,7 +1,8 @@
-classdef ProgressDialogTest < matlab.uitest.TestCase   % uitest: press() for the Cancel button
+classdef ProgressDialogTest < matlab.unittest.TestCase & matlab.uitest.internal.GestureProvider
     %PROGRESSDIALOGTEST  quant4d.ProgressDialog, the progress window that
     %   replaced waitbar() (whose Java figure ran out of memory on GPU-less Windows).
     %   The dialog lives in its own small window, centred over a visible app window.
+    % Exercise Cancel with a real gesture without locking newly created figures.
 
     properties
         Fig

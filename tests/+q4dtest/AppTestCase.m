@@ -1,5 +1,7 @@
-classdef AppTestCase < matlab.uitest.TestCase
+classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.GestureProvider
     %APPTESTCASE  Base class for GUI integration tests (Python equivalent: tests/conftest.py).
+    % Keep gesture support without automatically locking every new uifigure.
+    % On R2026b the lock can stall startup while MATLAB is drawing the figures.
     %
     %   * puts src/ and the dialog stubs (tests/stubs) on the path, so no test ever blocks on
     %     a modal dialog; script answers with q4dtest.dialogs("queue", kind, answer)
