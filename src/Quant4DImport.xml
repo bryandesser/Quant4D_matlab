@@ -6,7 +6,6 @@
         <Name>'Import Data'</Name>
         <Position>[1 1 652 552]</Position>
         <Resize>'off'</Resize>
-        <Visible>'off'</Visible>
         <Children>
             <GridLayout name='Import_FigGrid'>
                 <ColumnWidth>{'1x'}</ColumnWidth>
@@ -896,4 +895,6 @@
     <InternalData>
         <AppId>d7cb8d8c-2f44-5250-9c2d-e43870450669</AppId>
     </InternalData>
+    <!-- Thumbnail is used by file previewers. To change how the thumbnail is captured or stored, use the App Details dialog box in App Designer. -->
+    <Thumbnail autoCapture='true'></Thumbnail>
 </MATLABApp>

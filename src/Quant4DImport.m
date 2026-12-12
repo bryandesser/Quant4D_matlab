@@ -768,7 +768,7 @@ classdef Quant4DImport < matlab.apps.App
             app.EnabledListener = addlistener(core, "EnabledChanged", @(~,~) enabled_changed(app));
         end
 
-        % Window close: hide it (Settings) or cancel/close it like its own button (Import, Export)
+        % Close request function: Import_Fig
         function close_request(app, event)
             % Parameters:
             %    app (Quant4DImport)
@@ -779,8 +779,7 @@ classdef Quant4DImport < matlab.apps.App
             import_callbacks(app, struct("Source", app.CancelImport, "EventName", 'ButtonPushed'));
         end
 
-        % Callback function: CancelImport, ImportData, ReimportMenu, 
-        % ...and 1 other component
+        % Button pushed function: CancelImport, ImportData
         function import_callbacks(app, event)
             % Function called when the user clicks ImportData,
             % CancelImport, or ShowImportWindow (on the main UI). 
@@ -1438,11 +1437,11 @@ classdef Quant4DImport < matlab.apps.App
             app.core.MainApp.debug_toc(event, "", debug_time)
         end
 
-        % Callback wired from this window; handled by Quant4DSettings
+        % Value changed function: ImportScanStep, ImportScanUnits, 
+        % ...and 1 other component
         function calibration_callbacks(app, event)
             app.core.SettingsApp.calibration_callbacks(event)
         end
-
     end
 
     % App creation

@@ -133,7 +133,21 @@ recovery under controlled memory pressure, and foreground latency with
 representative datasets before closing the corresponding release gates.
 
 Use ``writeAnalysisExports`` to generate the interoperability case and
-``check_analysis_exports.py`` to load it with NumPy and SciPy. The app's
-programmatic changes sit outside the paired XML layout. A desktop
-App Designer open/save check and interactive focus and drag checks
-are still required before a release.
+``check_analysis_exports.py`` to load it with NumPy and SciPy.
+
+GUI regression and App Designer
+-------------------------------
+
+The R2026b Update 3 GUI suite covered 104 integration cases. The
+footerless EMPAD v2 test initially expected the old Custom classification.
+After it was updated to check both scan axes and import the data, the
+corrected case passed. The combined result was 103 passes and one expected
+skip for full-image ROI inversion.
+
+App Designer opened and saved disposable copies of all four plain-text
+app pairs. Synchronizing the Import callback headings and its generated
+XML cleared an external-edit warning that also occurred before parity.
+The Import startup callback still hides its window. All pairs matched
+the source after the final save, allowing for line ending conversion.
+Interactive focus, drag and docking behavior across platforms remains
+a separate release check.
