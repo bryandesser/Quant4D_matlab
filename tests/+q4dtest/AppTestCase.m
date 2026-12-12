@@ -285,6 +285,18 @@ classdef AppTestCase < matlab.uitest.TestCase
             delete(findall(groot, "Tag", "q4dtest-dialog"));
             delete(timerfindall("Name", "Import"));
             delete(timerfindall("Name", "Export"));
+
+            % Any window still open now leaked from the app (hidden ones too: findall sees
+            % HandleVisibility "off"). Over 100+ launches leaked windows build up in MATLAB's
+            % renderer, which is when the intermittent "graphics timeout" hangs started; name
+            % them so the leak can be fixed, then close them.
+            leftover = findall(groot, "Type", "figure");
+            if ~isempty(leftover)
+                names = strjoin(compose("'%s' (%s)", string({leftover.Name}), string({leftover.Tag})), ", ");
+                warning("q4dtest:leftoverFigures", "%d window(s) left open after closing the app: %s", ...
+                    numel(leftover), names);
+                delete(leftover);
+            end
         end
     end
 end
