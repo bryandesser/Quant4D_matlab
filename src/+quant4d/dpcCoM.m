@@ -29,8 +29,9 @@ arguments
     scanRotationDeg (1,1) double = 0
 end
 w = cast([double(annularMask(:)).'; double(segMasks)], quant4d.internal.dataClass(data));
-signals = quant4d.internal.gather(w*data);                       % (1 + segments) x frames
-fractions = signals(2:end, :)./signals(1, :);
+signals = quant4d.internal.projectWeights(w, data);                       % (1 + segments) x frames
+norm = max(signals(1, :), cast(eps("single"), "like", signals), "includemissing");
+fractions = signals(2:end, :)./norm;
 com = (fractions.' * centroids) * quant4d.internal.rotation(scanRotationDeg);
 comx = reshape(com(:, 1), nFrames);
 comy = reshape(com(:, 2), nFrames);

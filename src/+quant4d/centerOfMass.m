@@ -2,7 +2,7 @@ function [comx, comy] = centerOfMass(data, mask, center, nFrames, opts)
 %CENTEROFMASS Centre-of-mass images from a masked detector ("Center of Mass" mode).
 %
 % Same maths as the "CoM" branch of the app's integrate_CoM. Frames with no counts
-% inside the mask give NaN.
+% inside the mask give zero.
 %
 % Usage::
 %
@@ -34,11 +34,12 @@ nPixels = size(mask);
 if opts.FlipY
     y = -y;
 end
-m = double(mask(:));
+m = double(logical(mask(:)));
 w = cast([m, x(:).*m, y(:).*m].', quant4d.internal.dataClass(data));
 
-moments = quant4d.internal.gather(w*data);                       % 3 x frames
-com = (moments(2:3, :)./moments(1, :)).' * quant4d.internal.rotation(opts.ScanRotation);
+moments = quant4d.internal.projectWeights(w, data);                       % 3 x frames
+norm = max(moments(1, :), cast(eps("single"), "like", moments), "includemissing");
+com = (moments(2:3, :)./norm).' * quant4d.internal.rotation(opts.ScanRotation);
 comx = reshape(com(:, 1), nFrames);
 comy = reshape(com(:, 2), nFrames);
 end

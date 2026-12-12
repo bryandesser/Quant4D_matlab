@@ -23,14 +23,12 @@ classdef PhysicsTest < matlab.unittest.TestCase
             tc.verifyEqual(icom, phi - mean(phi, "all"), "AbsTol", 1e-10);
         end
 
-        function dCoMIsLaplacian(tc, gridSize)
-            [phi, gx, gy] = PhysicsTest.periodicPotential(gridSize);
+        function dCoMUsesFiniteDifferenceDivergence(tc, gridSize)
+            [~, gx, gy] = PhysicsTest.periodicPotential(gridSize);
             [~, dcom] = quant4d.integrateCoM(gx, gy);
-            n = gridSize;
-            [KX, KY] = ndgrid(ifftshift((0:n(1)-1) - floor(n(1)/2)).'/n(1), ...
-                              ifftshift((0:n(2)-1) - floor(n(2)/2))/n(2));
-            lap = real(ifft2(-4*pi^2*(KX.^2 + KY.^2).*fft2(phi)));
-            tc.verifyEqual(dcom, lap, "AbsTol", 1e-10);
+            [~, dx] = gradient(gx);
+            [dy, ~] = gradient(gy);
+            tc.verifyEqual(dcom, dx + dy, "AbsTol", 1e-12);
         end
 
         function bandPassRemovesOutOfBand(tc)

@@ -64,29 +64,61 @@ s = opts.Sampling;
 data = zeros([nPix nFr], outType);
 cancelled = false;
 
-% one h5read per scan row: few calls, and only the selected frames are transferred
-for j = 1:numel(ry)
-    if numel(sz) == 4
-        rows = h5read(path, dataset, [kx(1) opts.PixelStart(2) rx(1) ry(j)], ...
-                      [pixCount numel(rx) 1], [1 1 s 1]);
-        rows = reshape(rows, pixCount(1), pixCount(2), numel(rx));
-    else
-        first = (ry(j) - 1)*scan(1) + rx(1);
-        rows = h5read(path, dataset, [kx(1) opts.PixelStart(2) first], ...
-                      [pixCount numel(rx)], [1 1 s]);
-    end
-    rows = cast(rows, outType);
-    for i = 1:numel(rx)
-        data(:, :, i, j) = quant4d.internal.bin(rows(:, :, i), opts.Binning);
-    end
-
-    if ~isempty(opts.Progress)
-        tf = opts.Progress(j, numel(ry));
-        if ~isempty(tf) && ~tf
-            cancelled = true;
-            data = [];
-            return
+% Bound the temporary slab even when a full scan row would be large.
+bytesPerFrame = prod(pixCount)*(quant4d.internal.byteSize(cls) + quant4d.internal.byteSize(outType));
+framesPerRead = max(1, floor(32*1024^2/bytesPerFrame));
+rowsPerRead = floor(framesPerRead/numel(rx));
+if numel(sz) == 4 && rowsPerRead > 1
+    % Group adjacent requested scan rows while the complete slab fits.
+    for firstRow = 1:rowsPerRead:numel(ry)
+        lastRow = min(firstRow+rowsPerRead-1, numel(ry));
+        rowCount = lastRow-firstRow+1;
+        slab = h5read(path, dataset, [kx(1) opts.PixelStart(2) rx(1) ry(firstRow)], ...
+            [pixCount numel(rx) rowCount], [1 1 s s]);
+        slab = reshape(cast(slab, outType), [pixCount numel(rx) rowCount]);
+        for j = firstRow:lastRow
+            for i = 1:numel(rx)
+                data(:,:,i,j) = quant4d.internal.bin(slab(:,:,i,j-firstRow+1), opts.Binning);
+            end
+            if ~keepGoing(opts.Progress, j, numel(ry))
+                cancelled = true;
+                data = [];
+                return
+            end
         end
     end
+    return
+end
+for j = 1:numel(ry)
+    for first = 1:framesPerRead:numel(rx)
+        last = min(first+framesPerRead-1, numel(rx));
+        count = last-first+1;
+        if numel(sz) == 4
+            rows = h5read(path, dataset, [kx(1) opts.PixelStart(2) rx(first) ry(j)], ...
+                          [pixCount count 1], [1 1 s 1]);
+        else
+            frame = (ry(j) - 1)*scan(1) + rx(first);
+            rows = h5read(path, dataset, [kx(1) opts.PixelStart(2) frame], ...
+                          [pixCount count], [1 1 s]);
+        end
+        rows = reshape(cast(rows, outType), pixCount(1), pixCount(2), count);
+        for i = first:last
+            data(:, :, i, j) = quant4d.internal.bin(rows(:, :, i-first+1), opts.Binning);
+        end
+    end
+
+    if ~keepGoing(opts.Progress, j, numel(ry))
+        cancelled = true;
+        data = [];
+        return
+    end
+end
+end
+
+function keep = keepGoing(progress, row, total)
+keep = true;
+if ~isempty(progress)
+    value = progress(row, total);
+    keep = isempty(value) || value;
 end
 end

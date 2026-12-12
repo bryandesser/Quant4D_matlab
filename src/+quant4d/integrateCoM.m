@@ -19,7 +19,8 @@ function [icom, dcom] = integrateCoM(comx, comy, band)
 %
 % Returns:
 %     icom (double) : integrated CoM [rx ry], zero mean
-%     dcom (double) : divergence of the CoM field [rx ry]
+%     dcom (double) : finite-difference divergence of the CoM field [rx ry].
+%         Empty if either scan axis lacks the two samples required by Python.
 arguments
     comx (:,:) {mustBeNumeric}
     comy (:,:) {mustBeNumeric, mustBeEqualSize(comx, comy)}
@@ -31,17 +32,38 @@ kx = ifftshift((0:nx - 1) - floor(nx/2)).' / nx;   % cycles/pixel, k = 0 at inde
 ky = ifftshift((0:ny - 1) - floor(ny/2)) / ny;
 [KX, KY] = ndgrid(kx, ky);
 k2 = KX.^2 + KY.^2;
-tol = 1e-9;                       % so a cut exactly at a grid frequency keeps that frequency
-pass = sqrt(k2) >= band(1)*(1 - tol) & sqrt(k2) <= band(2)*(1 + tol);
-
-num = (KX.*fft2(comx) + KY.*fft2(comy)) .* pass;
-
+radius = sqrt(k2);
+pass = radius >= band(1) & radius <= band(2);
+num = KX.*fft2(comx) + KY.*fft2(comy);
 k2(1, 1) = 1;                     % DC carries no gradient information
 F = num ./ (2i*pi*k2);
 F(1, 1) = 0;
 icom = real(ifft2(F));
 
-dcom = real(ifft2(2i*pi*num));
+filter = ~all(pass, "all");
+if filter
+    icom = real(ifft2(fft2(icom).*pass));
+end
+
+dcom = [];
+if nargout > 1 && nx >= 2 && ny >= 2
+    % Python uses centred finite differences and first-order differences at the edges.
+    dcom = derivative(comx, 1) + derivative(comy, 2);
+    if filter
+        dcom = real(ifft2(fft2(dcom).*pass));
+    end
+end
+end
+
+function value = derivative(field, dimension)
+if dimension == 2
+    value = derivative(field.', 1).';
+    return
+end
+value = zeros(size(field), "like", field);
+value(1, :) = field(2, :) - field(1, :);
+value(end, :) = field(end, :) - field(end-1, :);
+value(2:end-1, :) = (field(3:end, :) - field(1:end-2, :))/2;
 end
 
 function mustBeEqualSize(a, b)

@@ -83,7 +83,32 @@ closer = onCleanup(@() fclose(fid));
 data = zeros([nPix nFr], outType);
 cancelled = false;
 
-if order(1) == 'k'
+if strcmp(order, 'kr') && opts.Header == 0 && opts.Footer == 0 && opts.Sampling == 1
+    % A contiguous run of scan positions can be read with one seek and fread.
+    % Budget both the size on disk and the expanded numeric output.
+    framesPerRead = max(1, floor(32*1024^2/(blockElems*max(bytes, quant4d.internal.byteSize(outType)))));
+    total = numel(rx)*numel(ry);
+    done = 0;
+    for j = 1:numel(ry)
+        for first = 1:framesPerRead:numel(rx)
+            last = min(first+framesPerRead-1, numel(rx));
+            count = last-first+1;
+            outer = (rx(first)-1) + (ry(j)-1)*fileSize(3);
+            block = readBlock(fid, opts.Offset + outer*blockBytes, ...
+                [blockElems count], precision, path);
+            block = reshape(block, [fileSize(1:2) count]);
+            for i = first:last
+                data(:, :, i, j) = quant4d.internal.bin(block(kx, ky, i-first+1), opts.Binning);
+                done = done + 1;
+                if ~keepGoing(opts.Progress, done, total)
+                    cancelled = true;
+                    data = [];
+                    return
+                end
+            end
+        end
+    end
+elseif order(1) == 'k'
     % -------- frames contiguous: one block per probe position --------
     total = numel(rx)*numel(ry);
     done = 0;

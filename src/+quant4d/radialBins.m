@@ -28,7 +28,7 @@ arguments
     maxRadius (1,1) double {mustBeNonnegative}
 end
 [x, y] = ndgrid(1:nPixels(1), 1:nPixels(2));
-r = hypot(x(:) - center(1), y(:) - center(2));
+r = sqrt((x(:) - center(1)).^2 + (y(:) - center(2)).^2);
 
 nBins = floor(maxRadius/stepPx) + 1;            % last ring holds r == maxRadius too
 edges = (0:nBins)*stepPx;
