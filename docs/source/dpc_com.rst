@@ -29,10 +29,10 @@ direction can be swapped by enabling or disabling the |swap_y| icon, which
 inverts the y-axis scan direction. When the curl is the same for both
 handedness choices (a symmetric field), **Auto** keeps the current setting.
 
-.. |lock| image:: ../../src/icons/lock.png
+.. |lock| image:: ../../src/icons/lock.svg
     :height: 2ex
     :class: no-scaled-link
-.. |swap_y| image:: ../../src/icons/axis-y.png
+.. |swap_y| image:: ../../src/icons/axis-y.svg
     :height: 2ex
     :class: no-scaled-link
 
@@ -98,7 +98,7 @@ The name of the images will automatically update to reflect the current mode
 
 Vector overlays
 ***************
-.. |colorpicker| image:: ../../src/icons/colorPicker.png
+.. |colorpicker| image:: ../../src/icons/colorPicker.svg
     :height: 2ex
     :class: no-scaled-link
 

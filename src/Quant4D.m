@@ -2242,6 +2242,9 @@ classdef Quant4D < matlab.apps.App
             end
 
             selection = "";
+
+            % Quant4D's title-bar icon rather than MATLAB's on the dialog
+            restore_icon = quant4d.dialogIcon(); %#ok<NASGU>
             
             % Set global default UI font size temporarily
             font_size = 9.5;
@@ -2286,6 +2289,9 @@ classdef Quant4D < matlab.apps.App
                                title_name, ...
                                icon, ...
                                struct('WindowStyle','modal','Interpreter','tex'));
+                    if isprop(f, "Icon")
+                        f.Icon = quant4d.windowIcon("app");
+                    end
 
                     % Enable windows when the notification is gone
                     f.DeleteFcn = {@(~,~) enable_windows(app,true)};
@@ -2629,6 +2635,12 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Settings.Position = pos.Settings;
             app.core.figures.Import.Position = pos.Import;
             app.core.figures.Save.Position = pos.Save;
+            if app.Mode.Value == "Preview"
+                % Startup left the importer hidden (see `detector_mode_callbacks()`): show it in place
+                app.core.figures.Import.Visible = "on";
+                drawnow
+                app.core.figures.Import.Position = pos.Import;
+            end
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -2871,16 +2883,21 @@ classdef Quant4D < matlab.apps.App
             app.core.ui_groups.real_axes = arrayfun(@(x) app.core.image_axes.(x), app.core.ui_groups.real_id);
 
             % set title bar icons
-            app.Quant4D_Fig.Icon = reshape(app.core.sys_constants.background_color,[1,1,3]);
-            app.core.figures.Settings.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'settings.png');
-            app.core.figures.Save.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'save.png');
-            app.core.figures.Import.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'import.png');
-            app.core.figures.ColorWheel.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'colorwheel.png');
-            set(arrayfun(@(x) app.core.figures.(x), app.core.ui_groups.real_id),'Icon',fullfile(fileparts(mfilename('fullpath')), 'icons', 'image.png'))
-            app.core.figures.Diffraction.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Diffraction_Pattern.png');
-            app.core.figures.Preview.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Diffraction_Pattern.png');
-            app.core.figures.DiffractionMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
-            app.core.figures.RealMask.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'Aperture.png');
+            % (the Python version's window icons, icons/windows: app, settings, import, export,
+            % diffraction, real space, masks, CoM)
+            window_icon = @quant4d.windowIcon;
+            app.Quant4D_Fig.Icon = window_icon("app");
+            app.core.figures.Settings.Icon = window_icon("settings");
+            app.core.figures.Save.Icon = window_icon("export");
+            app.core.figures.Import.Icon = window_icon("import");
+            app.core.figures.ColorWheel.Icon = window_icon("com");
+            set(arrayfun(@(x) app.core.figures.(x), app.core.ui_groups.real_id), 'Icon', window_icon("realspace"))
+            com_id = app.core.ui_groups.real_id(startsWith(app.core.ui_groups.real_id, ["CoM" "iCoM" "dCoM"]));
+            set(arrayfun(@(x) app.core.figures.(x), com_id), 'Icon', window_icon("com"))
+            app.core.figures.Diffraction.Icon = window_icon("diffraction");
+            app.core.figures.Preview.Icon = window_icon("diffraction");
+            app.core.figures.DiffractionMask.Icon = window_icon("mask");
+            app.core.figures.RealMask.Icon = window_icon("mask");
 
             % Button icons and images, which App Designer stores relative to the app
             quant4d.fixIconPaths(app, fileparts(mfilename('fullpath')), "Quant4D.xml")
@@ -3969,6 +3986,10 @@ classdef Quant4D < matlab.apps.App
 
             % make main app UI visible
             debug_time2 = tic;
+            % Flush pending drawing first: under `buildtool test`, MATLAB's GUI test framework
+            % locks a window as it is shown and waits for its view to report ready, which now and
+            % then never happened while other windows were still being drawn (a hang inside MATLAB)
+            drawnow
             app.Quant4D_Fig.Visible = "on";
             clear remove_splash   % closes the "Starting Quant4D" window
             debug_toc(app, [], "Visible finished", debug_time2)
@@ -4164,8 +4185,12 @@ classdef Quant4D < matlab.apps.App
                 % Preview panel, preview image and Settings: only once a file is chosen
                 show_preview_windows(app)
 
-                % The importer goes on top of the preview image it shares the screen with
-                figure(app.core.figures.Import)
+                % The importer goes on top of the preview image it shares the screen with.
+                % Not while starting up: `place_app_windows()` shows it once it is in place,
+                % drawn at its own size (shown earlier, its layout was drawn garbled first)
+                if app.Quant4D_Fig.Visible == "on"
+                    figure(app.core.figures.Import)
+                end
             else
                 % Note current mode
                 app.core.common_parameters.detector_mode = app.Mode.Value;
@@ -4555,10 +4580,12 @@ classdef Quant4D < matlab.apps.App
                     move_annular_detector(event.Source, event)
 
                 case app.ScanDirectionLock
+                    icons = fullfile(fileparts(mfilename('fullpath')), 'icons');
+                    theme = quant4d.figureTheme(app.Quant4D_Fig);
                     if app.ScanDirectionLock.Value
-                        app.ScanDirectionLock.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'unlock.png'); 
+                        app.ScanDirectionLock.Icon = quant4d.iconFile(icons, 'unlock.svg', theme);
                     else
-                        app.ScanDirectionLock.Icon = fullfile(fileparts(mfilename('fullpath')), 'icons', 'lock.png');
+                        app.ScanDirectionLock.Icon = quant4d.iconFile(icons, 'lock.svg', theme);
                     end
 
                     % Flag scan directions as aligned

@@ -334,7 +334,7 @@
                                         </Children>
                                     </Panel>
                                     <Image name='AlignmentHelpIcon'>
-                                        <ImageSource>'help.png'</ImageSource>
+                                        <ImageSource>'help.svg'</ImageSource>
                                         <Layout>
                                             <Column>1</Column>
                                             <Row>3</Row>
@@ -595,7 +595,7 @@
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
                                                     </Slider>
                                                     <StateButton name='FlipScanDirectionY'>
-                                                        <Icon>'axis-y.png'</Icon>
+                                                        <Icon>'axis-y.svg'</Icon>
                                                         <Layout>
                                                             <Column>8</Column>
                                                             <Row>1</Row>
@@ -641,7 +641,7 @@
                                                         <Text>'Auto'</Text>
                                                     </Button>
                                                     <StateButton name='ScanDirectionLock'>
-                                                        <Icon>'lock.png'</Icon>
+                                                        <Icon>'lock.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>1</Row>
@@ -710,7 +710,7 @@
                                                         <Text>'Outer Radius'</Text>
                                                     </Label>
                                                     <StateButton name='AnnularRadiusLink'>
-                                                        <Icon>'link.png'</Icon>
+                                                        <Icon>'link.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>4</Row>
@@ -842,7 +842,7 @@
                                                                 <Text>'Mirror Rotation'</Text>
                                                             </Label>
                                                             <StateButton name='VirtualApertureMirror'>
-                                                                <Icon>'mirrored.png'</Icon>
+                                                                <Icon>'mirrored.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -905,7 +905,7 @@
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
                                                             <StateButton name='VirtualApertureInvert'>
-                                                                <Icon>'invertColors.png'</Icon>
+                                                                <Icon>'invertColors.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>7</Column>
                                                                     <Row>1</Row>
@@ -916,7 +916,7 @@
                                                             </StateButton>
                                                             <Button name='VirtualApertureRotateCW'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'right_rotate.png'</Icon>
+                                                                <Icon>'right_rotate.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>5</Column>
                                                                     <Row>1</Row>
@@ -935,7 +935,7 @@
                                                             </DropDown>
                                                             <Button name='VirtualApertureRotateCCW'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'left_rotate.png'</Icon>
+                                                                <Icon>'left_rotate.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>3</Column>
                                                                     <Row>1</Row>
@@ -944,7 +944,7 @@
                                                             </Button>
                                                             <Button name='VirtualApertureReset'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
-                                                                <Icon>'home.png'</Icon>
+                                                                <Icon>'home.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -1095,7 +1095,7 @@
                                                 <RowSpacing>1</RowSpacing>
                                                 <Children>
                                                     <StateButton name='CustomDetectorAxis'>
-                                                        <Icon>'centreAxis.png'</Icon>
+                                                        <Icon>'centreAxis.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>2</Row>
@@ -1105,7 +1105,7 @@
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <StateButton name='CustomDetectorTranspose'>
-                                                        <Icon>'transpose.png'</Icon>
+                                                        <Icon>'transpose.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>4</Row>
@@ -1114,7 +1114,7 @@
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <StateButton name='CustomDetectorFlipVertical'>
-                                                        <Icon>'mirrorVert.png'</Icon>
+                                                        <Icon>'mirrorVert.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>3</Row>
@@ -1123,7 +1123,7 @@
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <StateButton name='CustomDetectorFlipHorizontal'>
-                                                        <Icon>'mirrorHorz.png'</Icon>
+                                                        <Icon>'mirrorHorz.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
                                                             <Row>2</Row>
@@ -1133,7 +1133,7 @@
                                                     </StateButton>
                                                     <Button name='CustomDetectorColor'>
                                                         <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                        <Icon>'colorPicker.png'</Icon>
+                                                        <Icon>'colorPicker.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>5</Row>
@@ -1142,7 +1142,7 @@
                                                         <Tooltip>'Change color of current mask display'</Tooltip>
                                                     </Button>
                                                     <StateButton name='CustomDetectorInvert'>
-                                                        <Icon>'invertColors.png'</Icon>
+                                                        <Icon>'invertColors.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>4</Row>
@@ -1163,7 +1163,7 @@
                                                         <RowName>{}</RowName>
                                                     </Table>
                                                     <StateButton name='CustomDetectorMirror'>
-                                                        <Icon>'mirrored.png'</Icon>
+                                                        <Icon>'mirrored.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
                                                             <Row>3</Row>
@@ -1185,7 +1185,7 @@
                                                         <Children>
                                                             <Button name='CustomDetectorRotateCW'>
                                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                                <Icon>'right_rotate.png'</Icon>
+                                                                <Icon>'right_rotate.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>6</Column>
                                                                     <Row>1</Row>
@@ -1195,7 +1195,7 @@
                                                             </Button>
                                                             <Button name='CustomDetectorRotateCCW'>
                                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                                <Icon>'left_rotate.png'</Icon>
+                                                                <Icon>'left_rotate.svg'</Icon>
                                                                 <Layout>
                                                                     <Column>5</Column>
                                                                     <Row>1</Row>
@@ -1266,7 +1266,7 @@
                                             <Button name='CustomDetectorDeleteMask'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
                                                 <ContextMenu>CDDelContext</ContextMenu>
-                                                <Icon>'delete.png'</Icon>
+                                                <Icon>'delete.svg'</Icon>
                                                 <Layout>
                                                     <Column>6</Column>
                                                     <Row>1</Row>
@@ -1294,7 +1294,7 @@
                                             </Label>
                                             <Button name='ShowDiffractionMaskWindow'>
                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                <Icon>'Aperture.png'</Icon>
+                                                <Icon>'Aperture.svg'</Icon>
                                                 <Layout>
                                                     <Column>1</Column>
                                                     <Row>1</Row>
@@ -1319,7 +1319,7 @@
                                         <Children>
                                             <Button name='CustomDetectorNewGridNoCenter'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'grid_no_tb.png'</Icon>
+                                                <Icon>'grid_no_tb.svg'</Icon>
                                                 <Layout>
                                                     <Column>4</Column>
                                                     <Row>1</Row>
@@ -1329,7 +1329,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewMath'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'math.png'</Icon>
+                                                <Icon>'math.svg'</Icon>
                                                 <Layout>
                                                     <Column>9</Column>
                                                     <Row>1</Row>
@@ -1339,7 +1339,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewFromFile'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'openMask.png'</Icon>
+                                                <Icon>'openMask.svg'</Icon>
                                                 <Layout>
                                                     <Column>8</Column>
                                                     <Row>1</Row>
@@ -1349,7 +1349,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewPolygon'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'poly.png'</Icon>
+                                                <Icon>'poly.svg'</Icon>
                                                 <Layout>
                                                     <Column>7</Column>
                                                     <Row>1</Row>
@@ -1359,7 +1359,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewWedge'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'wedge.png'</Icon>
+                                                <Icon>'wedge.svg'</Icon>
                                                 <Layout>
                                                     <Column>6</Column>
                                                     <Row>1</Row>
@@ -1369,7 +1369,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewBandpass'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'bandpass.png'</Icon>
+                                                <Icon>'bandpass.svg'</Icon>
                                                 <Layout>
                                                     <Column>5</Column>
                                                     <Row>1</Row>
@@ -1379,7 +1379,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewGrid'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'grid.png'</Icon>
+                                                <Icon>'grid.svg'</Icon>
                                                 <Layout>
                                                     <Column>3</Column>
                                                     <Row>1</Row>
@@ -1389,7 +1389,7 @@
                                             </Button>
                                             <Button name='CustomDetectorNewCircle'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <Icon>'circle.png'</Icon>
+                                                <Icon>'circle.svg'</Icon>
                                                 <Layout>
                                                     <Column>2</Column>
                                                     <Row>1</Row>
@@ -1514,7 +1514,7 @@
                                             </GridLayout>
                                             <Button name='ShowRealMaskWindow'>
                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                <Icon>'Aperture.png'</Icon>
+                                                <Icon>'Aperture.svg'</Icon>
                                                 <Layout>
                                                     <Column>1</Column>
                                                     <Row>1</Row>
@@ -1524,7 +1524,7 @@
                                                 <Tooltip>'Show Real-space Mask'</Tooltip>
                                             </Button>
                                             <StateButton name='RealROIInvert'>
-                                                <Icon>'invertColors.png'</Icon>
+                                                <Icon>'invertColors.svg'</Icon>
                                                 <Layout>
                                                     <Column>3</Column>
                                                     <Row>1</Row>
@@ -1584,7 +1584,7 @@
                         <Children>
                             <Button name='ShowSettingsWindow'>
                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                <Icon>'settings.png'</Icon>
+                                <Icon>'settings.svg'</Icon>
                                 <Layout>
                                     <Column>7</Column>
                                     <Row>1</Row>
@@ -1595,7 +1595,7 @@
                             </Button>
                             <Button name='UpdateImages'>
                                 <ButtonPushedFcn>update_images</ButtonPushedFcn>
-                                <Icon>'refresh.png'</Icon>
+                                <Icon>'refresh.svg'</Icon>
                                 <Layout>
                                     <Column>4</Column>
                                     <Row>1</Row>
@@ -1605,7 +1605,7 @@
                             </Button>
                             <Button name='AutoSaveImage'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
-                                <Icon>'autoSave.png'</Icon>
+                                <Icon>'autoSave.svg'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
                                     <Column>3</Column>
@@ -1616,7 +1616,7 @@
                             </Button>
                             <Button name='ShowSaveWindow'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
-                                <Icon>'save.png'</Icon>
+                                <Icon>'save.svg'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
                                     <Column>2</Column>
@@ -1629,7 +1629,7 @@
                                 <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
                                 <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
                                 <ContextMenu>DebugContextMenu</ContextMenu>
-                                <Icon>'import.png'</Icon>
+                                <Icon>'import.svg'</Icon>
                                 <Layout>
                                     <Column>1</Column>
                                     <Row>1</Row>

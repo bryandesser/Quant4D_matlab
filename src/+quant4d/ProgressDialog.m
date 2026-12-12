@@ -65,6 +65,7 @@ classdef ProgressDialog < handle
                 "WindowStyle", "alwaysontop", ...
                 "HandleVisibility", "off", ...
                 "Tag", "Quant4D_ProgressDialog");
+            obj.Figure.Icon = quant4d.windowIcon("app");   % also the startup splash
             if interruptible
                 obj.Figure.CloseRequestFcn = @(f, ~) delete(f);   % close = cancel
             else

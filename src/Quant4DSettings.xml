@@ -80,7 +80,7 @@
                                                                     </Slider>
                                                                     <Button name='ShowMaskWindow'>
                                                                         <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                        <Icon>'Aperture.png'</Icon>
+                                                                        <Icon>'Aperture.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>4</Row>
@@ -115,7 +115,7 @@
                                                                     </Slider>
                                                                     <Button name='DisplayGammaReset'>
                                                                         <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                        <Icon>'gamma.png'</Icon>
+                                                                        <Icon>'gamma.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>3</Row>
@@ -148,7 +148,7 @@
                                                                     </Slider>
                                                                     <Button name='DisplayContrastReset'>
                                                                         <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                        <Icon>'contrast.png'</Icon>
+                                                                        <Icon>'contrast.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>2</Row>
@@ -181,7 +181,7 @@
                                                                     </Slider>
                                                                     <Button name='DisplayBrightnessReset'>
                                                                         <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                        <Icon>'brightness.png'</Icon>
+                                                                        <Icon>'brightness.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>1</Row>
@@ -246,7 +246,7 @@
                                                                 <RowSpacing>4</RowSpacing>
                                                                 <Children>
                                                                     <StateButton name='DispColorMapInvert'>
-                                                                        <Icon>'invertColors.png'</Icon>
+                                                                        <Icon>'invertColors.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>4</Column>
                                                                             <Row>2</Row>
@@ -273,7 +273,7 @@
                                                                         <Text>'Colormap'</Text>
                                                                     </Label>
                                                                     <StateButton name='DisplayLock'>
-                                                                        <Icon>'link.png'</Icon>
+                                                                        <Icon>'pin.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>4</Column>
                                                                             <Row>1</Row>
@@ -301,7 +301,7 @@
                                                                     </Label>
                                                                     <Button name='ShowImageWindow'>
                                                                         <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                        <Icon>'frontWindow.png'</Icon>
+                                                                        <Icon>'frontWindow.svg'</Icon>
                                                                         <Layout>
                                                                             <Column>1</Column>
                                                                             <Row>1</Row>
@@ -498,7 +498,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </DropDown>
                                                                                                                             <StateButton name='ReverseDiffractionY'>
-                                                                                                                                <Icon>'axis-y.png'</Icon>
+                                                                                                                                <Icon>'axis-y.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>4</Column>
                                                                                                                                     <Row>1</Row>
@@ -510,7 +510,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ReverseDiffractionX'>
-                                                                                                                                <Icon>'axis-x.png'</Icon>
+                                                                                                                                <Icon>'axis-x.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>3</Column>
                                                                                                                                     <Row>1</Row>
@@ -521,7 +521,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ShowDiffractionAxes'>
-                                                                                                                                <Icon>'axes.png'</Icon>
+                                                                                                                                <Icon>'axes.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>2</Column>
                                                                                                                                     <Row>1</Row>
@@ -693,7 +693,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </DropDown>
                                                                                                                             <StateButton name='ReverseRealY'>
-                                                                                                                                <Icon>'axis-y.png'</Icon>
+                                                                                                                                <Icon>'axis-y.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>4</Column>
                                                                                                                                     <Row>1</Row>
@@ -705,7 +705,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ReverseRealX'>
-                                                                                                                                <Icon>'axis-x.png'</Icon>
+                                                                                                                                <Icon>'axis-x.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>3</Column>
                                                                                                                                     <Row>1</Row>
@@ -716,7 +716,7 @@
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ShowRealAxes'>
-                                                                                                                                <Icon>'axes.png'</Icon>
+                                                                                                                                <Icon>'axes.svg'</Icon>
                                                                                                                                 <Layout>
                                                                                                                                     <Column>2</Column>
                                                                                                                                     <Row>1</Row>
@@ -774,7 +774,7 @@
                                                                                 <Children>
                                                                                     <Button name='DisplayVectorColor'>
                                                                                         <ButtonPushedFcn>display_callbacks</ButtonPushedFcn>
-                                                                                        <Icon>'colorPicker.png'</Icon>
+                                                                                        <Icon>'colorPicker.svg'</Icon>
                                                                                         <Layout>
                                                                                             <Column>3</Column>
                                                                                             <Row>1</Row>
@@ -886,7 +886,7 @@
                                                                             </Button>
                                                                             <Button name='ShowRealMaskWindow2'>
                                                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                                <Icon>'Aperture.png'</Icon>
+                                                                                <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
                                                                                     <Column>2</Column>
                                                                                     <Row>2</Row>
@@ -907,7 +907,7 @@
                                                                             </Button>
                                                                             <Button name='ShowDiffractionMaskWindow2'>
                                                                                 <ButtonPushedFcn>show_window</ButtonPushedFcn>
-                                                                                <Icon>'Aperture.png'</Icon>
+                                                                                <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
                                                                                     <Column>2</Column>
                                                                                     <Row>1</Row>
@@ -1249,7 +1249,7 @@
                                                                 <RowSpacing>2</RowSpacing>
                                                                 <Children>
                                                                     <Image name='MathHelpIcon'>
-                                                                        <ImageSource>'help.png'</ImageSource>
+                                                                        <ImageSource>'help.svg'</ImageSource>
                                                                         <Layout>
                                                                             <Column>2</Column>
                                                                             <Row>1</Row>

@@ -1,5 +1,7 @@
-classdef AppTestCase < matlab.uitest.TestCase
+classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.GestureProvider
     %APPTESTCASE  Base class for GUI integration tests (Python equivalent: tests/conftest.py).
+    % Keep gesture support without automatically locking every new uifigure.
+    % On R2026b the lock can stall startup while MATLAB is drawing the figures.
     %
     %   * puts src/ and the dialog stubs (tests/stubs) on the path, so no test ever blocks on
     %     a modal dialog; script answers with q4dtest.dialogs("queue", kind, answer)
@@ -285,6 +287,18 @@ classdef AppTestCase < matlab.uitest.TestCase
             delete(findall(groot, "Tag", "q4dtest-dialog"));
             delete(timerfindall("Name", "Import"));
             delete(timerfindall("Name", "Export"));
+
+            % Any window still open now leaked from the app (hidden ones too: findall sees
+            % HandleVisibility "off"). Over 100+ launches leaked windows build up in MATLAB's
+            % renderer, which is when the intermittent "graphics timeout" hangs started; name
+            % them so the leak can be fixed, then close them.
+            leftover = findall(groot, "Type", "figure");
+            if ~isempty(leftover)
+                names = strjoin(compose("'%s' (%s)", string({leftover.Name}).', string({leftover.Tag}).'), ", ");
+                warning("q4dtest:leftoverFigures", "%d window(s) left open after closing the app: %s", ...
+                    numel(leftover), names);
+                delete(leftover);
+            end
         end
     end
 end

@@ -1,55 +1,55 @@
 .. _custom_apertures:
 
 
-.. |circle| image:: ../../src/icons/circle.png
+.. |circle| image:: ../../src/icons/circle.svg
     :height: 2ex
     :class: no-scaled-link
-.. |grid| image:: ../../src/icons/grid.png
+.. |grid| image:: ../../src/icons/grid.svg
     :height: 2ex
     :class: no-scaled-link
-.. |grid_no_tb| image:: ../../src/icons/grid_no_tb.png
+.. |grid_no_tb| image:: ../../src/icons/grid_no_tb.svg
     :height: 2ex
     :class: no-scaled-link
-.. |bandpass| image:: ../../src/icons/bandpass.png
+.. |bandpass| image:: ../../src/icons/bandpass.svg
     :height: 2ex
     :class: no-scaled-link
-.. |wedge| image:: ../../src/icons/wedge.png
+.. |wedge| image:: ../../src/icons/wedge.svg
     :height: 2ex
     :class: no-scaled-link
-.. |poly| image:: ../../src/icons/poly.png
+.. |poly| image:: ../../src/icons/poly.svg
     :height: 2ex
     :class: no-scaled-link
-.. |openMask| image:: ../../src/icons/openMask.png
+.. |openMask| image:: ../../src/icons/openMask.svg
     :height: 2ex
     :class: no-scaled-link
-.. |mirrored| image:: ../../src/icons/mirrored.png
+.. |mirrored| image:: ../../src/icons/mirrored.svg
     :height: 2ex
     :class: no-scaled-link
-.. |invertColors| image:: ../../src/icons/invertColors.png
+.. |invertColors| image:: ../../src/icons/invertColors.svg
     :height: 2ex
     :class: no-scaled-link
-.. |colorPicker| image:: ../../src/icons/colorPicker.png
+.. |colorPicker| image:: ../../src/icons/colorPicker.svg
     :height: 2ex
     :class: no-scaled-link
-.. |left_rotate| image:: ../../src/icons/left_rotate.png
+.. |left_rotate| image:: ../../src/icons/left_rotate.svg
     :height: 2ex
     :class: no-scaled-link
-.. |right_rotate| image:: ../../src/icons/right_rotate.png
+.. |right_rotate| image:: ../../src/icons/right_rotate.svg
     :height: 2ex
     :class: no-scaled-link
-.. |mirrorHorz| image:: ../../src/icons/mirrorHorz.png
+.. |mirrorHorz| image:: ../../src/icons/mirrorHorz.svg
     :height: 2ex
     :class: no-scaled-link
-.. |mirrorVert| image:: ../../src/icons/mirrorVert.png
+.. |mirrorVert| image:: ../../src/icons/mirrorVert.svg
     :height: 2ex
     :class: no-scaled-link
-.. |transpose| image:: ../../src/icons/transpose.png
+.. |transpose| image:: ../../src/icons/transpose.svg
     :height: 2ex
     :class: no-scaled-link
-.. |centreAxis| image:: ../../src/icons/centreAxis.png
+.. |centreAxis| image:: ../../src/icons/centreAxis.svg
     :height: 2ex
     :class: no-scaled-link
-.. |math| image:: ../../src/icons/math.png
+.. |math| image:: ../../src/icons/math.svg
     :height: 2ex
     :class: no-scaled-link
 

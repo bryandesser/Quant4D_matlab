@@ -1,6 +1,6 @@
 .. _annular_round:
 
-.. |radius_link| image:: ../../src/icons/link.png
+.. |radius_link| image:: ../../src/icons/link.svg
     :height: 2ex
 
 Annular/Round detectors
