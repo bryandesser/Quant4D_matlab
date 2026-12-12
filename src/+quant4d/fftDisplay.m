@@ -30,7 +30,11 @@ values = amplitude;
 if opts.Log
     values = log10(values + 1e-6*max(values, [], "all") + 1e-300);
 end
-limits = prctile(values(:), sort(opts.Clip), Method="inclusive");
+% Map the inclusive ranks used by NumPy onto MATLAB's default midpoint
+% percentiles. The midpoint method is also available in older releases.
+sampleCount = max(nnz(~isnan(values)), 1);
+percentiles = 50/sampleCount + sort(opts.Clip)*((sampleCount - 1)/sampleCount);
+limits = prctile(values(:), percentiles);
 if limits(2) > limits(1)
     rendered = min(max((values - limits(1))/diff(limits), 0), 1);
 else
