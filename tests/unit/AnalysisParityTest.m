@@ -57,6 +57,18 @@ classdef AnalysisParityTest < matlab.unittest.TestCase
             tc.verifyEqual(core.diffractionPattern([1 1], "mean", true), [7; 7])
         end
 
+        function roiPatternCacheTracksSelectionModeAndData(tc)
+            core = quant4d.Session;
+            core.data = [2 4 20; 6 8 40];
+            mask = [1 1 0];
+            tc.verifyEqual(core.diffractionPattern(mask, "mean", false, true), [3; 7])
+            tc.verifyEqual(core.diffractionPattern(mask, "mean", false, true), [3; 7])
+            tc.verifyEqual(core.diffractionPattern(mask, "sum", false, true), [6; 14])
+            tc.verifyEqual(core.diffractionPattern([0 1 1], "sum", false, true), [24; 48])
+            core.data(1, 2) = -2;
+            tc.verifyEqual(core.diffractionPattern([0 1 1], "sum", false, true), [18; 48])
+        end
+
         function ringMomentsMatchDirectDetector(tc)
             nPixels = [7 5];
             center = [3.25 2.5];

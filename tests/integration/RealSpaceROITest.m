@@ -61,6 +61,43 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.verifyFalse(roi.FixedAspectRatio, "unchecked: free again");
         end
 
+        function draggingReusesImagesAndReducedModeUpdatesOnRelease(tc)
+            app = tc.App;
+            tc.uiChoose(app.RealROIShape, 'Rectangle');
+            roi = app.core.annotations.RealROI.Real;
+            app.core.figures.Diffraction.Visible = "on";
+            app.core.figures.Real.Visible = "on";
+            diffraction = app.core.image_displays.Diffraction;
+            realImage = app.core.image_displays.Real;
+            diffractionMask = app.core.image_displays.DiffractionMask;
+            realAxes = app.core.image_axes.Real;
+            display = realAxes.UserData;
+            display.mask_opacity = 35;
+            realAxes.UserData = display;
+
+            roi.Position = [1.5 1.5 2 2];
+            notify(roi, "MovingROI")
+            drawnow
+            tc.verifyDiffraction("mean");
+            tc.verifyEqual(app.core.image_displays.Diffraction, diffraction);
+            tc.verifyEqual(app.core.image_displays.Real, realImage);
+            tc.verifyEqual(app.core.image_displays.DiffractionMask, diffractionMask);
+            selected = logical(app.core.masks.real');
+            tc.verifyEqual(realImage.AlphaData, 1 - 0.35*double(~selected));
+            movingPattern = app.core.images.Diffraction;
+
+            notify(roi, "ROIMoved")
+            tc.verifyEqual(app.core.images.Diffraction, movingPattern);
+            app.core.SettingsApp.CalculationPolicy.Value = 1;
+            roi.Position = [3.5 1.5 2 2];
+            notify(roi, "MovingROI")
+            tc.verifyEqual(app.core.images.Diffraction, movingPattern);
+            notify(roi, "ROIMoved")
+            tc.verifyNotEqual(app.core.images.Diffraction, movingPattern);
+            tc.verifyDiffraction("mean");
+            tc.verifyEqual(app.core.image_displays.Diffraction, diffraction);
+        end
+
         function pointSpinnersMoveTheRoi(tc)
             tc.uiChoose(tc.App.RealROIShape, 'Point');
             tc.uiType(tc.App.RealROIFrameX, 2);
