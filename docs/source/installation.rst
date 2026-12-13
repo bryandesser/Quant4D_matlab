@@ -6,12 +6,8 @@ Installation
 MATLAB Requirements
 -------------------
 
-`Quant4D` 3.1 requires MATLAB R2026b or later. Older releases are not
-supported: the app installer cannot enforce a minimum release, so it will still
-install on an older MATLAB, but `Quant4D` then stops at startup with a message
-that the MATLAB release is too old. If performing a fresh installation of
-MATLAB, please ensure the following MATLAB Toolboxes are selected during the
-installation process: 
+`Quant4D` 3.3 requires MATLAB R2026b or later. Install the following
+MATLAB toolboxes.
 
 #. Image Processing
 #. Parallel Computing

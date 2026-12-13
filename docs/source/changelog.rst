@@ -3,8 +3,8 @@
 Changelog
 =========
 
-Unreleased MATLAB parity work
------------------------------
+3.3 (December 2026)
+-------------------
 
 * Added live line profiles and FFTs of image regions with CSV, MAT, and NPY
   scientific export. FFTs also export PNGs.
@@ -12,7 +12,7 @@ Unreleased MATLAB parity work
   and Dataset and Detector menus.
 * The diffraction window defaults to the ROI mean. The reducer, ring
   boundaries, no-count CoM, CoM units and dCoM derivative follow Python
-  Quant4D 1.1.0. These changes can affect values compared with MATLAB 3.1.
+  Quant4D 1.1.0. These changes can affect values compared with MATLAB 3.2.
 * EMPAD RAW v1 and v2 are inferred from exact frame sizes with editable
   settings. Nonfinite previews and read-only mapped data receive separate
   handling.
