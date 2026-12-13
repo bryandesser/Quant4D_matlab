@@ -191,6 +191,7 @@ classdef Quant4D < matlab.apps.App
     % Shared state and the registry of the other apps (see `quant4d.Session`)
     properties (Access = public)
         core                            quant4d.Session
+        custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
     end
 
@@ -1111,7 +1112,217 @@ classdef Quant4D < matlab.apps.App
             for id = reshape(ids, 1, [])
                 if strlength(space) == 0 || app.core.image_axes.(id).UserData.space == space
                     draw_scale_bar(app, id)
+                    if isfield(app.core.images, id) && ~isempty(findobj(app.core.figures.(id), "Tag", "LineScanAxes"))
+                        update_line_scan(app, id, app.core.images.(id).')
+                    end
+                    refresh_image_analysis(app, id, true)
                 end
+            end
+        end
+
+        function create_parity_menus(app)
+            detector = uimenu(app.Quant4D_Fig, Text="Detector", Tag="DetectorSelector");
+            data = app.Mode.ItemsData;
+            labels = app.Mode.Items;
+            for k = 1:numel(data)
+                mode = string(data(k));
+                if iscell(data), mode = string(data{k}); end
+                label = string(labels(k));
+                uimenu(detector, Text=label, UserData=mode, ...
+                    MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.Mode, mode));
+            end
+            dataset = uimenu(app.Quant4D_Fig, Text="Dataset", Tag="DatasetMenu");
+            uimenu(dataset, Text="Dataset Info and Operations", ...
+                MenuSelectedFcn=@(~,~) open_settings_info(app));
+            uimenu(dataset, Text="Swap Dataset…", Tag="SwapDatasetMenu", ...
+                MenuSelectedFcn=@(~,~) open_swap_import(app));
+        end
+
+        function update_parity_menus(app)
+            detector = findobj(app.Quant4D_Fig, "Tag", "DetectorSelector");
+            for child = reshape(detector.Children, 1, [])
+                child.Checked = child.UserData == string(app.Mode.Value);
+                if child.Checked
+                    detector.Text = "Detector: " + string(child.Text);
+                end
+                child.Enable = ~isempty(app.core.data) && child.UserData ~= "Preview";
+            end
+            dataset = findobj(app.Quant4D_Fig, "Tag", "DatasetMenu");
+            dataset.Enable = ~isempty(app.core.data);
+        end
+
+        function open_settings_info(app)
+            if isempty(app.core.data)
+                return
+            end
+            app.core.SettingsApp.SettingsTabGroup.SelectedTab = app.core.SettingsApp.InfoTab;
+            figure(app.core.figures.Settings)
+        end
+
+        function open_swap_import(app)
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            if app.core.ImportApp.SwapDataset.Enable
+                app.core.ImportApp.SwapDataset.Value = true;
+            end
+        end
+
+        function open_image_analysis(app, id, mode)
+            image = analysis_image(app, id);
+            if ~app.core.enabled || isempty(image)
+                return
+            end
+            kind = matlab.lang.makeValidName(mode);
+            if ~isfield(app.core.analysis, id)
+                app.core.analysis.(id) = struct;
+            end
+            tools = app.core.analysis.(id);
+            if isfield(tools, kind) && isvalid(tools.(kind))
+                tools.(kind).refresh(image, true)
+                figure(tools.(kind).Figure)
+                return
+            end
+            ax = app.core.image_axes.(id);
+            tools.(kind) = quant4d.ImageAnalysis(ax, mode, image, ...
+                @() space_scale(app, ax.UserData.space), @() analysis_provenance(app, id));
+            app.core.analysis.(id) = tools;
+        end
+
+        function update_image_menu(app, id, menu)
+            available = app.core.enabled && ~isempty(analysis_image(app, id));
+            set(findobj(menu, "Tag", "LineProfile"), "Enable", available)
+            set(findobj(menu, "Tag", "RegionFFT"), "Enable", available)
+            set(findobj(menu, "Tag", "ResetImageView"), "Enable", ~isempty(app.core.data))
+            roi = findobj(menu, "Tag", "DeleteRealROI");
+            if ~isempty(roi)
+                roi.Enable = ~isempty(app.core.data) && app.RealROIShape.Value ~= "full";
+            end
+        end
+
+        function reset_image_view(app, id)
+            ax = app.core.image_axes.(id);
+            field = lower(ax.UserData.space) + "_axes_limit";
+            if isfield(app.core.common_parameters, field)
+                axis(ax, app.core.common_parameters.(field))
+            end
+        end
+
+        function refresh_image_analysis(app, id, force)
+            if isfield(app.core.analysis, id) && app.core.figures.(id).Visible
+                children = struct2cell(app.core.analysis.(id));
+                image = analysis_image(app, id);
+                for k = 1:numel(children)
+                    if isvalid(children{k})
+                        children{k}.refresh(image, force)
+                    end
+                end
+            end
+        end
+
+        function metadata = analysis_provenance(app, id)
+            metadata = struct("source_image", id, "dataset_revision", double(app.core.dataRevision));
+            d = app.core.dataset_parameters;
+            if isfield(d, "file_path")
+                metadata.source_file = string(d.file_path);
+            end
+        end
+
+        function image = analysis_image(app, id)
+            image = [];
+            if ~isfield(app.core.images, id) || isempty(app.core.images.(id))
+                return
+            end
+            raw = app.core.images.(id);
+            if ~ismatrix(raw) || ~isreal(raw) || (nnz(size(raw) == 1) == 1 && numel(raw) > 1)
+                return
+            end
+            image = quant4d.internal.gather(raw).';
+        end
+
+        function update_line_scan(app, id, values)
+            source = app.core.image_axes.(id);
+            if source.UserData.space ~= "Real" || source.UserData.type == "Mask"
+                return
+            end
+            fig = app.core.figures.(id);
+            ax = findobj(fig, "Tag", "LineScanAxes");
+            active = ismatrix(values) && isvector(values) && numel(values) > 1;
+            if ~active
+                if ~isempty(ax)
+                    ax.Visible = "off";
+                    set(ax.Children, "Visible", "off")
+                    uistack(source, "top")
+                end
+                return
+            end
+            n = numel(values);
+            alongX = size(values, 1) == 1;
+            if isempty(ax)
+                ax = axes(fig, Units="normalized", Position=[0.13 0.15 0.81 0.77], ...
+                    Tag="LineScanAxes", NextPlot="add", Box="on", ...
+                    Color="k", XColor=[0.75 0.75 0.75], YColor=[0.75 0.75 0.75], ...
+                    ButtonDownFcn=@selectPosition);
+                line(ax, NaN, NaN, Color=[0.31 0.76 0.97], LineWidth=1.2, ...
+                    Tag="LineScanSignal", ButtonDownFcn=@selectPosition);
+                xline(ax, 0, Color=[1 0.7 0], HitTest="off", Tag="LineScanCursor");
+            end
+            [scale, units] = space_scale(app, "Real");
+            if isempty(scale), scale = 1; end
+            ax.UserData = struct("AlongX", alongX, "Count", n, "Scale", scale, "Units", units);
+            ax.Visible = "on";
+            set(ax.Children, "Visible", "on")
+            set(findobj(ax, "Tag", "LineScanSignal"), XData=(0:n-1)*scale, YData=double(values(:)).')
+            ax.XLim = [-0.5 n-0.5]*scale;
+            finite = values(isfinite(values));
+            limits = [0 1];
+            if ~isempty(finite)
+                [limits(1), limits(2)] = bounds(double(finite));
+            end
+            pad = 0.05*diff(limits);
+            if pad == 0
+                pad = 0.05*max(abs(limits(1)), 1);
+            end
+            ax.YLim = limits + [-pad pad];
+            label = "Position (y)";
+            if alongX
+                label = "Frame";
+            end
+            if units ~= "px"
+                label = "Position (" + units + ")";
+            end
+            xlabel(ax, label)
+            ylabel(ax, fig.Name)
+            uistack(ax, "top")
+            update_line_cursors(app)
+
+            function selectPosition(~, ~)
+                position = min(max(quant4d.internal.roundEven(ax.CurrentPoint(1,1)/ax.UserData.Scale), 0), ax.UserData.Count-1) + 1;
+                if app.RealROIShape.Value ~= "point"
+                    mock_UI_callbacks(app, app.RealROIShape, "point")
+                end
+                control = app.RealROIFrameY;
+                if ax.UserData.AlongX
+                    control = app.RealROIFrameX;
+                end
+                control.Value = position;
+                move_real_ROI(app, control, struct("Source", control, "EventName", "ValueChanged", ...
+                    "Value", position))
+            end
+        end
+
+        function update_line_cursors(app)
+            for id = reshape(app.core.ui_groups.image_id(app.core.ui_groups.image_space == "Real"), 1, [])
+                fig = app.core.figures.(id);
+                ax = findobj(fig, "Tag", "LineScanAxes", "Visible", "on");
+                if isempty(ax)
+                    continue
+                end
+                frame = app.RealROIFrameY.Value;
+                if ax.UserData.AlongX
+                    frame = app.RealROIFrameX.Value;
+                end
+                position = min(max(frame-1,0),ax.UserData.Count-1);
+                set(findobj(ax, "Tag", "LineScanCursor"), Value=position*ax.UserData.Scale, ...
+                    Label=string(frame))
             end
         end
 
@@ -1199,7 +1410,14 @@ classdef Quant4D < matlab.apps.App
                     + "# Import Option Notes #\n" ...
                     + strjoin(previous_params.import_options,'\n');
 
-            notes = sprintf(notes);
+            backend = "CPU";
+            if isa(app.core.data, "gpuArray")
+                backend = "GPU";
+            end
+            if isfield(app.core.tmp_variables, "ring_cpu_fallback") && app.core.tmp_variables.ring_cpu_fallback
+                backend = backend + " (annular calculation used CPU fallback)";
+            end
+            notes = sprintf(notes) + newline + "Dataset backend: " + backend;
         end
 
         function move_export_annotation(app, ~, event)
@@ -1431,7 +1649,7 @@ classdef Quant4D < matlab.apps.App
             % Check data NaN/Inf, without asking to sway byte-order
             selection = check_NaN(app, app.core.data(:), true);
             if strcmp(selection,'Set NaNs to 0')
-                app.core.data(isnan(app.core.data(:)))=0;
+                clean_dataset_nonfinite(app)
             end
 
             debug_toc(app, event, "", debug_time)
@@ -2371,6 +2589,11 @@ classdef Quant4D < matlab.apps.App
             % Disable windows for the data unload process
             enable_windows(app,false)
 
+            app.core.closeAnalysis()
+            for id = reshape(app.core.ui_groups.image_id, 1, [])
+                delete(findobj(app.core.figures.(id), "Tag", "LineScanAxes"))
+            end
+
             % reset main UI title
             app.Quant4D_Fig.Name = 'Quant4D';
 
@@ -2726,11 +2949,18 @@ classdef Quant4D < matlab.apps.App
             vertical_center = (screen_bottom+screen_top)/2;
             image_size = app.Quant4D_Fig.Position(4);
 
+            app.CustomDetectorTable.ContextMenu = app.CDDelContext;
+            app.custom_detector_duplicate = uimenu(app.CDDelContext, ...
+                Text="Duplicate selected mask", Tag="DuplicateCustomDetector", ...
+                MenuSelectedFcn=@app.custom_detector_callbacks);
+            create_parity_menus(app)
+
             % Create other UI Windows
             % The Settings, Import and Save/Export apps were created in `startup_function()`; show their windows with the others
             app.core.figures.Settings = app.core.SettingsApp.Settings_Fig;
             app.core.figures.Import = app.core.ImportApp.Import_Fig;
             app.core.figures.Save = app.core.ExportApp.Save_Fig;
+            app.core.figures.Save.Name = "Export Data";
             app.core.figures.Import.Position(1:2) = ([horizontal_center vertical_center]-app.core.figures.Import.Position(3:4)/2); % Move to center
             
             % Move to Save UI to the center
@@ -2806,7 +3036,7 @@ classdef Quant4D < matlab.apps.App
             % real-space ROI are combined (sum, mean, max, std, ...)
             app.diffraction_dropdown = uidropdown(app.core.figures.Diffraction, ...
                 "Items", {'sum', 'mean', 'max', 'std', 'sqrt', 'ln', 'log10'}, ...
-                "Value", 'sum', ...
+                "Value", 'mean', ...
                 "Tooltip", "Set how patterns are combined in real space. NOTE: max() and std() can be significantly slower when interactiving with a real space ROI!", ...
                 "ValueChangedFcn", @app.move_real_ROI, ...
                 "Position", [0, app.core.figures.Diffraction.Position(4) - 22, 65, 22]);
@@ -2916,8 +3146,12 @@ classdef Quant4D < matlab.apps.App
 
             %%% Sub functions of `otherFigures()`
             % Keyboard shortcuts for main UI windows
-            function UI_key_press(~, event)
+            function UI_key_press(source, event)
                 debug_time = tic;
+                if strcmp(event.Key, "escape") && source ~= app.Quant4D_Fig
+                    close(source)
+                    return
+                end
                 shortcut_key(app, event);
                 debug_toc(app, event, "", debug_time)
             end
@@ -3018,6 +3252,22 @@ classdef Quant4D < matlab.apps.App
                 app.core.figures.(id) = fig;
                 app.core.image_axes.(id) = ax;
 
+                if ismember(space, ["Real", "Diffraction"]) && ismember(ax_type, ["Primary", "Mask", "CoM"])
+                    menu = uicontextmenu(fig);
+                    uimenu(menu, Text="Line Profile…", Tag="LineProfile", ...
+                        MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "Line Profile"));
+                    uimenu(menu, Text="FFT of Region…", Tag="RegionFFT", ...
+                        MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "FFT of Region"));
+                    if space == "Real"
+                        uimenu(menu, Text="Delete real-space ROI", Tag="DeleteRealROI", ...
+                            MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.RealROIShape, "full"));
+                    end
+                    menu.ContextMenuOpeningFcn = @(~,~) update_image_menu(app, id, menu);
+                    uimenu(menu, Text="Reset view", Tag="ResetImageView", ...
+                        MenuSelectedFcn=@(~,~) reset_image_view(app, id));
+                    ax.ContextMenu = menu;
+                end
+
                 % listener for window activation when title bar is clicked
                 addlistener(fig, 'FigureActivated', @clicked_window);
 
@@ -3045,9 +3295,17 @@ classdef Quant4D < matlab.apps.App
                     % late activation events can arrive after the app was closed
                     if ~isvalid(app), return, end
                     id = string(source.UserData.id);
+                    if ~isa(event, "matlab.ui.eventdata.WindowMouseData")
+                        refresh_image_analysis(app, id, true)
+                    end
 
                     % Click and drag on the image (not on an ROI or other annotation) pans it
                     if isa(event, "matlab.ui.eventdata.WindowMouseData") && source.SelectionType == "normal"
+                        lineAx = findobj(source, "Tag", "LineScanAxes", "Visible", "on");
+                        if ~isempty(lineAx) && (isequal(event.HitObject, lineAx) || ...
+                                isequal(ancestor(event.HitObject, "axes"), lineAx))
+                            return
+                        end
                         start_pan(source, event.HitObject)
                     end
 
@@ -3123,7 +3381,19 @@ classdef Quant4D < matlab.apps.App
                     debug_time = tic;
                     
                     % calling figure parameters
-                    id = fig.UserData.id;
+                    id = string(fig.UserData.id);
+                    if isfield(app.core.analysis, id)
+                        children = app.core.analysis.(id);
+                        if isfield(children, "LineProfile") && isvalid(children.LineProfile) && ...
+                                children.LineProfile.key(event)
+                            return
+                        end
+                    end
+                    if isempty(app.core.common_parameters) || ...
+                            ~isempty(findobj(fig, "Tag", "LineScanAxes", "Visible", "on"))
+                        shortcut_key(app, event)
+                        return
+                    end
                     space = fig.UserData.space;
                     ax = app.core.image_axes.(id);
 
@@ -3162,9 +3432,10 @@ classdef Quant4D < matlab.apps.App
                     else
                         character = '';
                     end
-                    if ismember(character, {'+', '='})
+                    modified = any(ismember(string(event.Modifier), ["control", "command"]));
+                    if ismember(character, {'+', '='}) || (modified && ismember(key, {'equal', 'add'}))
                         key = 'add';
-                    elseif ismember(character, {'-', '_'})
+                    elseif ismember(character, {'-', '_'}) || (modified && ismember(key, {'hyphen', 'subtract'}))
                         key = 'subtract';
                     end
 
@@ -3296,6 +3567,16 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function clean_dataset_nonfinite(app)
+            if ~isempty(app.core.memfile)
+                notification_dialog(app, "warn", ...
+                    "Import into Physical Memory to edit nonfinite samples in a mapped dataset.", ...
+                    "Dataset Is Read-Only");
+                return
+            end
+            app.core.zeroNonfinite();
+        end
+
         function selection = check_NaN(app, image, preview)
             % Function to check NaN/Inf in data/image
             %
@@ -3314,13 +3595,13 @@ classdef Quant4D < matlab.apps.App
             end
             
             selection="";
-            if any(isnan(image), "all") || any(isinf(image), "all")
+            if quant4d.internal.hasNonfinite(image)
                 title_text = 'NaN/Inf in Data!';
                 message = "There are NaN/Inf values in the data! Which may " + ...
                           "indicate the data structure is not correctly set " + ...
                           "(e.g. wrong Data Type, Byte Order, Data Offset, " + ...
                           "Data Header/Footer, etc).\n\nIf any data are " + ...
-                          "corrupt, NaNs can be set to 0.";
+                          "corrupt, NaN and Inf values can be set to 0.";
 
                 % For preview only
                 if preview
@@ -3692,6 +3973,7 @@ classdef Quant4D < matlab.apps.App
             
             % Update UI
             set_external_source(app, event,[app.RealROIFrameX, app.RealROIFrameY],{"Value"},{x;y})
+            update_line_cursors(app)
             
             % Only update ROIs on other visible figures; update all when not in "changing" Event
             roi_struct = structfun(@(i) i, app.core.annotations.RealROI);
@@ -3703,6 +3985,8 @@ classdef Quant4D < matlab.apps.App
                     set_external_source(app, event, roi_struct, prop, roi.(prop));
                 end
             end
+
+            configure_pattern_modes(app, app.RealROIShape.Value == "point" && ~app.RealROIInvert.Value)
 
             % Update images
             if app.core.SettingsApp.to_update_image(event)
@@ -3734,49 +4018,36 @@ classdef Quant4D < matlab.apps.App
                 app.core.images.RealMask = mask_real;
                 app.core.masks.real = mask_real;
 
-                % Update diffraction pattern for the specified ROI; special
-                % case to speed up `point` as it does not require the
-                % entire dataset to be multiplied
-                % (not when inverted: that selects every frame but one)
-                in_roi = reshape(mask_real, 1, []) > 0;
-                if strcmp(app.RealROIShape.Value, "point") && ~app.RealROIInvert.Value
-                    app.core.images.Diffraction = gather(reshape(app.core.data(:,mask_real==1), app.core.dataset_parameters.n_pixels));
-                elseif ~any(in_roi)
-                    app.core.images.Diffraction = zeros(app.core.dataset_parameters.n_pixels, app.core.dataset_parameters.data_type);
-                else
-                    switch app.diffraction_dropdown.Value
-                        % max/std over the ROI frames only; multiplying by the mask made
-                        % every excluded frame count as a zero pattern
-                        case 'max'
-                            app.core.images.Diffraction = gather(reshape(max(app.core.data(:, in_roi), [],2), app.core.dataset_parameters.n_pixels));
-
-                        case 'std'
-                            app.core.images.Diffraction = gather(reshape(std(app.core.data(:, in_roi), 0,2), app.core.dataset_parameters.n_pixels));
-
-                        otherwise % sum, mean, sqrt, ln, log10
-                            app.core.images.Diffraction = gather(reshape(app.core.data*reshape(mask_real, [], 1), app.core.dataset_parameters.n_pixels));
-                    end
-                end
-                
-                % add operation on top of summed data
-                switch app.diffraction_dropdown.Value
-                    case 'mean'
-                        app.core.images.Diffraction = app.core.images.Diffraction / sum(mask_real, "all");
-
-                    case 'sqrt'
-                        app.core.images.Diffraction = real(sqrt(app.core.images.Diffraction));
-                    
-                    case 'ln'
-                        app.core.images.Diffraction = clip(real(log(app.core.images.Diffraction)),0,Inf);
-                    
-                    case 'log10'
-                        app.core.images.Diffraction = clip(real(log10(app.core.images.Diffraction)),0,Inf);
-                end
+                mode = string(app.diffraction_dropdown.Value);
+                full = app.RealROIShape.Value == "full";
+                pattern = app.core.diffractionPattern(mask_real, mode, full);
+                app.core.images.Diffraction = reshape(pattern, app.core.dataset_parameters.n_pixels);
 
                 plot_all_patterns(app, event)
             end
 
             debug_toc(app, event, "", debug_time)
+        end
+
+        function configure_pattern_modes(app, singleFrame)
+            dropdown = app.diffraction_dropdown;
+            allModes = {'sum', 'mean', 'max', 'std', 'sqrt', 'ln', 'log10'};
+            pointModes = {'sum', 'sqrt', 'ln', 'log10'};
+            mode = dropdown.Value;
+            if singleFrame && ~isequal(dropdown.Items, pointModes)
+                app.core.tmp_variables.pattern_before_point = mode;
+                dropdown.Items = pointModes;
+                if ~ismember(mode, pointModes)
+                    mode = 'sum';
+                end
+                dropdown.Value = mode;
+            elseif ~singleFrame && ~isequal(dropdown.Items, allModes)
+                dropdown.Items = allModes;
+                if strcmp(mode, 'sum') && isfield(app.core.tmp_variables, "pattern_before_point")
+                    mode = app.core.tmp_variables.pattern_before_point;
+                end
+                dropdown.Value = mode;
+            end
         end
 
         function get_fields(app, tree_node, variable_struct)
@@ -3999,7 +4270,8 @@ classdef Quant4D < matlab.apps.App
 
             % reset diffraction view type
             debug_time2 = tic;
-            app.diffraction_dropdown.Value = 'sum';
+            configure_pattern_modes(app, false)
+            app.diffraction_dropdown.Value = 'mean';
             debug_toc(app, [], "diffraction_dropdown finished", debug_time2)
 
             % Plot axes display directions
@@ -4114,6 +4386,7 @@ classdef Quant4D < matlab.apps.App
 
             debug_time = tic;
             dmod = app.Mode.Value;
+            update_parity_menus(app)
 
             % Enable windows
             enable_windows(app,false)
@@ -4320,8 +4593,9 @@ classdef Quant4D < matlab.apps.App
                     % Show custom detector panel
                     app.CustomDetectorGrid.Visible = "on";
 
-                    % Add Math tab to the Settings UI
-                    quant4d.setTabEnabled(app.core.SettingsApp.MathTab, true)
+                    % Math is available while there are formula masks.
+                    quant4d.setTabEnabled(app.core.SettingsApp.MathTab, ...
+                        any(app.CustomDetectorTable.Data.Type == "Math"))
 
                     custom_detector_callbacks(app, event)
                     
@@ -4708,17 +4982,31 @@ classdef Quant4D < matlab.apps.App
                     % Skip calculations of new BF/DF `app.images.Real` if
                     % annular radii are not changed
                     if is_different_to_previous(app,'AnnR',[inner_radius outer_radius]) || is_static_event(app, event)
-                        % rings wholly inside [inner, outer): the image equals the mask (H1)
-                        k = quant4d.binRange(app.core.common_parameters.annular_edges, inner_radius, outer_radius);
-                        mask_ann = reshape(any(app.core.masks.annular_bins(k, :), 1), app.core.dataset_parameters.n_pixels);
+                        % The Python annular detector includes both selected ring indices.
+                        edges = app.core.common_parameters.annular_edges;
+                        rings = quant4d.internal.roundEven([inner_radius outer_radius]/edges(2)) + 1;
+                        rings = clip(rings, 1, numel(edges)-1);
+                        k = rings(1):rings(2);
+                        index = app.core.masks.annular_index;
+                        mask_ann = reshape(index >= k(1) & index <= k(end), app.core.dataset_parameters.n_pixels);
                         app.core.images.DiffractionMask = mask_ann;
                         app.core.masks.annular = mask_ann;
-                        app.core.images.Real = gather(sum(app.core.images.annular_images(:, :, k), 3, 'omitnan'));
+                        annular = app.core.images.annular_images;
+                        if isempty(annular)
+                            type = quant4d.internal.dataClass(app.core.data);
+                            [values, cpuFallback] = quant4d.internal.projectWeights( ...
+                                cast(mask_ann(:).',type), app.core.data);
+                            app.core.tmp_variables.ring_cpu_fallback = cpuFallback;
+                        else
+                            values = sum(annular.intensity(:, k), 2);
+                        end
+                        app.core.images.Real = reshape(values, app.core.dataset_parameters.n_frames);
                     end
 
                     % CoM/DPC calculations; skip if parameters unchanged
                     if ismember(dmod, ["CoM", "DPC"])
-                        if is_different_to_previous(app,'CoM_P',[inner_radius outer_radius scan_direction flip_scan_y detector_rotation]) || is_static_event(app, event)
+                        if is_different_to_previous(app,'CoM_P',[double(app.core.dataRevision), inner_radius, outer_radius, ...
+                                scan_direction, flip_scan_y, detector_rotation, app.NSeg.Value, app.NRung.Value]) || is_static_event(app, event)
                             calculate_CoM();
                         end
                     end
@@ -4737,17 +5025,17 @@ classdef Quant4D < matlab.apps.App
 
                     switch source
                         case app.core.annotations.inner_annulus
-                            inner_radius = round(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
+                            inner_radius = quant4d.internal.roundEven(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
                         case app.core.annotations.outer_annulus
-                            outer_radius = round(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
+                            outer_radius = quant4d.internal.roundEven(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
                         case app.InnerAnnularRadius
-                            inner_radius = round(event.Value/annular_pixel_step) * annular_pixel_step;
+                            inner_radius = quant4d.internal.roundEven(event.Value/annular_pixel_step) * annular_pixel_step;
                         case app.OuterAnnularRadius
-                            outer_radius = round(event.Value/annular_pixel_step) * annular_pixel_step;
+                            outer_radius = quant4d.internal.roundEven(event.Value/annular_pixel_step) * annular_pixel_step;
                         case app.InnerAnnularRadiusSpinner
-                            inner_radius = round(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
+                            inner_radius = quant4d.internal.roundEven(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
                         case app.OuterAnnularRadiusSpinner
-                            outer_radius = round(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
+                            outer_radius = quant4d.internal.roundEven(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
                         otherwise % {app.AnnularRadiusLink, app.Mode app.UpdateImages}
                             app.core.common_parameters.detector_width = outer_radius - inner_radius;
                     end
@@ -4819,7 +5107,7 @@ classdef Quant4D < matlab.apps.App
                     set(app.core.annotations.segmented_detector_circle,{'Radius'}, num2cell((1:app.NRung.Value-1)'/app.NRung.Value*(outer_radius - inner_radius) + inner_radius))
                     
                     % Use 3D matrix for positions, then put the 1st/2nd dimensions (2x2 array) in each cell for each segment
-                    t = detector_rotation+360*(reshape(1:app.NSeg.Value,1,1,[])-.5)/app.NSeg.Value;
+                    t = detector_rotation+360*reshape(0:app.NSeg.Value-1,1,1,[])/app.NSeg.Value;
                     set(app.core.annotations.segmented_detector_line,{"Position"},squeeze(num2cell([inner_radius;outer_radius].*[cosd(t) sind(t)]+transmitted_beam_center, 1:2)))
                 end
 
@@ -5019,46 +5307,35 @@ classdef Quant4D < matlab.apps.App
                 debug_time = tic;
                 
                 % Rerun the annular integration based on the newly aligned location of the transmitted disk
-                message = "Generating radial masks (may take a while)...";
-                
-                % Rings depend on the beam centre, the ring width in pixels and the max
-                % radius (C11: also after re-calibration); see quant4d.radialBins
                 step_px = app.AnnularStep.Value/app.mradPx.Value;
-                if is_different_to_previous(app, 'annular_key', [app.core.center step_px app.core.common_parameters.max_radius])
-                    app.core.tmp_variables.progress_dialog = progress_dialog(app, sprintf("\n%s\n",message), "Annular Integration");
-
-                    [bins, edges] = quant4d.radialBins(app.core.dataset_parameters.n_pixels, app.core.center, ...
-                                                       step_px, app.core.common_parameters.max_radius);
-                    app.core.masks.annular_bins = bins;
-                    app.core.common_parameters.annular_edges = edges;
-                    mask_ann = cast(bins, app.core.dataset_parameters.data_type);
-
-                    % Multiply data by the annular masks
-                    try
-                        app.core.images.annular_images = reshape((mask_ann*app.core.data)', app.core.dataset_parameters.n_frames(1), app.core.dataset_parameters.n_frames(2), []);
-                    catch ME
-                        if app.core.dataset_parameters.gpu
-                            app.core.tmp_variables.progress_dialog.update(0, message+sprintf("\nIt seems the GPU does not have enough memory.\nUsing CPU for this process ..."))
-                            app.core.images.annular_images = reshape((mask_ann*gather(app.core.data))', app.core.dataset_parameters.n_frames(1), app.core.dataset_parameters.n_frames(2), []);
-                            try 
-                                % Move the integrated images to GPU
-                                app.core.images.annular_images = gpuArray(app.core.images.annular_images);
-                            catch
-                            end
-                        else
-                            delete(app.core.tmp_variables.progress_dialog)
-                            notification_dialog(app, ...
-                                                "error", ...
-                                                "It seems the system has not enough memory for this process! " ...
-                                                 + "Maybe try to increase system's virtual memory.", ...
-                                                "Out of Memory")
-                            rethrow(ME)
-                        end
-                    end
-
-                    % Close progress window
-                    delete(app.core.tmp_variables.progress_dialog);
+                data = app.core.data;
+                n = app.core.dataset_parameters;
+                max_radius = app.core.common_parameters.max_radius;
+                wantMoments = dmod == "CoM";
+                key = {app.core.dataRevision, transmitted_beam_center, step_px, max_radius, n.n_pixels, wantMoments};
+                if isfield(app.core.previous_values, "annular_key") && ...
+                        isequal(app.core.previous_values.annular_key, key)
+                    return
                 end
+                app.core.images.annular_images = [];
+                [index, edges] = quant4d.internal.ringIndex(n.n_pixels, transmitted_beam_center, step_px, max_radius);
+                count = numel(edges)-1;
+                bytes = size(data, 2)*count*quant4d.internal.byteSize(quant4d.internal.dataClass(data));
+                % The CPU ring cache is independent of GPU residency. Reserve space
+                % for bounded work arrays and use direct projection for larger data.
+                budget = app.core.ringCacheBytes;
+                if bytes <= budget
+                    dialog = progress_dialog(app, "Integrating annular detector rings…", "Annular Integration");
+                    cleanup = onCleanup(@() delete(dialog)); %#ok<NASGU>
+                    [app.core.images.annular_images, fellBack] = quant4d.ringMoments(data, index, ...
+                        count, n.n_pixels, transmitted_beam_center, FirstMoments=wantMoments && 3*bytes <= budget);
+                    app.core.tmp_variables.ring_cpu_fallback = fellBack;
+                else
+                    app.core.tmp_variables.ring_cpu_fallback = false;
+                end
+                app.core.masks.annular_index = index;
+                app.core.common_parameters.annular_edges = edges;
+                app.core.previous_values.annular_key = key;
 
                 debug_toc(app, [], "", debug_time)
             end
@@ -5087,8 +5364,6 @@ classdef Quant4D < matlab.apps.App
                 % CoM angle was calculated from the arctangent of the difference images (CoMX and CoMY)
                 app.core.images.CoMPh = atan2(CoMY,CoMX);
                 
-                % Adjust atan2 range from [-pi/2:pi/2) to [0:2pi)
-                app.core.images.CoMPh(app.core.images.CoMPh < 0) = app.core.images.CoMPh(app.core.images.CoMPh < 0) + 2*pi;
                 app.core.images.CoMPhMag = app.core.images.CoMPh;
 
                 % iCoM/iDPC and dCoM/dDPC (Lazic et al., doi:10.1016/j.ultramic.2015.10.011),
@@ -5102,22 +5377,51 @@ classdef Quant4D < matlab.apps.App
                 function [CoMX,CoMY] = integrate_CoM()
                     % CoM / DPC images in mrad; see quant4d.centerOfMass, quant4d.dpcCoM
                     n = app.core.dataset_parameters;
-                    flip = flip_scan_y < 0;
-                    if dmod == "CoM"
-                        [CoMX, CoMY] = quant4d.centerOfMass(app.core.data, app.core.masks.annular, ...
-                            transmitted_beam_center, n.n_frames, ...
-                            FlipY = flip, ScanRotation = scan_direction);
-                    elseif dmod == "DPC"
-                        app.core.masks.Seg = quant4d.segmentMasks(n.n_pixels, transmitted_beam_center, ...
-                            app.NSeg.Value, app.NRung.Value, inner_radius, outer_radius, ...
-                            detector_rotation, flip);
-                        centroids = quant4d.segmentCentroids(app.NSeg.Value, app.NRung.Value, ...
-                            inner_radius, outer_radius, detector_rotation);
-                        [CoMX, CoMY] = quant4d.dpcCoM(app.core.data, app.core.masks.Seg, app.core.masks.annular, ...
-                            centroids, n.n_frames, scan_direction);
+                    pitch = app.core.common_parameters.annular_edges(2);
+                    key = {app.core.dataRevision, transmitted_beam_center, n.n_frames, pitch, ...
+                        dmod, inner_radius, outer_radius};
+                    if dmod == "DPC"
+                        key = [key, {detector_rotation, app.NSeg.Value, app.NRung.Value}];
                     end
-                    CoMX = CoMX*app.mradPx.Value;   % detector pixels -> mrad
-                    CoMY = CoMY*app.mradPx.Value;
+                    if ~isfield(app.core.previous_values, "deflection_key") || ...
+                            ~isequal(app.core.previous_values.deflection_key, key)
+                        if dmod == "CoM"
+                            cached = app.core.images.annular_images;
+                            if isfield(cached, "x")
+                                limits = quant4d.internal.roundEven([inner_radius outer_radius]/pitch) + 1;
+                                limits = clip(limits, 1, size(cached.intensity,2));
+                                k = limits(1):limits(2);
+                                power = max(sum(cached.intensity(:, k), 2, "double"), ...
+                                    double(eps("single")), "includemissing");
+                                x = reshape(sum(cached.x(:, k), 2, "double")./power, n.n_frames);
+                                y = reshape(sum(cached.y(:, k), 2, "double")./power, n.n_frames);
+                            else
+                                [x, y] = quant4d.centerOfMass(app.core.data, app.core.masks.annular, ...
+                                    transmitted_beam_center, n.n_frames);
+                            end
+                        else
+                            % The displayed detector rotation denotes the first wedge edge.
+                            wedgeCenter = detector_rotation + 180/app.NSeg.Value;
+                            limits = quant4d.internal.roundEven([inner_radius outer_radius]/pitch)*pitch;
+                            masks = quant4d.segmentMasks(n.n_pixels, transmitted_beam_center, ...
+                                app.NSeg.Value, app.NRung.Value, limits(1), limits(2), wedgeCenter);
+                            masks = masks & reshape(app.core.masks.annular, 1, []);
+                            mask = reshape(any(masks, 1), n.n_pixels);
+                            centroids = quant4d.segmentCentroids(app.NSeg.Value, app.NRung.Value, ...
+                                limits(1), limits(2), wedgeCenter);
+                            [x, y] = quant4d.dpcCoM(app.core.data, masks, mask, centroids, n.n_frames);
+                            app.core.masks.Seg = masks;
+                        end
+                        app.core.previous_values.deflection = {x, y};
+                        app.core.previous_values.deflection_key = key;
+                    end
+                    fields = app.core.previous_values.deflection;
+                    x = double(fields{1});
+                    y = double(fields{2})*flip_scan_y;
+                    c = cosd(scan_direction);
+                    s = sind(scan_direction);
+                    CoMX = c*x - s*y;
+                    CoMY = s*x + c*y;
                 end
 
             end
@@ -5356,12 +5660,19 @@ classdef Quant4D < matlab.apps.App
                       app.CustomDetectorNewWedge;
                       app.CustomDetectorNewPolygon;
                       app.CustomDetectorNewFromFile;
-                      app.CustomDetectorNewMath}
+                      app.CustomDetectorNewMath;
+                      app.custom_detector_duplicate}
+                    duplicating = event.Source == app.custom_detector_duplicate;
+                    if duplicating && isempty(sel)
+                        return
+                    end
                     % Character before 'A'
                     idl = "@";
 
                     % Last ID characters
-                    if ~isempty(app.CustomDetectorTable.Data)
+                    if isfield(app.core.tmp_variables, "last_custom_id")
+                        idl = app.core.tmp_variables.last_custom_id;
+                    elseif ~isempty(app.CustomDetectorTable.Data)
                         idl = app.CustomDetectorTable.Data(end,:).ID;
                     end 
                     
@@ -5386,6 +5697,11 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorIntraMask.Value = "Union";
 
                     switch event.Source
+                        case app.custom_detector_duplicate
+                            roi_type = string(sel.Type);
+                            if roi_type == "File"
+                                app.core.masks.CustomFile.(id) = app.core.masks.CustomFile.(sel.ID);
+                            end
                         case app.CustomDetectorNewCircle
                             roi_type = "Circle";
 
@@ -5419,8 +5735,12 @@ classdef Quant4D < matlab.apps.App
                             roi_type = "Math";
                     end
 
-                    ROI = drawCDROI(id, roi_type);
-                    
+                    if duplicating
+                        ROI = drawCDROI(id, roi_type, ROI);
+                    else
+                        ROI = drawCDROI(id, roi_type);
+                    end
+
                     % Early return if draw ROI failed, e.g. polygon canceled.
                     if isempty(ROI)
                         return;
@@ -5428,9 +5748,18 @@ classdef Quant4D < matlab.apps.App
                     
                     % Store the ROI group
                     app.core.annotations.Custom.(id) = ROI;
-                    
-                    % Add row to Main Table
-                    app.CustomDetectorTable.Data(end + 1,:) = {id, roi_type, id, true, true, 1};
+                    app.core.tmp_variables.last_custom_id = string(id);
+
+                    if duplicating
+                        app.CustomDetectorTable.Data(end + 1,:) = {id, roi_type, string(sel.Label) + " copy", ...
+                            sel.Enable, sel.Show, sel.Weight};
+                        if isfield(ROI{1}.UserData, "AxisFree")
+                            set_axis_free(ROI, ROI{1}.UserData.AxisFree)
+                        end
+                        update_enable_show_ROI()
+                    else
+                        app.CustomDetectorTable.Data(end + 1,:) = {id, roi_type, id, true, true, 1};
+                    end
                     
                     % Select the last, just added row
                     app.CustomDetectorTable.Selection = height(app.CustomDetectorTable.Data);
@@ -5678,6 +6007,10 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorTable.Data(end,:)=[];
                 end
                 
+                hasMath = any(app.CustomDetectorTable.Data.Type == "Math");
+                quant4d.setTabEnabled(app.core.SettingsApp.MathTab, hasMath)
+                app.custom_detector_duplicate.Enable = ~isempty(app.CustomDetectorTable.Selection);
+
                 % Disable Detail UI if no ROI selected
                 app.CustomDetectorDetailsPanel.Enable = switch_on_off(app, ~isempty(app.CustomDetectorTable.Selection));
 
@@ -5750,7 +6083,7 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Function to draw annotations
-            function ROI = drawCDROI(id, roi_type)
+            function ROI = drawCDROI(id, roi_type, template)
                 % parameters
                 r0 = app.TransBeamR.Value;
                 xmin = 0;
@@ -5763,17 +6096,34 @@ classdef Quant4D < matlab.apps.App
                 r1 = [];
                 p2 = [];
                 r2 = [];
+                index = double(char(id)) - 64;
+                sequence = index(end);
+                if numel(index) == 2
+                    sequence = 26*index(1) + index(2);
+                end
+                color = hsv2rgb([mod(sequence*0.61803398875, 1), 0.78, 0.86]);
                 user_data = struct("ID", id, ...
                                    "Type", roi_type, ...
-                                   "Color", rand(1,3), ...
+                                   "Color", color, ...
                                    "Mirrored", app.CustomDetectorMirror.Value, ...
                                    "IntraMask", app.CustomDetectorIntraMask.Value, ...
                                    "Inverted", app.CustomDetectorInvert.Value);
 
-                % If the ROIs already exist, get their current color/position/radius & UserData
-                if isfield(app.core.annotations.Custom, id)
-                    ROI = app.core.annotations.Custom.(id);
+                replacing = isfield(app.core.annotations.Custom, id);
+                if replacing || nargin == 3
+                    if replacing
+                        ROI = app.core.annotations.Custom.(id);
+                    else
+                        ROI = template;
+                    end
                     user_data = ROI{1}.UserData;
+                    if ~replacing
+                        user_data.ID = id;
+                        user_data.Color = color;
+                        if isfield(user_data, "Move")
+                            user_data = rmfield(user_data, "Move");
+                        end
+                    end
 
                     if isprop(ROI{1}, "Position")
                         p1 = ROI{1}.Position;
@@ -5793,10 +6143,11 @@ classdef Quant4D < matlab.apps.App
                         r2 = ROI{2}.Radius;
                     end
                     
-                    % Remove old ROIs
-                    delete(ROI{1});
-                    delete(ROI{2});
-                    delete(ROI{3});
+                    if replacing
+                        delete(ROI{1});
+                        delete(ROI{2});
+                        delete(ROI{3});
+                    end
                 end
 
                 % Draw ROIs
@@ -5858,17 +6209,18 @@ classdef Quant4D < matlab.apps.App
                     case "Bandpass"
                         % draw two circles for the user to resize, centered on the optic axis
                         if isempty(r2)
+                            p1 = b0;
                             r1 = r0;
                             r2 = (xmax-xmin)/4 + r0/2;
                         end
 
                         % draw inner and outer circles of the band-pass
                         ROI{1} = drawcircle(app.core.image_axes.Diffraction, ...
-                                            "Center", b0, ...
+                                            "Center", p1, ...
                                             "Radius",r1);
 
                         ROI{2} = drawcircle(app.core.image_axes.Diffraction, ...
-                                            "Center", b0, ...
+                                            "Center", p1, ...
                                             "Radius", r2);
 
                         % set parameters
@@ -5956,11 +6308,11 @@ classdef Quant4D < matlab.apps.App
                                                "EdgeAlpha", 0, ...
                                                "FaceAlpha",0);
 
-                        % set defaults
-                        app.core.SettingsApp.MathFormula.Value = "1";
-                        user_data.Math = "1";
-                        
-                        % Show and select Math Tab
+                        if ~isfield(user_data, "Math")
+                            user_data.Math = "1";
+                        end
+                        app.core.SettingsApp.MathFormula.Value = user_data.Math;
+                        quant4d.setTabEnabled(app.core.SettingsApp.MathTab, true)
                         figure(app.core.figures.Settings);
                         app.core.SettingsApp.SettingsTabGroup.SelectedTab = app.core.SettingsApp.MathTab;
                 end

@@ -37,6 +37,8 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
     ff.m = 1;
   end
 
+  files = onCleanup(@() closeFiles(ff.id, ff.m)); %#ok<NASGU>
+
   % Setup DM3 & 4 differences
   ff.v = fread(ff.id, 1, 'uint32', 'b');
   switch ff.v
@@ -46,8 +48,6 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
       ff.w = 'uint64';
     otherwise
       DMinfo = 'Not a DM3/4 file.';
-      fclose(ff.id);
-      if ff.m > 2, fclose(ff.m); end
       return
   end
 
@@ -69,15 +69,16 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
   % Read TagGroup
   Tg = readTagGp(ff, 0);
 
-  % Finished file reading
-  fclose(ff.id);
-  if ff.m > 2, fclose(ff.m); end
-
-  % Deal with `ImageSourceList`
-  nImgs = length(Tg.ImageSourceList);
-  R = zeros(nImgs, 1);
-  for i = 1:nImgs
-    R(i) = Tg.ImageSourceList{i}.ImageRef + 1;
+  % Some writers emit ImageList without a separate image-reference list.
+  if isfield(Tg, "ImageSourceList") && ~isempty(Tg.ImageSourceList)
+    nImgs = length(Tg.ImageSourceList);
+    R = zeros(nImgs, 1);
+    for i = 1:nImgs
+      R(i) = Tg.ImageSourceList{i}.ImageRef + 1;
+    end
+  else
+    R = 1:numel(Tg.ImageList);
+    nImgs = numel(R);
   end
 
   % Deal with  `ImageList[i]:ImageData:DataType` & `ImageList[i].Name`
@@ -93,11 +94,8 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
   end
 
   % Setup return
-  if ff.v == 4
-    d.fileSize = ff.size + 24;
-  else
-    d.fileSize = ff.size + 20;
-  end
+  fseek(ff.id, 0, 'eof');
+  d.fileSize = ftell(ff.id);
   d.version = ff.v;
   d.liEndian = endian;
 
@@ -120,19 +118,13 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
     m = ff.m;
     Gp = [];
 
-    % Tag Group or Tag List
-    notList = fread(f, 1, 'uint8'); % 0 = Tag List, 1 = Tag Group
+    % The header describes sorting and open state, not whether a tag has a name.
+    sorted = fread(f, 1, 'uint8');
     tOpen = fread(f, 1, 'uint8');
     nChd = fread(f, 1, ff.w, 'b');
+    foprintf(m, '(sorted=%d, open=%d, nTags=%d)\n', sorted, tOpen, nChd)
+    named = [];
 
-    if notList
-      foprintf(m, '(Tag Group, ');
-    else
-      foprintf(m, '(Tag List, ')
-      Gp = cell(nChd, 1);
-    end
-
-    foprintf(m, 'open=%d, nTags=%d)\n', tOpen, nChd)
 
     for iC = 1:nChd
       tPos = ftell(f);
@@ -141,8 +133,17 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
       foprintf(m, '%*s', lv * 4, "")
       label = "";
 
-      if notList
-        label0 = fread(f, [1, labelSize], 'uint8=>char', 'b');
+      label0 = fread(f, [1, labelSize], 'uint8=>char', 'b');
+      if isempty(named)
+        named = labelSize > 0;
+        if named
+          Gp = struct;
+        else
+          Gp = cell(nChd, 1);
+        end
+      end
+
+      if named
         foprintf(m, '"%s" ', label0)
         label = regexprep(regexprep(label0, '[^a-zA-Z_0-9]+', '_'), '^[_0-9]+', '');
         if isempty(label), label = 'LABEL_FORMATTED_'; end
@@ -184,7 +185,7 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
           foprintf(m, '\nUnknown object encountered; not a Tag nor a Tag Group: %d.', tagType);
       end
 
-      if notList
+      if named
         Gp.(label) = chd;
       else
         Gp{iC} = chd;
@@ -287,6 +288,13 @@ function DMinfo = dmInfo(file, msg_opt, info_opt)
       if isArray, foprintf(m, ']'); end
       foprintf(m, '\n')
 
+    end
+  end
+
+  function closeFiles(input, message)
+    fclose(input);
+    if message > 2
+      fclose(message);
     end
   end
 

@@ -103,13 +103,18 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
         end
 
         function empadSizeCheckUsesBothScanAxes(tc)
-            % import_file_type compared the file size with FramesX*FramesX
+            % A footerless 128-by-128 float32 scan is EMPAD v2. The
+            % non-square scan distinguishes FramesX*FramesY from FramesX^2.
             data = q4dtest.makeDataset(8, 4, 128, 128);
             p = q4dtest.writeRaw(fullfile(tc.TempDir, "scan_x8_y4.raw"), data);   % no footer
             tc.showWindow(tc.App.ShowImportWindow);
             tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(p));
-            tc.verifyTrue(tc.App.core.ImportApp.Custom.Value, "plain .raw of the right size should switch to Custom");
-            tc.verifyEqual(tc.App.core.ImportApp.DataFooter.Value, 0);
+            importer = tc.App.core.ImportApp;
+            tc.verifyTrue(importer.EMPAD.Value, "recognized footerless EMPAD v2");
+            tc.verifyEqual([importer.ImportFramesX.Value importer.ImportFramesY.Value], [8 4]);
+            tc.verifyEqual(importer.DataFooter.Value, 0);
+            tc.uiPress(importer.ImportData);
+            tc.verifyDataEquals(data);
         end
 
         function secondImportKeepsScaleBarWorking(tc)

@@ -19,10 +19,28 @@ classdef Session < handle
         enabled (1,1) logical = true                                    % bool : whether the app windows are enabled
     end
 
+    properties (Dependent)
+        data               % Imported dataset, may be moved to GPU
+    end
+
+    properties
+        ringCacheBytes (1,1) double {mustBeNonnegative, mustBeFinite} = 96*1024^2
+        analysis = struct  % Live profile and FFT tools, indexed by source and kind
+    end
+
+    properties (SetAccess = private)
+        dataRevision (1,1) uint64 = 0
+    end
+
+    properties (Access = private)
+        dataStorage
+        fullPatterns = struct
+        fullPatternBytes = 0
+    end
+
     % State that used to be properties of the single Quant4D app
     properties (Access = public)
         debug = false                                                   % bool : Debug mode. false to disable; else enables timers/tracers
-        data                                                            % array : Imported dataset, may be moved to GPU
         memfile                                                         % memmapfile : Memory map file of the imported dataset
         sys_constants                                                   % struct : Constants for system info that set at app startup
         tmp_variables                                                   % struct : Temporary global variables, e.g. for progress bar and import etc., should never be cleared
@@ -54,7 +72,80 @@ classdef Session < handle
                            "uint64", 8);
     end
 
-    methods (Access = public)
+    methods
+
+        function value = get.data(core)
+            value = core.dataStorage;
+        end
+
+        function set.data(core, data)
+            core.dataStorage = data;
+            core.invalidateData()
+        end
+
+        function changed = zeroNonfinite(core)
+            changed = false;
+            if ~isempty(core.memfile)
+                return
+            end
+            step = 2^20;
+            for first = 1:step:numel(core.dataStorage)
+                k = first:min(first+step-1, numel(core.dataStorage));
+                block = core.dataStorage(k);
+                invalid = ~isfinite(block);
+                if quant4d.internal.gather(any(invalid))
+                    block(invalid) = 0;
+                    core.dataStorage(k) = block;
+                    changed = true;
+                end
+            end
+            if changed
+                core.invalidateData()
+            end
+        end
+
+        function invalidateData(core)
+            core.dataRevision = core.dataRevision + 1;
+            core.fullPatterns = struct;
+            core.fullPatternBytes = 0;
+            if isfield(core.images, "annular_images")
+                core.images.annular_images = [];
+            end
+        end
+
+        function result = diffractionPattern(core, weights, mode, full)
+            if full && isfield(core.fullPatterns, mode)
+                result = core.fullPatterns.(mode);
+                return
+            end
+            result = quant4d.combineFrames(core.data, weights, mode);
+            if full
+                info = whos("result");
+                if info.bytes + core.fullPatternBytes <= 16*1024^2
+                    core.fullPatterns.(mode) = result;
+                    core.fullPatternBytes = core.fullPatternBytes + info.bytes;
+                end
+            end
+        end
+
+        function closeAnalysis(core, id)
+            if nargin == 2
+                ids = string(id);
+            else
+                ids = string(fieldnames(core.analysis)).';
+            end
+            for source = ids
+                if isfield(core.analysis, source)
+                    children = struct2cell(core.analysis.(source));
+                    core.analysis = rmfield(core.analysis, source);
+                    for k = 1:numel(children)
+                        if isvalid(children{k})
+                            delete(children{k})
+                        end
+                    end
+                end
+            end
+        end
 
         function set_enabled(core, state)
             % Record the enabled state and tell the secondary windows
@@ -102,6 +193,7 @@ classdef Session < handle
             % Returns:
             %    None
 
+            core.closeAnalysis()
             for owner = ["SettingsApp" "ImportApp" "ExportApp"]
                 a = core.(owner);
                 if ~isempty(a) && isvalid(a)
