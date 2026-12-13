@@ -2314,29 +2314,36 @@ classdef Quant4D < matlab.apps.App
             figure(app.core.figures.(space+"Mask"))
         end
 
-        function plot_all_patterns(app, event)
+        function plot_all_patterns(app, event, roiOnly)
             % Wrapper function for (re)plotting all images
             %
             % Parameters:
             %    app (Quant4D)
             %    event (event.EventData)
+            %    roiOnly (logical) : update images affected by a real-space ROI move
             %
             % Returns:
             %    None
 
             debug_time = tic;
 
-            % Update images if visible OR not in changing event;
-            % include CoMs if in the modes
-            for id = app.core.ui_groups.image_id(contains(app.core.ui_groups.image_type, ["Primary";"Mask"]) | ...
-                                            (ismember(app.Mode.Value, ["CoM" "DPC"]) & ...
-                                             app.core.ui_groups.image_type == "CoM" & ...
-                                             app.core.ui_groups.image_id ~= "ColorWheel"))'
-                
-                if is_static_event(app, event) || app.core.figures.(id).Visible
-                    app.core.SettingsApp.plot_image(event, id)
+            if nargin < 3
+                roiOnly = false;
+            end
+            groups = app.core.ui_groups;
+            affected = contains(groups.image_type, ["Primary";"Mask"]) | ...
+                (ismember(app.Mode.Value, ["CoM" "DPC"]) & ...
+                groups.image_type == "CoM" & groups.image_id ~= "ColorWheel");
+            if roiOnly
+                % ROI movement changes the diffraction pattern and the real
+                % mask overlay. Other diffraction images are unchanged.
+                affected = affected & (groups.image_id == "Diffraction" | groups.image_space == "Real");
+            end
+            static = is_static_event(app, event);
+            for id = groups.image_id(affected)'
+                if static || app.core.figures.(id).Visible
+                    app.core.SettingsApp.plot_image(event, id, roiOnly)
                 end
-
             end
 
             debug_toc(app, event, "", debug_time)
@@ -4020,10 +4027,11 @@ classdef Quant4D < matlab.apps.App
 
                 mode = string(app.diffraction_dropdown.Value);
                 full = app.RealROIShape.Value == "full";
-                pattern = app.core.diffractionPattern(mask_real, mode, full);
+                roiMove = ismember(event.EventName, ["MovingROI" "ROIMoved"]);
+                pattern = app.core.diffractionPattern(mask_real, mode, full, roiMove);
                 app.core.images.Diffraction = reshape(pattern, app.core.dataset_parameters.n_pixels);
 
-                plot_all_patterns(app, event)
+                plot_all_patterns(app, event, roiMove)
             end
 
             debug_toc(app, event, "", debug_time)
