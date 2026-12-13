@@ -1660,6 +1660,74 @@
                     </GridLayout>
                 </Children>
             </GridLayout>
+            <Menu name='detector_menu'>
+                <Tag>'DetectorSelector'</Tag>
+                <Text>'Detector'</Text>
+                <Children>
+                    <Menu name='DetectorPreviewMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModePreview'</Tag>
+                        <Text>'Import'</Text>
+                    </Menu>
+                    <Menu name='DetectorAlignmentMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeAlignment'</Tag>
+                        <Text>'Alignment'</Text>
+                    </Menu>
+                    <Menu name='DetectorAnnularMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeAnnular'</Tag>
+                        <Text>'Annular/Round'</Text>
+                    </Menu>
+                    <Menu name='DetectorCoMMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeCoM'</Tag>
+                        <Text>'Center of Mass'</Text>
+                    </Menu>
+                    <Menu name='DetectorDPCMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeDPC'</Tag>
+                        <Text>'Segmented (DPC)'</Text>
+                    </Menu>
+                    <Menu name='DetectorVirtualMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeVirtual'</Tag>
+                        <Text>'Virtual Aperture'</Text>
+                    </Menu>
+                    <Menu name='DetectorCustomMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeCustom'</Tag>
+                        <Text>'Custom Detectors'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='dataset_menu'>
+                <Tag>'DatasetMenu'</Tag>
+                <Text>'Dataset'</Text>
+                <Children>
+                    <Menu name='ImportDatasetMenu'>
+                        <MenuSelectedFcn>dataset_menu_selected</MenuSelectedFcn>
+                        <Tag>'ImportDatasetMenu'</Tag>
+                        <Text>'Import Dataset…'</Text>
+                    </Menu>
+                    <Menu name='DatasetInfoMenu'>
+                        <MenuSelectedFcn>dataset_menu_selected</MenuSelectedFcn>
+                        <Tag>'DatasetInfoMenu'</Tag>
+                        <Text>'Dataset Info and Operations'</Text>
+                    </Menu>
+                    <Menu name='SwapDatasetMenu'>
+                        <MenuSelectedFcn>dataset_menu_selected</MenuSelectedFcn>
+                        <Tag>'SwapDatasetMenu'</Tag>
+                        <Text>'Swap Dataset…'</Text>
+                    </Menu>
+                    <Menu name='RecoverUIMenu'>
+                        <MenuSelectedFcn>enable_all_UI</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Tag>'RecoverUIMenu'</Tag>
+                        <Text>'Enable all UIs'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
             <ContextMenu name='DebugContextMenu'>
                 <Children>
                     <Menu name='Test1Menu'>

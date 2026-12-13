@@ -4,7 +4,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             app = tc.App;
             tc.importSynthetic();
             settings = app.core.SettingsApp;
-            chooseCustom = findobj(app.Quant4D_Fig, Tag="DetectorModeCustom");
+            chooseCustom = app.DetectorCustomMenu;
             tc.uiPress(chooseCustom);
             tc.verifyEqual(string(app.Mode.Value), "Custom");
             tc.verifyEqual(string(chooseCustom.Checked), "on");
@@ -70,6 +70,36 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyTrue(isvalid(previewFFT));
             tc.uiPress(app.ShowImportWindow);
             tc.verifyFalse(isvalid(previewFFT));
+        end
+
+        function recoveryEnablesWindowsAndKeepsTheDataset(tc)
+            app = tc.App;
+            tc.importSynthetic();
+            tc.uiPress(app.DetectorCustomMenu);
+            dataset = app.core.data;
+            revision = app.core.dataRevision;
+            importer = app.core.ImportApp;
+
+            for command = [app.EnableallUIsMenu, app.RecoverUIMenu]
+                app.enable_windows(false);
+                app.core.tmp_variables.drawing = true;
+                tc.verifyFalse(app.core.enabled);
+                tc.verifyEqual(string(importer.ImportPanel.Enable), "off");
+                tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
+
+                tc.uiPress(command);
+                tc.verifyTrue(app.core.enabled);
+                tc.verifyFalse(app.core.tmp_variables.drawing);
+                tc.verifyEqual(string(importer.ImportPanel.Enable), "on");
+                tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "on");
+                tc.verifyEqual(string(app.Mode.Value), "Custom");
+                tc.verifyEqual(app.core.dataRevision, revision);
+                tc.verifyEqual(app.core.data, dataset);
+            end
+
+            tc.uiPress(app.RecoverUIMenu);
+            tc.verifyTrue(app.core.enabled);
+            tc.verifyEqual(app.core.dataRevision, revision);
         end
 
         function iCoMButtonFollowsWindowVisibility(tc)

@@ -21,6 +21,36 @@ classdef StartupTest < q4dtest.AppTestCase
             end
         end
 
+        function importerAndDetectorImportActionAreEnabledOnLaunch(tc)
+            app = tc.App;
+            importer = app.core.ImportApp;
+            tc.verifyTrue(app.core.enabled);
+            tc.verifyEqual(string(importer.ImportPanel.Enable), "on");
+            tc.verifyEqual(string(importer.ImportFilePath.Enable), "on");
+            tc.verifyEqual(string(importer.ImportFileSelect.Enable), "on");
+            tc.verifyEqual(string(app.ShowImportWindow.Enable), "on");
+            tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
+
+            % Check the rendered controls before any reset or Import-button callback.
+            figure(importer.Import_Fig);
+            drawnow
+            file = fullfile(tc.TempDir, "first-launch.bin");
+            q4dtest.writeRaw(file, q4dtest.makeDataset());
+            tc.type(importer.ImportFilePath, char(file));
+            drawnow
+            tc.verifyEqual(string(importer.ImportFilePath.Value), file);
+
+            tc.press(importer.CancelImport);
+            drawnow
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "off");
+
+            figure(app.Quant4D_Fig);
+            drawnow
+            tc.uiPress(app.DetectorPreviewMenu);
+            drawnow
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
+        end
+
         function createsEveryImageWindow(tc)
             ids = ["Diffraction" "DiffractionMask" "Preview" "ColorWheel" "Real" "CoMPhMag" ...
                    "CoMPh" "CoMMag" "CoMX" "CoMY" "dCoM" "iCoM" "RealMask"];

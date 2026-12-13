@@ -17,6 +17,19 @@ classdef Quant4D < matlab.apps.App
         ShowSettingsWindow              matlab.ui.control.StateButton
         ModeGrid                        matlab.ui.container.GridLayout
         Mode                            matlab.ui.control.DropDown
+        detector_menu                   matlab.ui.container.Menu
+        DetectorPreviewMenu             matlab.ui.container.Menu
+        DetectorAlignmentMenu           matlab.ui.container.Menu
+        DetectorAnnularMenu             matlab.ui.container.Menu
+        DetectorCoMMenu                 matlab.ui.container.Menu
+        DetectorDPCMenu                 matlab.ui.container.Menu
+        DetectorVirtualMenu             matlab.ui.container.Menu
+        DetectorCustomMenu              matlab.ui.container.Menu
+        dataset_menu                    matlab.ui.container.Menu
+        ImportDatasetMenu               matlab.ui.container.Menu
+        DatasetInfoMenu                 matlab.ui.container.Menu
+        SwapDatasetMenu                 matlab.ui.container.Menu
+        RecoverUIMenu                   matlab.ui.container.Menu
         ModePanel                       matlab.ui.container.Panel
         RealPanelGrid                   matlab.ui.container.GridLayout
         RealPanel                       matlab.ui.container.Panel
@@ -191,10 +204,12 @@ classdef Quant4D < matlab.apps.App
     % Shared state and the registry of the other apps (see `quant4d.Session`)
     properties (Access = public)
         core                            quant4d.Session
-        detector_menu
-        dataset_menu
         custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
+    end
+
+    properties (Access = private)
+        startingUp (1,1) logical = true
     end
 
     methods (Access = public)
@@ -219,6 +234,16 @@ classdef Quant4D < matlab.apps.App
                 button.Value = window.Visible == "on";
                 change_icon_background(app, button)
             end
+        end
+
+        function refresh_enabled_windows(app)
+            % Apply both states to the visible App Designer windows.
+            % The Import controls can ignore gestures until they receive
+            % an enabled-state change after their initial draw.
+            enable_windows(app,false)
+            drawnow nocallbacks
+            enable_windows(app,true)
+            drawnow nocallbacks
         end
 
         function keep_window_on_screen(app, fig)
@@ -1161,23 +1186,6 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
-        function create_parity_menus(app)
-            app.detector_menu = uimenu(app.Quant4D_Fig, Text="Detector", Tag="DetectorSelector");
-            modes = string(app.Mode.ItemsData);
-            labels = string(app.Mode.Items);
-            for k = 1:numel(modes)
-                uimenu(app.detector_menu, Text=labels(k), Tag="DetectorMode"+modes(k), ...
-                    UserData=modes(k), MenuSelectedFcn=@(item,~) select_detector_mode(app, item.UserData));
-            end
-            app.dataset_menu = uimenu(app.Quant4D_Fig, Text="Dataset", Tag="DatasetMenu");
-            uimenu(app.dataset_menu, Text="Import Dataset…", Tag="ImportDatasetMenu", ...
-                MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.ShowImportWindow));
-            uimenu(app.dataset_menu, Text="Dataset Info and Operations", Tag="DatasetInfoMenu", ...
-                MenuSelectedFcn=@(~,~) open_settings_info(app));
-            uimenu(app.dataset_menu, Text="Swap Dataset…", Tag="SwapDatasetMenu", ...
-                MenuSelectedFcn=@(~,~) open_swap_import(app));
-        end
-
         function select_detector_mode(app, mode)
             if ~app.core.enabled
                 return
@@ -1185,25 +1193,30 @@ classdef Quant4D < matlab.apps.App
             if mode == "Preview"
                 mock_UI_callbacks(app, app.ShowImportWindow)
             elseif ~isempty(app.core.data) && app.Mode.Value ~= mode
-                mock_UI_callbacks(app, app.Mode, mode)
+                previous = app.Mode.Value;
+                try
+                    mock_UI_callbacks(app, app.Mode, mode)
+                catch problem
+                    app.Mode.Value = previous;
+                    enable_windows(app,true)
+                    rethrow(problem)
+                end
             end
         end
 
         function update_parity_menus(app)
             hasData = ~isempty(app.core.data);
             for child = reshape(app.detector_menu.Children, 1, [])
-                current = child.UserData == string(app.Mode.Value);
+                mode = extractAfter(string(child.Tag), "DetectorMode");
+                current = mode == string(app.Mode.Value);
                 child.Checked = current;
                 if current
                     app.detector_menu.Text = "Detector: " + string(child.Text);
                 end
-                child.Enable = hasData || child.UserData == "Preview";
+                child.Enable = app.core.enabled && (hasData || mode == "Preview");
             end
-            app.detector_menu.Enable = app.core.enabled;
-            app.dataset_menu.Enable = app.core.enabled;
-            set(findobj(app.dataset_menu, Tag="DatasetInfoMenu"), ...
-                "Enable", hasData)
-            set(findobj(app.dataset_menu, Tag="SwapDatasetMenu"), "Enable", hasData)
+            app.ImportDatasetMenu.Enable = app.core.enabled;
+            set([app.DatasetInfoMenu, app.SwapDatasetMenu], "Enable", app.core.enabled && hasData)
         end
 
         function open_settings_info(app)
@@ -3014,7 +3027,11 @@ classdef Quant4D < matlab.apps.App
                 state (1,1) {mustBeNumericOrLogical} = true;
             end
 
-            % Preview mode or not
+            % Startup runs behind the splash, before the App Designer
+            % windows are ready to render enabled-state transitions.
+            if app.startingUp && ~state
+                return
+            end
             preview_mode = app.Mode.Value == "Preview";
 
             % Detector Mode UI, keep disabled in Import Preview Mode unless a dataset is loaded
@@ -3074,7 +3091,6 @@ classdef Quant4D < matlab.apps.App
             app.custom_detector_duplicate = uimenu(app.CDDelContext, ...
                 Text="Duplicate selected mask", Tag="DuplicateCustomDetector", ...
                 MenuSelectedFcn=@app.custom_detector_callbacks);
-            create_parity_menus(app)
 
             % Create other UI Windows
             % The Settings, Import and Save/Export apps were created in `startup_function()`; show their windows with the others
@@ -4373,11 +4389,6 @@ classdef Quant4D < matlab.apps.App
             create_other_windows(app)
             debug_toc(app, [], "create_other_windows finished", debug_time2)
 
-            % Keep UIs disabled
-            debug_time2 = tic;
-            enable_windows(app,false)
-            debug_toc(app, [], "enable_windows finished", debug_time2)
-
             % Reset app UI and data, which enters Import Preview Mode
             debug_time2 = tic;
             reset_Quant4D(app, struct("Source", "startup_function", "EventName",[]))
@@ -4423,6 +4434,9 @@ classdef Quant4D < matlab.apps.App
             app.core.SettingsApp.variable_viewer(struct())
             debug_toc(app, [], "variable_viewer finished", debug_time2)
 
+            app.startingUp = false;
+            refresh_enabled_windows(app)
+            figure(app.core.figures.Import)
             debug_toc(app, [], "`startup_function` finished", debug_time)
         end
 
@@ -7103,7 +7117,26 @@ classdef Quant4D < matlab.apps.App
             mock_UI_callbacks(app, app.Mode, "Preview")
         end
 
-        % Menu selected function: EnableallUIsMenu
+        % Menu selected function: DetectorAlignmentMenu, DetectorAnnularMenu,
+        % ...and 5 other components
+        function detector_menu_selected(app, event)
+            mode = extractAfter(string(event.Source.Tag), "DetectorMode");
+            select_detector_mode(app, mode)
+        end
+
+        % Menu selected function: DatasetInfoMenu, ImportDatasetMenu, SwapDatasetMenu
+        function dataset_menu_selected(app, event)
+            switch event.Source
+                case app.ImportDatasetMenu
+                    mock_UI_callbacks(app, app.ShowImportWindow)
+                case app.DatasetInfoMenu
+                    open_settings_info(app)
+                case app.SwapDatasetMenu
+                    open_swap_import(app)
+            end
+        end
+
+        % Menu selected function: EnableallUIsMenu, RecoverUIMenu
         function enable_all_UI(app, event)
             % Context menu item to re-enable all UI elements. Mostly used
             % for debugging. 
@@ -7115,11 +7148,15 @@ classdef Quant4D < matlab.apps.App
             % Returns:
             %    None
 
-            % Try to delete any progress window
-            try delete(app.core.tmp_variables.progress_dialog); catch; end
-            
-            % Enable all windows
-            enable_windows(app,true)
+            if isfield(app.core.tmp_variables, "progress_dialog")
+                progress = app.core.tmp_variables.progress_dialog;
+                if isa(progress, "handle") && isscalar(progress) && isvalid(progress)
+                    delete(progress)
+                end
+                app.core.tmp_variables.progress_dialog = [];
+            end
+            app.core.tmp_variables.drawing = false;
+            refresh_enabled_windows(app)
         end
 
         % Menu selected function: Test1Menu
