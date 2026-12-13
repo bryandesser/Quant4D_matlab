@@ -7,6 +7,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             chooseCustom = app.DetectorCustomMenu;
             tc.uiPress(chooseCustom);
             tc.verifyEqual(string(app.Mode.Value), "Custom");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Mode: Custom Detectors ▾");
             tc.verifyEqual(string(chooseCustom.Checked), "on");
 
             tc.uiPress(findobj(app.Quant4D_Fig, Tag="DatasetInfoMenu"));
@@ -61,8 +62,15 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyFalse(isgraphics(band));
             tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
             tc.verifyEqual(string(app.Mode.Value), "Preview");
-            tc.verifyTrue(isfile(app.PreviewFrame_X_Y.Icon));
-            tc.verifyEmpty(app.PreviewFrame_X_Y.Text);
+            tc.verifyTrue(isfile(app.PreviewFrame_X_Y.ImageSource));
+            tc.verifyEqual(string(app.PreviewFrame_X_Y.BackgroundColor), "none");
+            grid = getpixelposition(app.PreviewButtonGrid, true);
+            panel = getpixelposition(app.PreviewFrameControls, true);
+            tc.verifyEqual(grid(1) + grid(3)/2, panel(1) + panel(3)/2, "AbsTol", 1);
+            tc.verifyNumElements(app.PreviewButtonGrid.Children, 9);
+            for preset = reshape(app.PreviewButtonGrid.Children, 1, [])
+                tc.verifyEqual(preset.Position(3:4), [26 26]);
+            end
             tc.uiPress(app.PreviewFrame_X_Y);
             tc.verifyEqual([app.PreviewFrameX.Value app.PreviewFrameY.Value], tc.SCAN);
             sendKey(app.core.figures.Preview, "f", {"control"});
@@ -86,6 +94,8 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
                 tc.verifyFalse(app.core.enabled);
                 tc.verifyEqual(string(importer.ImportPanel.Enable), "off");
                 tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
+                tc.verifyEqual(string(app.ModeMenuButton.Enable), "off");
+                tc.verifyEqual(string(app.DatasetMenuButton.Enable), "on");
 
                 tc.uiPress(command);
                 tc.verifyTrue(app.core.enabled);

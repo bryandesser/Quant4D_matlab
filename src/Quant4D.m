@@ -16,8 +16,10 @@ classdef Quant4D < matlab.apps.App
         UpdateImages                    matlab.ui.control.Button
         ShowSettingsWindow              matlab.ui.control.StateButton
         ModeGrid                        matlab.ui.container.GridLayout
+        ModeMenuButton                  matlab.ui.control.Button
+        DatasetMenuButton               matlab.ui.control.Button
         Mode                            matlab.ui.control.DropDown
-        detector_menu                   matlab.ui.container.Menu
+        detector_menu                   matlab.ui.container.ContextMenu
         DetectorPreviewMenu             matlab.ui.container.Menu
         DetectorAlignmentMenu           matlab.ui.container.Menu
         DetectorAnnularMenu             matlab.ui.container.Menu
@@ -25,7 +27,7 @@ classdef Quant4D < matlab.apps.App
         DetectorDPCMenu                 matlab.ui.container.Menu
         DetectorVirtualMenu             matlab.ui.container.Menu
         DetectorCustomMenu              matlab.ui.container.Menu
-        dataset_menu                    matlab.ui.container.Menu
+        dataset_menu                    matlab.ui.container.ContextMenu
         ImportDatasetMenu               matlab.ui.container.Menu
         DatasetInfoMenu                 matlab.ui.container.Menu
         SwapDatasetMenu                 matlab.ui.container.Menu
@@ -47,16 +49,17 @@ classdef Quant4D < matlab.apps.App
         PreviewTab                      matlab.ui.container.Tab
         PreviewGrid                     matlab.ui.container.GridLayout
         PreviewFramePanel               matlab.ui.container.Panel
+        PreviewFrameControls            matlab.ui.container.GridLayout
         PreviewButtonGrid               matlab.ui.container.GridLayout
-        PreviewFrame_1_1                matlab.ui.control.Button
-        PreviewFrame_X2_1               matlab.ui.control.Button
-        PreviewFrame_X_1                matlab.ui.control.Button
-        PreviewFrame_1_Y2               matlab.ui.control.Button
-        PreviewFrame_X2_Y2              matlab.ui.control.Button
-        PreviewFrame_X_Y2               matlab.ui.control.Button
-        PreviewFrame_1_Y                matlab.ui.control.Button
-        PreviewFrame_X2_Y               matlab.ui.control.Button
-        PreviewFrame_X_Y                matlab.ui.control.Button
+        PreviewFrame_1_1                matlab.ui.control.Image
+        PreviewFrame_X2_1               matlab.ui.control.Image
+        PreviewFrame_X_1                matlab.ui.control.Image
+        PreviewFrame_1_Y2               matlab.ui.control.Image
+        PreviewFrame_X2_Y2              matlab.ui.control.Image
+        PreviewFrame_X_Y2               matlab.ui.control.Image
+        PreviewFrame_1_Y                matlab.ui.control.Image
+        PreviewFrame_X2_Y               matlab.ui.control.Image
+        PreviewFrame_X_Y                matlab.ui.control.Image
         PreviewFrameGrid                matlab.ui.container.GridLayout
         PvFrXLabel                      matlab.ui.control.Label
         PreviewFrameX                   matlab.ui.control.Spinner
@@ -1211,7 +1214,7 @@ classdef Quant4D < matlab.apps.App
                 current = mode == string(app.Mode.Value);
                 child.Checked = current;
                 if current
-                    app.detector_menu.Text = "Detector: " + string(child.Text);
+                    app.ModeMenuButton.Text = "Mode: " + string(child.Text) + " ▾";
                 end
                 child.Enable = app.core.enabled && (hasData || mode == "Preview");
             end
@@ -3035,9 +3038,8 @@ classdef Quant4D < matlab.apps.App
             preview_mode = app.Mode.Value == "Preview";
 
             % Detector Mode UI, keep disabled in Import Preview Mode unless a dataset is loaded
-            set(app.ModeGrid.Children, ...
-                "Enable", ...
-                switch_on_off(app, state && (~preview_mode || ~isempty(app.core.dataset_parameters))))
+            app.Mode.Enable = state && (~preview_mode || ~isempty(app.core.dataset_parameters));
+            app.ModeMenuButton.Enable = logical(state);
 
             % Real-space ROI controls, keep disabled in Import Preview Mode
             set(app.RealPanel, "Enable",switch_on_off(app, state && ~preview_mode))
@@ -7115,6 +7117,13 @@ classdef Quant4D < matlab.apps.App
             % A state like just start-up without import
             unload_data(app)
             mock_UI_callbacks(app, app.Mode, "Preview")
+        end
+
+        % Button pushed function: DatasetMenuButton, ModeMenuButton
+        function open_header_menu(~, event)
+            button = event.Source;
+            bounds = getpixelposition(button, true);
+            open(button.ContextMenu, round(bounds(1)), round(bounds(2) - 1))
         end
 
         % Menu selected function: DetectorAlignmentMenu, DetectorAnnularMenu,

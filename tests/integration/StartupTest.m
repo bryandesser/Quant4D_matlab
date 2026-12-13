@@ -12,6 +12,14 @@ classdef StartupTest < q4dtest.AppTestCase
             app = tc.App;
             tc.verifyTrue(isequal(Quant4D(), app));
             tc.verifyEqual(string(app.Mode.Visible), "off");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Mode: Import ▾");
+            tc.verifyEqual(app.ModeMenuButton.ContextMenu, app.detector_menu);
+            tc.verifyEqual(app.DatasetMenuButton.ContextMenu, app.dataset_menu);
+            mode = getpixelposition(app.ModeMenuButton, true);
+            dataset = getpixelposition(app.DatasetMenuButton, true);
+            tc.verifyGreaterThan(mode(4), app.ShowImportWindow.Position(4));
+            tc.verifyGreaterThan(dataset(1), mode(1) + mode(3));
+            tc.verifyEqual(dataset(1) + dataset(3), app.Quant4D_Fig.Position(3) - 4, "AbsTol", 1);
             tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
             area = app.core.sys_constants.screen_avail;
             for fig = [app.Quant4D_Fig; app.core.figures.Import]'
