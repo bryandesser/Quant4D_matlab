@@ -8,6 +8,19 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEmpty(tc.App.core.data);
         end
 
+        function repeatsLaunchWithoutOpeningAnotherInstance(tc)
+            app = tc.App;
+            tc.verifyTrue(isequal(Quant4D(), app));
+            tc.verifyEqual(string(app.Mode.Visible), "off");
+            tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
+            area = app.core.sys_constants.screen_avail;
+            for fig = [app.Quant4D_Fig; app.core.figures.Import]'
+                pos = fig.Position;
+                tc.verifyGreaterThanOrEqual(pos(1:2), area(1:2));
+                tc.verifyLessThanOrEqual(pos(1:2) + pos(3:4), area(1:2) + area(3:4));
+            end
+        end
+
         function createsEveryImageWindow(tc)
             ids = ["Diffraction" "DiffractionMask" "Preview" "ColorWheel" "Real" "CoMPhMag" ...
                    "CoMPh" "CoMMag" "CoMX" "CoMY" "dCoM" "iCoM" "RealMask"];

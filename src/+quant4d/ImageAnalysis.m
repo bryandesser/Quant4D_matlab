@@ -22,6 +22,7 @@ classdef ImageAnalysis < handle
         Closing = false
         Adjusting = false
         DisplaySamples
+        ProfileBand
     end
 
     methods
@@ -85,6 +86,9 @@ classdef ImageAnalysis < handle
             delete(tool.Listeners(isvalid(tool.Listeners)))
             if ~isempty(tool.ROI) && isvalid(tool.ROI)
                 delete(tool.ROI)
+            end
+            if isgraphics(tool.ProfileBand)
+                delete(tool.ProfileBand)
             end
             if ~isempty(tool.Figure) && isvalid(tool.Figure)
                 delete(tool.Figure)
@@ -159,7 +163,11 @@ classdef ImageAnalysis < handle
             if tool.Mode == "Line Profile"
                 halfLength = max(0.5, extent(1)/4);
                 endpoints = center + [-halfLength 0; halfLength 0];
-                tool.ROI = drawline(ax, Position=endpoints, Color=[1 0.7 0], Tag="LineProfileROI");
+                color = [1 0.7 0];
+                tool.ProfileBand = patch(ax, NaN(1,4), NaN(1,4), color, ...
+                    FaceAlpha=0.22, EdgeColor="none", PickableParts="none", ...
+                    HitTest="off", Tag="LineProfileBand");
+                tool.ROI = drawline(ax, Position=endpoints, Color=color, Tag="LineProfileROI");
             else
                 roiSize = min(extent, max(8, floor(extent/2)));
                 tool.ROI = drawrectangle(ax, Position=[center-roiSize/2 roiSize], ...
@@ -221,6 +229,7 @@ classdef ImageAnalysis < handle
                     end
                 end
                 width = tool.Controls.Width.Value;
+                tool.updateProfileBand(position, width)
                 [distance, intensity] = quant4d.lineProfile(tool.SourceImage, ...
                     position(1,:)-1, position(2,:)-1, width);
                 [scale, units] = tool.scale();
@@ -248,6 +257,18 @@ classdef ImageAnalysis < handle
                     "rotation_deg", rotation, "periodic_hann", hann, "subtract_mean", removeMean));
                 tool.renderFFT()
             end
+        end
+
+        function updateProfileBand(tool, position, width)
+            direction = position(2,:) - position(1,:);
+            lengthPx = hypot(direction(1), direction(2));
+            normal = [0 1];
+            if lengthPx > 0
+                normal = [-direction(2) direction(1)]/lengthPx;
+            end
+            offset = normal*max(1, quant4d.internal.roundEven(width))/2;
+            corners = [position+offset; flipud(position-offset)];
+            set(tool.ProfileBand, XData=corners(:,1), YData=corners(:,2))
         end
 
         function [scale, units] = scale(tool)

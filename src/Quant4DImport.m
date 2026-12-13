@@ -737,6 +737,28 @@ classdef Quant4DImport < matlab.apps.App
     end
 
 
+    properties (Access = private)
+        swapRequested (1,1) logical = false
+    end
+
+    methods (Access = public)
+        function openImport(app, swap)
+            app.swapRequested = swap;
+            app.core.closeAnalysis()
+            main = app.core.MainApp;
+            if main.Mode.Value ~= "Preview"
+                main.mock_UI_callbacks(main.Mode, "Preview");
+            end
+            if swap && app.SwapDataset.Enable
+                app.SwapDataset.Value = true;
+                app.swapRequested = false;
+            end
+            main.keep_window_on_screen(app.Import_Fig)
+            app.Import_Fig.Visible = "on";
+            figure(app.Import_Fig)
+        end
+    end
+
     % Callbacks that handle component events
     methods
 
@@ -793,13 +815,10 @@ classdef Quant4DImport < matlab.apps.App
 
             switch event.Source
                 case app.core.MainApp.ShowImportWindow
-                    % Enter Import Preview Mode, then raise the importer above the preview image
-                    if app.core.MainApp.Mode.Value ~= "Preview"
-                        app.core.MainApp.mock_UI_callbacks(app.core.MainApp.Mode, "Preview");
-                    end
-                    figure(app.core.figures.Import)
+                    app.openImport(false)
 
                 case app.CancelImport
+                    app.swapRequested = false;
                     % Hide window when closing
                     app.core.figures.Import.Visible = "off";
                     
@@ -819,7 +838,11 @@ classdef Quant4DImport < matlab.apps.App
                     app.core.MainApp.import_data(event)
 
                 case {app.ImportData app.core.MainApp.PreviewButton}
-                    % When the "Import Data" or "Preview" button is pressed
+                    % Preview keeps the current tools open. Import ends the
+                    % old analysis session before validating or replacing data.
+                    if event.Source == app.ImportData
+                        app.core.closeAnalysis()
+                    end
                     app.core.tmp_variables.Preview = [];
 
                     if ~isfile(app.ImportFilePath.Value)
@@ -1422,6 +1445,9 @@ classdef Quant4DImport < matlab.apps.App
                 app.SwapDataset.Enable = ~isempty(app.core.dataset_parameters) && isequal(irng, [app.core.dataset_parameters.n_pixels(1) app.core.dataset_parameters.n_pixels(2) app.core.dataset_parameters.n_frames(1) app.core.dataset_parameters.n_frames(2)]);
                 if ~app.SwapDataset.Enable
                     app.SwapDataset.Value = false;
+                elseif app.swapRequested
+                    app.SwapDataset.Value = true;
+                    app.swapRequested = false;
                 end
                 
                 if app.SwapDataset.Value

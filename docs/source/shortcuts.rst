@@ -13,8 +13,13 @@ Ctrl+O (⌘O)        Open the **Import Window**
 Ctrl+S (⌘S)        Open the **Save/Export** window
 =================  ===========================================
 
-In an image window, the keys below also zoom and pan the view. All windows that
-show the same space follow.
+In an image window, **Ctrl+F (⌘F)** opens or raises **FFT of Region** for the
+focused image. **Delete** removes the selected annotation. Deleting a real-space
+selection returns the ROI to **Full Image**. In Custom Detectors mode, Delete
+also removes the selected mask when the detector table has focus.
+
+The keys below zoom and pan the view. All windows that show the same space
+follow.
 
 =================  ===========================================
 Key                Action

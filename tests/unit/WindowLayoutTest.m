@@ -43,6 +43,12 @@ classdef WindowLayoutTest < matlab.unittest.TestCase
             end
         end
 
+        function fitsInitialWindowAndFrameInsideOffsetWorkArea(tc)
+            p = quant4d.fitWindowToWorkArea([1000 760 652 900], [201 31 1024 768], 31, 39, 16);
+            tc.verifyEqual(p, [565 39 652 709]);
+            tc.verifyEqual(quant4d.fitWindowToWorkArea(p, [201 31 1024 768], 31, 39, 16), p);
+        end
+
         function doubleClickPicksTheDiskUnderIt(tc)
             centers = [10 10; 30 30];
             radii = [5; 4];

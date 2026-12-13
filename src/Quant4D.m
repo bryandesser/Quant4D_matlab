@@ -14,7 +14,7 @@ classdef Quant4D < matlab.apps.App
         ShowSaveWindow                  matlab.ui.control.Button
         AutoSaveImage                   matlab.ui.control.Button
         UpdateImages                    matlab.ui.control.Button
-        ShowSettingsWindow              matlab.ui.control.Button
+        ShowSettingsWindow              matlab.ui.control.StateButton
         ModeGrid                        matlab.ui.container.GridLayout
         Mode                            matlab.ui.control.DropDown
         ModePanel                       matlab.ui.container.Panel
@@ -22,7 +22,7 @@ classdef Quant4D < matlab.apps.App
         RealPanel                       matlab.ui.container.Panel
         RealGrid                        matlab.ui.container.GridLayout
         RealROIInvert                   matlab.ui.control.StateButton
-        ShowRealMaskWindow              matlab.ui.control.Button
+        ShowRealMaskWindow              matlab.ui.control.StateButton
         RealROIGrid                     matlab.ui.container.GridLayout
         RealYLabel                      matlab.ui.control.Label
         RealROIFrameY                   matlab.ui.control.Spinner
@@ -156,7 +156,7 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorNewMath           matlab.ui.control.Button
         CustomDetectorNewGridNoCenter   matlab.ui.control.Button
         CustomDetectorInterMaskGrid     matlab.ui.container.GridLayout
-        ShowDiffractionMaskWindow       matlab.ui.control.Button
+        ShowDiffractionMaskWindow       matlab.ui.control.StateButton
         IntermaskLabel                  matlab.ui.control.Label
         CustomDetectorInterMask         matlab.ui.control.DropDown
         CustomDetectorDeleteMask        matlab.ui.control.Button
@@ -191,11 +191,52 @@ classdef Quant4D < matlab.apps.App
     % Shared state and the registry of the other apps (see `quant4d.Session`)
     properties (Access = public)
         core                            quant4d.Session
+        detector_menu
+        dataset_menu
         custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
     end
 
     methods (Access = public)
+
+        function setup_window_buttons(app)
+            settings = app.core.SettingsApp;
+            children = settings.ShowImageWindowsGrid.Children;
+            windowButtons = children(arrayfun(@(c) isa(c, "matlab.ui.control.StateButton"), children));
+            buttons = [app.ShowSettingsWindow; app.ShowRealMaskWindow; app.ShowDiffractionMaskWindow; windowButtons];
+            listeners = event.listener.empty;
+            for button = reshape(buttons, 1, [])
+                window = app.core.figures.(button.Tag);
+                listeners(end+1) = addlistener(window, "Visible", "PostSet", ...
+                    @(~,~) sync_window_button(app, button, window));
+                sync_window_button(app, button, window)
+            end
+            app.core.ui_groups.window_button_listeners = listeners;
+        end
+
+        function sync_window_button(app, button, window)
+            if isvalid(app) && isvalid(button) && isvalid(window)
+                button.Value = window.Visible == "on";
+                change_icon_background(app, button)
+            end
+        end
+
+        function keep_window_on_screen(app, fig)
+            if fig.WindowStyle == "docked"
+                return
+            end
+            screen = app.core.sys_constants;
+            position = fig.Position;
+            fit = @(area) quant4d.fitWindowToWorkArea(position, area, ...
+                screen.title_height, screen.decor_height, screen.decor_width);
+            % Keep windows the user has already moved to another monitor.
+            for k = 2:size(screen.monitor_positions, 1)
+                if isequal(position, fit(screen.monitor_positions(k,:)))
+                    return
+                end
+            end
+            fig.Position = fit(screen.screen_avail);
+        end
 
         function enable_virtual_aperture_UI(app)
             % Function to update UI enable/disable states
@@ -1121,49 +1162,66 @@ classdef Quant4D < matlab.apps.App
         end
 
         function create_parity_menus(app)
-            detector = uimenu(app.Quant4D_Fig, Text="Detector", Tag="DetectorSelector");
-            data = app.Mode.ItemsData;
-            labels = app.Mode.Items;
-            for k = 1:numel(data)
-                mode = string(data(k));
-                if iscell(data), mode = string(data{k}); end
-                label = string(labels(k));
-                uimenu(detector, Text=label, UserData=mode, ...
-                    MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.Mode, mode));
+            app.detector_menu = uimenu(app.Quant4D_Fig, Text="Detector", Tag="DetectorSelector");
+            modes = string(app.Mode.ItemsData);
+            labels = string(app.Mode.Items);
+            for k = 1:numel(modes)
+                uimenu(app.detector_menu, Text=labels(k), Tag="DetectorMode"+modes(k), ...
+                    UserData=modes(k), MenuSelectedFcn=@(item,~) select_detector_mode(app, item.UserData));
             end
-            dataset = uimenu(app.Quant4D_Fig, Text="Dataset", Tag="DatasetMenu");
-            uimenu(dataset, Text="Dataset Info and Operations", ...
+            app.dataset_menu = uimenu(app.Quant4D_Fig, Text="Dataset", Tag="DatasetMenu");
+            uimenu(app.dataset_menu, Text="Import Dataset…", Tag="ImportDatasetMenu", ...
+                MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.ShowImportWindow));
+            uimenu(app.dataset_menu, Text="Dataset Info and Operations", Tag="DatasetInfoMenu", ...
                 MenuSelectedFcn=@(~,~) open_settings_info(app));
-            uimenu(dataset, Text="Swap Dataset…", Tag="SwapDatasetMenu", ...
+            uimenu(app.dataset_menu, Text="Swap Dataset…", Tag="SwapDatasetMenu", ...
                 MenuSelectedFcn=@(~,~) open_swap_import(app));
         end
 
-        function update_parity_menus(app)
-            detector = findobj(app.Quant4D_Fig, "Tag", "DetectorSelector");
-            for child = reshape(detector.Children, 1, [])
-                child.Checked = child.UserData == string(app.Mode.Value);
-                if child.Checked
-                    detector.Text = "Detector: " + string(child.Text);
-                end
-                child.Enable = ~isempty(app.core.data) && child.UserData ~= "Preview";
+        function select_detector_mode(app, mode)
+            if ~app.core.enabled
+                return
             end
-            dataset = findobj(app.Quant4D_Fig, "Tag", "DatasetMenu");
-            dataset.Enable = ~isempty(app.core.data);
+            if mode == "Preview"
+                mock_UI_callbacks(app, app.ShowImportWindow)
+            elseif ~isempty(app.core.data) && app.Mode.Value ~= mode
+                mock_UI_callbacks(app, app.Mode, mode)
+            end
+        end
+
+        function update_parity_menus(app)
+            hasData = ~isempty(app.core.data);
+            for child = reshape(app.detector_menu.Children, 1, [])
+                current = child.UserData == string(app.Mode.Value);
+                child.Checked = current;
+                if current
+                    app.detector_menu.Text = "Detector: " + string(child.Text);
+                end
+                child.Enable = hasData || child.UserData == "Preview";
+            end
+            app.detector_menu.Enable = app.core.enabled;
+            app.dataset_menu.Enable = app.core.enabled;
+            set(findobj(app.dataset_menu, Tag="DatasetInfoMenu"), ...
+                "Enable", hasData)
+            set(findobj(app.dataset_menu, Tag="SwapDatasetMenu"), "Enable", hasData)
         end
 
         function open_settings_info(app)
-            if isempty(app.core.data)
+            if isempty(app.core.data) || ~app.core.enabled
                 return
             end
-            app.core.SettingsApp.SettingsTabGroup.SelectedTab = app.core.SettingsApp.InfoTab;
+            settings = app.core.SettingsApp;
+            quant4d.setTabEnabled(settings.InfoTab, true)
+            settings.SettingsTabGroup.SelectedTab = settings.InfoTab;
+            app.core.figures.Settings.Visible = "on";
             figure(app.core.figures.Settings)
         end
 
         function open_swap_import(app)
-            mock_UI_callbacks(app, app.ShowImportWindow)
-            if app.core.ImportApp.SwapDataset.Enable
-                app.core.ImportApp.SwapDataset.Value = true;
+            if isempty(app.core.data) || ~app.core.enabled
+                return
             end
+            app.core.ImportApp.openImport(true)
         end
 
         function open_image_analysis(app, id, mode)
@@ -2104,7 +2162,7 @@ classdef Quant4D < matlab.apps.App
             if source.Value
                 source.BackgroundColor = app.core.sys_constants.highlight_color;
             else
-                source.BackgroundColor = app.core.sys_constants.background_color + 0.02;
+                source.BackgroundColor = min(1, app.core.sys_constants.background_color + 0.02);
             end
         end
 
@@ -2629,6 +2687,66 @@ classdef Quant4D < matlab.apps.App
             app.core.previous_values = [];
         end
 
+        function annotation_shortcut(app, fig, event)
+            if ~app.core.enabled || (isfield(app.core.tmp_variables, "drawing") && app.core.tmp_variables.drawing)
+                return
+            end
+            key = lower(string(event.Key));
+            modifiers = string(event.Modifier);
+            if fig == app.Quant4D_Fig
+                if key == "delete" && isempty(event.Modifier) && ...
+                        isequal(fig.CurrentObject, app.CustomDetectorTable)
+                    delete_custom_selection(app)
+                end
+                return
+            end
+
+            id = string(fig.UserData.id);
+            if key == "f" && any(ismember(modifiers, ["control" "command"])) && ...
+                    ismember(fig.UserData.space, ["Diffraction" "Real" "Preview"])
+                open_image_analysis(app, id, "FFT of Region")
+            elseif key == "delete" && isempty(event.Modifier)
+                delete_selected_annotation(app, id)
+            end
+        end
+
+        function delete_selected_annotation(app, id)
+            if isfield(app.core.analysis, id)
+                tools = struct2cell(app.core.analysis.(id));
+                for k = 1:numel(tools)
+                    tool = tools{k};
+                    if isvalid(tool) && ~isempty(tool.ROI) && isvalid(tool.ROI) && tool.ROI.Selected
+                        delete(tool)
+                        return
+                    end
+                end
+            end
+            if app.RealROIShape.Value ~= "full" && isfield(app.core.annotations, "RealROI") && ...
+                    isfield(app.core.annotations.RealROI, id)
+                roi = app.core.annotations.RealROI.(id);
+                if isvalid(roi) && roi.Selected
+                    mock_UI_callbacks(app, app.RealROIShape, "full")
+                    return
+                end
+            end
+            if id == "Diffraction"
+                delete_custom_selection(app)
+            end
+        end
+
+        function delete_custom_selection(app)
+            if app.Mode.Value == "Custom" && ~isempty(app.CustomDetectorTable.Selection)
+                custom_detector_callbacks(app, struct("Source", app.CustomDetectorDeleteMask))
+            end
+        end
+
+        function finish_roi_drawing(app)
+            if isvalid(app) && isvalid(app.Quant4D_Fig)
+                app.core.tmp_variables.drawing = false;
+                enable_windows(app,true)
+            end
+        end
+
         function shortcut_key(app, event)
             % Keyboard shortcuts shared by every window (main, Settings, Import,
             % Save and the image windows): F5 updates the images, Ctrl+O opens Import,
@@ -2858,11 +2976,13 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Settings.Position = pos.Settings;
             app.core.figures.Import.Position = pos.Import;
             app.core.figures.Save.Position = pos.Save;
+            app.keep_window_on_screen(app.Quant4D_Fig)
             if app.Mode.Value == "Preview"
                 % Startup left the importer hidden (see `detector_mode_callbacks()`): show it in place
                 app.core.figures.Import.Visible = "on";
                 drawnow
                 app.core.figures.Import.Position = pos.Import;
+                app.keep_window_on_screen(app.core.figures.Import)
             end
 
             % Icons set while the windows were being created can stay blank in the installed app
@@ -2913,6 +3033,7 @@ classdef Quant4D < matlab.apps.App
 
             % The Settings, Save/Export and Import apps follow through the core's event
             app.core.set_enabled(state)
+            update_parity_menus(app)
 
             % Disable all images when not "on"; visible means disable
             set(app.core.ui_groups.image_grayout, "Visible", ~state)
@@ -2961,15 +3082,16 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Import = app.core.ImportApp.Import_Fig;
             app.core.figures.Save = app.core.ExportApp.Save_Fig;
             app.core.figures.Save.Name = "Export Data";
-            app.core.figures.Import.Position(1:2) = ([horizontal_center vertical_center]-app.core.figures.Import.Position(3:4)/2); % Move to center
+            app.core.figures.Import.Position(1:2) = [horizontal_center vertical_center] - app.core.figures.Import.Position(3:4)/2;
             
             % Move to Save UI to the center
-            app.core.figures.Save.Position(1:2) = ([horizontal_center vertical_center] - app.core.figures.Save.Position(3:4))/2;
+            app.core.figures.Save.Position(1:2) = [horizontal_center vertical_center] - app.core.figures.Save.Position(3:4)/2;
             
             % Set main windows `app.Quant4D_Fig` other properties and move to top left
-            app.Quant4D_Fig.Position(1:2) = [1, app.core.sys_constants.screen_size(4) - app.Quant4D_Fig.Position(4) - app.core.sys_constants.title_height];
+            app.Quant4D_Fig.Position(1:2) = [screen_left, screen_top - app.Quant4D_Fig.Position(4)];
             app.Quant4D_Fig.SizeChangedFcn = [];
             app.Quant4D_Fig.KeyPressFcn = @UI_key_press;
+            app.Quant4D_Fig.WindowKeyPressFcn = @app.annotation_shortcut;
 
             set([app.core.figures.Settings, app.core.figures.Import, app.core.figures.Save], "KeyPressFcn", @UI_key_press);
 
@@ -2979,6 +3101,10 @@ classdef Quant4D < matlab.apps.App
 
             % Move Settings UI next to main window
             app.core.figures.Settings.Position(1:2) = [sum(app.Quant4D_Fig.Position([1,3]))+1, app.Quant4D_Fig.Position(2)];
+
+            for f = [app.Quant4D_Fig; app.core.figures.Settings; app.core.figures.Import; app.core.figures.Save]'
+                app.keep_window_on_screen(f)
+            end
 
             % Remember where the app windows go: App Designer can put them back at their
             % designed position (bottom left) when they are first drawn; see `place_app_windows()`
@@ -3141,6 +3267,7 @@ classdef Quant4D < matlab.apps.App
             % Group all window `figure` `uifigure`
             app.core.ui_groups.all_figures = [app.Quant4D_Fig; structfun(@(f) f, app.core.figures)];
 
+            setup_window_buttons(app)
             debug_toc(app, [], "", debug_time)
 
 
@@ -3178,6 +3305,7 @@ classdef Quant4D < matlab.apps.App
                                "WindowScrollWheelFcn", @scroll_figure, ...
                                "CloseRequestFcn", @hide_window, ...
                                "KeyPressFcn", @figure_key_press, ...
+                               "WindowKeyPressFcn", @app.annotation_shortcut, ...
                                "AutoResizeChildren", 'off', ...
                                "SizeChangedFcn", @resize_figure, ...
                                "Tag", space + " " + ax_type);
@@ -4648,8 +4776,9 @@ classdef Quant4D < matlab.apps.App
                     X = app.PreviewFrameX.Limits(2);
                     Y = app.PreviewFrameY.Limits(2);
 
-                    % Evaluate the text on buttons (i.e. [X/2, Y]), with the formula parser
-                    xy = min(ceil(quant4d.evalMaskFormula(event.Source.Text, struct("X", X, "Y", Y))), [X Y]);
+                    columns = [1 ceil(X/2) X];
+                    rows = [1 ceil(Y/2) Y];
+                    xy = [columns(event.Source.Layout.Column) rows(event.Source.Layout.Row)];
                     
                     % Set values of Frame X/Y UIs
                     set([app.PreviewFrameX, app.PreviewFrameY], ...
@@ -4660,6 +4789,7 @@ classdef Quant4D < matlab.apps.App
                     mock_UI_callbacks(app, app.PreviewButton)
 
                 case app.PreviewButton
+                    app.core.closeAnalysis("Preview")
                     cla(app.core.image_axes.Preview);
                     
                     % Get parameters
@@ -5598,8 +5728,14 @@ classdef Quant4D < matlab.apps.App
                         return;
                     end
 
-                    % Delete Annotations, remove field from app.A.Custom and any mask associated with the detector
-                    delete(findobj(app.core.image_axes.Diffraction.Children, "Tag", "Custom " + sel.ID));
+                    % Remove the row first so its deletion listeners cannot
+                    % route a second deletion to the table.
+                    app.CustomDetectorTable.Data(app.CustomDetectorTable.Selection,:) = [];
+                    annotations = findobj(app.core.image_axes.Diffraction.Children, "Tag", "Custom " + sel.ID);
+                    if isfield(event, "DeletingAnnotation")
+                        annotations(annotations == event.DeletingAnnotation) = [];
+                    end
+                    delete(annotations)
                     delete(findobj(app.core.image_axes.Diffraction.Children, "Tag", "Custom " + sel.ID + " axis"));
                     app.core.annotations.Custom.(sel.ID) = [];
                     app.core.annotations.Custom = rmfield(app.core.annotations.Custom,sel.ID);
@@ -5610,9 +5746,6 @@ classdef Quant4D < matlab.apps.App
                     end
                     app.core.images.Custom.(sel.ID) = [];
                     app.core.images.Custom = rmfield(app.core.images.Custom,sel.ID);
-                    
-                    % Remove item from main table
-                    app.CustomDetectorTable.Data(app.CustomDetectorTable.Selection,:) = [];
                     
                     % Update selection
                     if isempty(app.CustomDetectorTable.Data)
@@ -5641,8 +5774,8 @@ classdef Quant4D < matlab.apps.App
 
                 case app.CDDelResetMenu
                     % Remove all masks; Reset
-                    delete(findobj(app.core.image_axes.Diffraction.Children,'-regexp', "Tag", "Custom "));
                     app.CustomDetectorTable.Data(:,:) = [];
+                    delete(findobj(app.core.image_axes.Diffraction.Children,'-regexp', "Tag", "Custom "));
                     app.core.annotations.Custom = [];
                     app.core.masks.Custom = [];
                     app.core.masks.CustomFile = [];
@@ -6257,23 +6390,18 @@ classdef Quant4D < matlab.apps.App
                     
                     case "Polygon"
                         if isempty(p1)
-                            notification_dialog(app, ...
-                                                "help", ...
-                                                sprintf("Please draw a Polygon ROI on the Diffraction image!\n\n" ...
-                                                        + "Press 'Esc' to cancel during drawing. Please refer to MATLAB's 'drawpolygon' for more tips."), ...
-                                                "Draw Polygon ROI");
-                            
-                            % Disable UIs until polygon is drawn
                             enable_windows(app,false);
+                            app.core.tmp_variables.drawing = true;
+                            finish = onCleanup(@() finish_roi_drawing(app));
+                            app.core.figures.Diffraction.Visible = "on";
                             figure(app.core.figures.Diffraction);
                             app.core.figures.Diffraction.UserData.grayout.Visible = "off";
-                            
-                            % draw polygon and re-enable UIs
+
                             ROI{1} = drawpolygon(app.core.image_axes.Diffraction, ...
-                                                 "Color", user_data.Color);
+                                "Color", user_data.Color);
                             p1 = ROI{1}.Position;
-                            enable_windows(app,true)
-                            
+                            clear finish
+
                             % Early return if polygon is not drawn
                             if isempty(p1)
                                 delete(ROI{1});
@@ -6428,10 +6556,12 @@ classdef Quant4D < matlab.apps.App
                 debug_time = tic;
                 
                 if strcmp(event.EventName, "DeletingROI")
-                    if isempty(app.CustomDetectorTable.Selection)
-                        app.CustomDetectorTable.Selection = find(app.CustomDetectorTable.Data.ID == event.Source.UserData.ID);
+                    row = find(app.CustomDetectorTable.Data.ID == source.UserData.ID, 1);
+                    if ~isempty(row)
+                        app.CustomDetectorTable.Selection = row;
+                        custom_detector_callbacks(app, struct("Source",app.CustomDetectorDeleteMask, ...
+                            "DeletingAnnotation",source));
                     end
-                    custom_detector_callbacks(app, struct("Source",app.CustomDetectorDeleteMask));
                     return;
                 end
 
@@ -6447,7 +6577,8 @@ classdef Quant4D < matlab.apps.App
                 ax0 = mask_axis(ROI);      % mirror centre, grid origin, wedge apex
 
                 % Change selected mask based on the one the user is interacting with
-                if app.CustomDetectorTable.Data.ID(app.CustomDetectorTable.Selection) ~= user_data.ID
+                if isempty(app.CustomDetectorTable.Selection) || ...
+                        app.CustomDetectorTable.Data.ID(app.CustomDetectorTable.Selection) ~= user_data.ID
                     app.CustomDetectorTable.Selection = find(app.CustomDetectorTable.Data.ID == user_data.ID);
                     update_custom_detector_UI();
                 end
@@ -7084,7 +7215,7 @@ classdef Quant4D < matlab.apps.App
             app.core.ExportApp.save_callbacks(event)
         end
 
-        % Button pushed function: ShowDiffractionMaskWindow, 
+        % Value changed function: ShowDiffractionMaskWindow,
         % ...and 2 other components
         function show_window(app, event)
             app.core.SettingsApp.show_window(event)

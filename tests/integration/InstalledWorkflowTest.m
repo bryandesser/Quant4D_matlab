@@ -1,0 +1,100 @@
+classdef InstalledWorkflowTest < q4dtest.AppTestCase
+    methods (Test)
+        function imageMenusShortcutsAndWindowButtons(tc)
+            app = tc.App;
+            tc.importSynthetic();
+            settings = app.core.SettingsApp;
+            chooseCustom = findobj(app.Quant4D_Fig, Tag="DetectorModeCustom");
+            tc.uiPress(chooseCustom);
+            tc.verifyEqual(string(app.Mode.Value), "Custom");
+            tc.verifyEqual(string(chooseCustom.Checked), "on");
+
+            tc.uiPress(findobj(app.Quant4D_Fig, Tag="DatasetInfoMenu"));
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.InfoTab);
+
+            tc.uiPress(app.CustomDetectorNewCircle);
+            tc.uiPress(app.CustomDetectorNewCircle);
+            diffraction = app.core.figures.Diffraction;
+            sendKey(diffraction, "delete", {});
+            tc.verifyEqual(height(app.CustomDetectorTable.Data), 1);
+
+            tc.uiChoose(app.RealROIShape, "Rectangle");
+            app.core.annotations.RealROI.Real.Selected = true;
+            sendKey(app.core.figures.Real, "delete", {});
+            tc.verifyEqual(string(app.RealROIShape.Value), "full");
+
+            sendKey(diffraction, "f", {"control"});
+            fft = app.core.analysis.Diffraction.FFTOfRegion;
+            sendKey(diffraction, "f", {"control"});
+            tc.verifyEqual(app.core.analysis.Diffraction.FFTOfRegion, fft);
+            sendKey(app.core.figures.Real, "f", {"control"});
+            realFFT = app.core.analysis.Real.FFTOfRegion;
+            tc.verifyNotEqual(realFFT, fft);
+
+            menu = app.core.image_axes.Diffraction.ContextMenu;
+            item = findobj(menu, Tag="LineProfile");
+            hgfeval(item.MenuSelectedFcn, item, []);
+            profile = app.core.analysis.Diffraction.LineProfile;
+            band = findobj(app.core.image_axes.Diffraction, Tag="LineProfileBand");
+            previous = diff(boundsVector(band.YData));
+            hgfeval(profile.Figure.KeyPressFcn, profile.Figure, ...
+                struct("Key", "add", "Character", "+", "Modifier", {{}}));
+            tc.verifyGreaterThan(diff(boundsVector(band.YData)), previous);
+
+            realWindow = app.core.figures.Real;
+            button = settings.ShowRealWindow;
+            realWindow.Visible = "on";
+            tc.verifyTrue(button.Value);
+            onColor = button.BackgroundColor;
+            tc.uiPress(button);
+            tc.verifyEqual(string(realWindow.Visible), "off");
+            tc.verifyNotEqual(button.BackgroundColor, onColor);
+            tc.uiPress(button);
+            tc.verifyEqual(string(realWindow.Visible), "on");
+            close(realWindow);
+            tc.verifyFalse(button.Value);
+
+            tc.uiPress(findobj(app.Quant4D_Fig, Tag="SwapDatasetMenu"));
+            tc.verifyFalse(isvalid(fft));
+            tc.verifyFalse(isvalid(realFFT));
+            tc.verifyFalse(isvalid(profile));
+            tc.verifyFalse(isgraphics(band));
+            tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
+            tc.verifyEqual(string(app.Mode.Value), "Preview");
+            tc.verifyTrue(isfile(app.PreviewFrame_X_Y.Icon));
+            tc.verifyEmpty(app.PreviewFrame_X_Y.Text);
+            tc.uiPress(app.PreviewFrame_X_Y);
+            tc.verifyEqual([app.PreviewFrameX.Value app.PreviewFrameY.Value], tc.SCAN);
+            sendKey(app.core.figures.Preview, "f", {"control"});
+            previewFFT = app.core.analysis.Preview.FFTOfRegion;
+            tc.verifyTrue(isvalid(previewFFT));
+            tc.uiPress(app.ShowImportWindow);
+            tc.verifyFalse(isvalid(previewFFT));
+        end
+
+        function iCoMButtonFollowsWindowVisibility(tc)
+            tc.importSynthetic();
+            tc.chooseMode("Center of Mass");
+            app = tc.App;
+            button = app.core.SettingsApp.ShowiCoMWindow;
+            window = app.core.figures.iCoM;
+            window.Visible = "off";
+            tc.verifyFalse(button.Value);
+            tc.uiPress(button);
+            tc.verifyTrue(button.Value);
+            tc.verifyEqual(string(window.Visible), "on");
+            close(window);
+            tc.verifyFalse(button.Value);
+            tc.verifyEqual(string(window.Visible), "off");
+        end
+    end
+end
+
+function sendKey(fig, key, modifiers)
+hgfeval(fig.WindowKeyPressFcn, fig, struct("Key", key, "Modifier", {modifiers}));
+end
+
+function result = boundsVector(data)
+[lo, hi] = bounds(data, "all");
+result = [lo hi];
+end

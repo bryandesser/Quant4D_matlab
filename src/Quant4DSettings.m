@@ -49,18 +49,18 @@ classdef Quant4DSettings < matlab.apps.App
         BandpassUnits                   matlab.ui.control.DropDown
         ShowImageWindowsPanel           matlab.ui.container.Panel
         ShowImageWindowsGrid            matlab.ui.container.GridLayout
-        ShowDiffractionWindow           matlab.ui.control.Button
-        ShowDiffractionMaskWindow2      matlab.ui.control.Button
-        ShowRealWindow                  matlab.ui.control.Button
-        ShowRealMaskWindow2             matlab.ui.control.Button
-        ShowColorWheelWindow            matlab.ui.control.Button
-        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.Button
-        ShowCoMPhaseWindow              matlab.ui.control.Button
-        ShowCoMMagnitudeWindow          matlab.ui.control.Button
-        ShowCoMXWindow                  matlab.ui.control.Button
-        ShowCoMYWindow                  matlab.ui.control.Button
-        ShowdCoMWindow                  matlab.ui.control.Button
-        ShowiCoMWindow                  matlab.ui.control.Button
+        ShowDiffractionWindow           matlab.ui.control.StateButton
+        ShowDiffractionMaskWindow2      matlab.ui.control.StateButton
+        ShowRealWindow                  matlab.ui.control.StateButton
+        ShowRealMaskWindow2             matlab.ui.control.StateButton
+        ShowColorWheelWindow            matlab.ui.control.StateButton
+        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.StateButton
+        ShowCoMPhaseWindow              matlab.ui.control.StateButton
+        ShowCoMMagnitudeWindow          matlab.ui.control.StateButton
+        ShowCoMXWindow                  matlab.ui.control.StateButton
+        ShowCoMYWindow                  matlab.ui.control.StateButton
+        ShowdCoMWindow                  matlab.ui.control.StateButton
+        ShowiCoMWindow                  matlab.ui.control.StateButton
         VectorSamplingGrid              matlab.ui.container.GridLayout
         DispVecFieldLabel               matlab.ui.control.Label
         DisplayVectorField              matlab.ui.control.DropDown
@@ -1350,7 +1350,7 @@ classdef Quant4DSettings < matlab.apps.App
             app.core.MainApp.mock_UI_callbacks(app.core.MainApp.UpdateImages)
         end
 
-        % Button pushed function: ShowCoMMagnitudeWindow, 
+        % Callback function: ShowCoMMagnitudeWindow,
         % ...and 13 other components
         function show_window(app, event)
             % Function called when the user presses any of the Show*Window
@@ -1382,16 +1382,18 @@ classdef Quant4DSettings < matlab.apps.App
                                                   "PreviousValue", app.DisplayMaskOpacitySpinner.Value))
                 
                 otherwise
-                    % All other `app.Show***Window`
-                    id = event.Source.Tag;
-                    figure(app.core.figures.(id))
-                    %movegui(app.figures.(id))
-
-                    % If `id` is one of the available images, select it
-                    if ~app.DisplayLock.Value && ...
-                       ~strcmp(app.DisplayImage.Value, id) && ...
-                       ismember(id, app.DisplayImage.ItemsData)
-                        app.core.MainApp.mock_UI_callbacks(app.DisplayImage, id)
+                    id = string(event.Source.Tag);
+                    window = app.core.figures.(id);
+                    if event.Source.Value
+                        app.core.MainApp.keep_window_on_screen(window)
+                        window.Visible = "on";
+                        figure(window)
+                        if ~app.DisplayLock.Value && app.DisplayImage.Value ~= id && ...
+                                ismember(id, app.DisplayImage.ItemsData)
+                            app.core.MainApp.mock_UI_callbacks(app.DisplayImage, id)
+                        end
+                    else
+                        window.Visible = "off";
                     end
             end
 
