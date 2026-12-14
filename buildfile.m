@@ -1,8 +1,9 @@
 function plan = buildfile
 %BUILDFILE  MATLAB build tool tasks (R2023b+). Python equivalent: pytest.ini + the CI jobs.
 %
-%   buildtool              % check + test (what CI runs)
-%   buildtool testUnit     % pure maths only, no GUI, seconds
+%   buildtool              % static checks and all unit and integration tests
+%   buildtool testUnit     % unit tests
+%   buildtool testGui      % integration shard selected by QUANT4D_GUI_SHARD and QUANT4D_GUI_SHARD_COUNT
 %   buildtool testGPU      % GPU parity tests (self-hosted GPU runner)
 %   buildtool package      % app installer app_installer/Quant4D.mltbx from everything in src
 import matlab.buildtool.tasks.CodeIssuesTask
@@ -26,9 +27,28 @@ plan("check") = CodeIssuesTask("src", ...
 plan("testUnit") = TestTask("tests/unit", ...
     TestResults = "results/unit-results.xml");
 
-plan("test") = TestTask(["tests/unit" "tests/integration"], ...
+guiTests = "tests/integration";
+plan("test") = TestTask(["tests/unit" guiTests], ...
     TestResults = "results/test-results.xml");
 plan("test").Dependencies = "check";
+
+guiShard = getenv("QUANT4D_GUI_SHARD");
+if ~isempty(guiShard)
+    shardCount = str2double(getenv("QUANT4D_GUI_SHARD_COUNT"));
+    shard = str2double(guiShard);
+    validateattributes(shardCount, {'numeric'}, {'scalar','integer','positive'}, mfilename, "QUANT4D_GUI_SHARD_COUNT");
+    validateattributes(shard, {'numeric'}, {'scalar','integer','>=',1,'<=',shardCount}, mfilename, "QUANT4D_GUI_SHARD");
+
+    % Spread each class and its parameterized cases across the runners.
+    suite = testsuite(fullfile(root, guiTests), IncludeSubfolders=true);
+    names = sort(string({suite.Name}));
+    assert(numel(names) >= shardCount, "There must be at least one GUI test per shard.");
+    namesInShard = names(shard:shardCount:end);
+    expression = "^(?:" + join(regexptranslate("escape", namesInShard), "|") + ")$";
+    selector = matlab.unittest.selectors.HasName(matlab.unittest.constraints.Matches(expression));
+    plan("testGui") = TestTask(guiTests, Selector=selector, ...
+        TestResults="results/gui-results-" + shard + ".xml");
+end
 
 plan("testGPU") = TestTask("tests/gpu", ...
     TestResults = "results/gpu-results.xml");
