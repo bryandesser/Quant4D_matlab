@@ -9,9 +9,9 @@ classdef Quant4D < matlab.apps.App
     properties (Access = public)
         Quant4D_Fig                     matlab.ui.Figure
         FileMenu                        matlab.ui.container.Menu
-        ImportDatasetMenu                  matlab.ui.container.Menu
-        SwapDatasetMenu               matlab.ui.container.Menu
-        OpenDataCubeMenu      matlab.ui.container.Menu
+        ImportDatasetMenu               matlab.ui.container.Menu
+        SwapDatasetMenu                 matlab.ui.container.Menu
+        OpenDataCubeMenu                matlab.ui.container.Menu
         DatasetOperationsMenu           matlab.ui.container.Menu
         SwapByteOrderMenu               matlab.ui.container.Menu
         SwapDiffractionXYMenu           matlab.ui.container.Menu
@@ -21,7 +21,7 @@ classdef Quant4D < matlab.apps.App
         QuitMenu                        matlab.ui.container.Menu
         SettingsMenu                    matlab.ui.container.Menu
         PreferencesMenu                 matlab.ui.container.Menu
-        DatasetInfoMenu               matlab.ui.container.Menu
+        DatasetInfoMenu                 matlab.ui.container.Menu
         ThemeMenu                       matlab.ui.container.Menu
         MatchSystemMenu                 matlab.ui.container.Menu
         LightMenu                       matlab.ui.container.Menu
@@ -36,11 +36,11 @@ classdef Quant4D < matlab.apps.App
         CenterofMassMenu                matlab.ui.container.Menu
         ShowPhaseMagnitudeImageCoMMenu  matlab.ui.container.Menu
         ShowPhaseVectorImageCoMMenu     matlab.ui.container.Menu
-        ShowCoMMagnitudeMenu                           matlab.ui.container.Menu
+        ShowCoMMagnitudeMenu            matlab.ui.container.Menu
         ShowCenterofMassXMenu           matlab.ui.container.Menu
         ShowCenterofMassYMenu           matlab.ui.container.Menu
-        ShowdCoMMenu                           matlab.ui.container.Menu
-        ShowiCoMMenu                           matlab.ui.container.Menu
+        ShowdCoMMenu                    matlab.ui.container.Menu
+        ShowiCoMMenu                    matlab.ui.container.Menu
         ShowPhaseColorwheelMenu         matlab.ui.container.Menu
         CustomApertureMathsMenu         matlab.ui.container.Menu
         UpdateAllImagesMenu             matlab.ui.container.Menu
@@ -51,27 +51,26 @@ classdef Quant4D < matlab.apps.App
         AboutQuant4DMenu                matlab.ui.container.Menu
         DebugMenu                       matlab.ui.container.Menu
         debugImportFileMenu             matlab.ui.container.Menu
-        RecoverUIMenu           matlab.ui.container.Menu
+        RecoverUIMenu                   matlab.ui.container.Menu
         debugBreakpointMenu             matlab.ui.container.Menu
         debugShowAllVariablesMenu       matlab.ui.container.Menu
-        ModeMenuButton                  matlab.ui.control.Button
-        BrightnessButton                matlab.ui.control.Button
-        EmptyDatasetGrid                matlab.ui.container.GridLayout
-        EmptyDatasetLabel               matlab.ui.control.Label
-        EmptyDatasetHint                matlab.ui.control.Label
-        EmptyDatasetImport              matlab.ui.control.Button
-        DatasetStatus                   matlab.ui.control.Label
-        RealROIShapeLabel               matlab.ui.control.Label
         Quant4D_FigGrid                 matlab.ui.container.GridLayout
         ShortcutButtonGrid              matlab.ui.container.GridLayout
+        BrightnessButton                matlab.ui.control.Button
+        ModeMenuButton                  matlab.ui.control.Button
         Mode                            matlab.ui.control.DropDown
-        ToolbarCalculationPolicy                        matlab.ui.control.DropDown
+        ToolbarCalculationPolicy        matlab.ui.control.DropDown
         ShowImportWindow                matlab.ui.control.Button
         ShowSaveWindow                  matlab.ui.control.Button
         AutoSaveImage                   matlab.ui.control.Button
         UpdateImages                    matlab.ui.control.Button
         ShowSettingsWindow              matlab.ui.control.StateButton
         ModePanel                       matlab.ui.container.Panel
+        DatasetStatus                   matlab.ui.control.Label
+        EmptyDatasetGrid                matlab.ui.container.GridLayout
+        EmptyDatasetImport              matlab.ui.control.Button
+        EmptyDatasetHint                matlab.ui.control.Label
+        EmptyDatasetLabel               matlab.ui.control.Label
         RealPanelGrid                   matlab.ui.container.GridLayout
         RealPanel                       matlab.ui.container.Panel
         RealGrid                        matlab.ui.container.GridLayout
@@ -84,12 +83,12 @@ classdef Quant4D < matlab.apps.App
         RealROIFrameX                   matlab.ui.control.Spinner
         RealROIFrameLabel               matlab.ui.control.Label
         RealROIShape                    matlab.ui.control.DropDown
+        RealROIShapeLabel               matlab.ui.control.Label
         ModeTabGroup                    matlab.ui.container.TabGroup
         PreviewTab                      matlab.ui.container.Tab
         PreviewGrid                     matlab.ui.container.GridLayout
         PreviewFramePanel               matlab.ui.container.Panel
         PreviewFrameControls            matlab.ui.container.GridLayout
-        PreviewFrameHint                matlab.ui.control.Label
         PreviewFrameGrid                matlab.ui.container.GridLayout
         PvFrXLabel                      matlab.ui.control.Label
         PreviewFrameX                   matlab.ui.control.Spinner
@@ -106,6 +105,7 @@ classdef Quant4D < matlab.apps.App
         PreviewFrame_1_Y                matlab.ui.control.Image
         PreviewFrame_X2_Y               matlab.ui.control.Image
         PreviewFrame_X_Y                matlab.ui.control.Image
+        PreviewFrameHint                matlab.ui.control.Label
         AlignmentTab                    matlab.ui.container.Tab
         AlignmentGrid                   matlab.ui.container.GridLayout
         DiffractionCalibrationPanel     matlab.ui.container.Panel
@@ -116,12 +116,16 @@ classdef Quant4D < matlab.apps.App
         DiffractionScaleLabel           matlab.ui.control.Label
         mradPx                          matlab.ui.control.NumericEditField
         mradPxLabel                     matlab.ui.control.Label
-        AlignmentHelpIcon               matlab.ui.control.Image
+        AnnularStepGrid                 matlab.ui.container.GridLayout
+        AnnularStepUnitLabel            matlab.ui.control.Label
+        AnnularStepLabel                matlab.ui.control.Label
+        AnnularStep                     matlab.ui.control.NumericEditField
         TransBeamAlignPanel             matlab.ui.container.Panel
         TransBeamAlignGrid              matlab.ui.container.GridLayout
         AlignmentActionsGrid            matlab.ui.container.GridLayout
-        TBAutoAlign                     matlab.ui.control.Button
+        AlignmentHelpIcon               matlab.ui.control.Image
         TBCrossAlign                    matlab.ui.control.Button
+        TBAutoAlign                     matlab.ui.control.Button
         TBRLabel                        matlab.ui.control.Label
         TransBeamRSpinner               matlab.ui.control.Spinner
         TBR_NFLabel                     matlab.ui.control.Label
@@ -165,10 +169,6 @@ classdef Quant4D < matlab.apps.App
         DetectorRotationSpinner         matlab.ui.control.Spinner
         DetRot_NFLabel                  matlab.ui.control.Label
         DetectorRotationSlider          matlab.ui.control.Slider
-        AnnularStepGrid                 matlab.ui.container.GridLayout
-        AnnularStepLabel                matlab.ui.control.Label
-        AnnularStepUnitLabel            matlab.ui.control.Label
-        AnnularStep                     matlab.ui.control.NumericEditField
         VirtualApertureTab              matlab.ui.container.Tab
         VirtualApertureGrid             matlab.ui.container.GridLayout
         VirtualApertureCoordinatesPanel  matlab.ui.container.Panel
@@ -204,6 +204,8 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorTab               matlab.ui.container.Tab
         CustomDetectorGrid              matlab.ui.container.GridLayout
         CustomDetectorNewMaskGrid       matlab.ui.container.GridLayout
+        CustomDetectorDeleteMask        matlab.ui.control.Button
+        CustomDetectorDuplicateMask     matlab.ui.control.Button
         CustomDetectorNewCircle         matlab.ui.control.Button
         CustomDetectorNewGrid           matlab.ui.control.Button
         CustomDetectorNewBandpass       matlab.ui.control.Button
@@ -216,15 +218,9 @@ classdef Quant4D < matlab.apps.App
         ShowDiffractionMaskWindow       matlab.ui.control.StateButton
         IntermaskLabel                  matlab.ui.control.Label
         CustomDetectorInterMask         matlab.ui.control.DropDown
-        CustomDetectorDeleteMask        matlab.ui.control.Button
-        CustomDetectorDuplicateMask     matlab.ui.control.Button
         CustomDetectorTable             matlab.ui.control.Table
         CustomDetectorDetailsPanel      matlab.ui.container.Panel
         CustomDetectorDetailsGrid       matlab.ui.container.GridLayout
-        CustomDetectorCoordinatesGrid    matlab.ui.container.GridLayout
-        CustomDetectorCoordinatesLabel   matlab.ui.control.Label
-        DetectorCoordinateSystem         matlab.ui.control.DropDown
-        DetectorCoordinatePosition       matlab.ui.control.DropDown
         CustomDetectorRotationGrid      matlab.ui.container.GridLayout
         CDIntraCombLabel                matlab.ui.control.Label
         CustomDetectorIntraMask         matlab.ui.control.DropDown
@@ -239,6 +235,10 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorFlipVertical      matlab.ui.control.StateButton
         CustomDetectorTranspose         matlab.ui.control.StateButton
         CustomDetectorAxis              matlab.ui.control.StateButton
+        CustomDetectorCoordinatesGrid   matlab.ui.container.GridLayout
+        DetectorCoordinatePosition      matlab.ui.control.DropDown
+        DetectorCoordinateSystem        matlab.ui.control.DropDown
+        CustomDetectorCoordinatesLabel  matlab.ui.control.Label
         detector_menu                   matlab.ui.container.ContextMenu
         DetectorPreviewMenu             matlab.ui.container.Menu
         DetectorAlignmentMenu           matlab.ui.container.Menu
@@ -5120,8 +5120,8 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, event, "", debug_time)
         end
 
-        % Callback function: AnnularRadiusLink, AutoCurl, 
-        % ...and 20 other components
+        % Callback function: AnnularRadiusLink, AnnularRadiusRange, 
+        % ...and 18 other components
         function annular_detector_callbacks(app, event)
             % Function called when the user interacts with UI elements on
             % the `Annular/Round`, `Segmented (DPC)`, and `Center of Mass`
@@ -5821,7 +5821,7 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Callback function: CDDelResetMenu, CustomDetectorAxis, 
-        % ...and 22 other components
+        % ...and 23 other components
         function custom_detector_callbacks(app, event)
             % 
             % 
@@ -7234,7 +7234,7 @@ classdef Quant4D < matlab.apps.App
 
         end
 
-        % Button pushed function: UpdateImages
+        % Callback function: ToolbarCalculationPolicy, UpdateImages
         function update_images(app, event)
             % Function called when the user changes the CalculationPolicy
             % (`Active`, `Reduced` or `Passive`) or explicitly refreshes
@@ -7299,13 +7299,13 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Button pushed function: ModeMenuButton
-        function open_header_menu(~, event)
+        function open_header_menu(app, event)
             button = event.Source;
             bounds = getpixelposition(button, true);
             open(button.ContextMenu, round(bounds(1)), round(bounds(2) - 1))
         end
 
-        % Menu selected function: DetectorAlignmentMenu,
+        % Menu selected function: DetectorAlignmentMenu, 
         % ...and 6 other components
         function detector_menu_selected(app, event)
             mode = extractAfter(string(event.Source.Tag), "DetectorMode");
@@ -7313,16 +7313,16 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Button pushed function: EmptyDatasetImport
-        function open_empty_dataset_import(app, ~)
+        function open_empty_dataset_import(app, event)
             mock_UI_callbacks(app, app.ShowImportWindow)
         end
 
         % Button pushed function: BrightnessButton
-        function open_display_settings(app, ~)
+        function open_display_settings(app, event)
             open_settings_tab(app, app.core.SettingsApp.DisplayTab)
         end
 
-        % Menu selected function: AboutQuant4DMenu, AutoSaveImagesMenu,
+        % Menu selected function: AboutQuant4DMenu, AutoSaveImagesMenu, 
         % ...and 17 other components
         function main_menu_selected(app, event)
             settings = app.core.SettingsApp;
@@ -7335,7 +7335,7 @@ classdef Quant4D < matlab.apps.App
                 case app.OpenDataCubeMenu
                     mock_UI_callbacks(app, app.ShowImportWindow)
                     importer = app.core.ImportApp;
-                    importer.import_select_file(struct("Source", importer.ImportFileSelect, ...
+                    importer.select_dataset_file(struct("Source", importer.ImportFileSelect, ...
                         "EventName", "ButtonPushed"), {'*.emd;*.h5;*.hdf5', 'py4DSTEM DataCube files'});
                 case app.SwapDatasetMenu
                     open_swap_import(app)
@@ -7387,8 +7387,8 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
-        % Menu selected function: ShowCenterofMassXMenu, ShowCenterofMassYMenu,
-        % ...and 10 other components
+        % Menu selected function: ShowCenterofMassXMenu, 
+        % ...and 11 other components
         function image_menu_selected(app, event)
             window = app.core.figures.(event.Source.Tag);
             if window.Visible == "on"
@@ -7444,8 +7444,8 @@ classdef Quant4D < matlab.apps.App
             arrange_workspace(app)
         end
 
-        % Menu selected function: Test2Menu
-        function test2(~, ~)
+        % Menu selected function: Test2Menu, debugBreakpointMenu
+        function test2(app, event)
             % User editable function for debugging. 
             % 
             % Parameters:
@@ -7490,7 +7490,8 @@ classdef Quant4D < matlab.apps.App
             evalin('base', 'clear app')
         end
 
-        % Value changed function: AnnularStep, DetectorCoordinatePosition, DetectorCoordinateSystem
+        % Value changed function: AnnularStep, DetectorCoordinatePosition, 
+        % ...and 1 other component
         function detector_coordinates_callbacks(app, event)
             app.core.SettingsApp.detector_coordinates_callbacks(event)
         end
@@ -7510,7 +7511,7 @@ classdef Quant4D < matlab.apps.App
             app.core.ExportApp.save_callbacks(event)
         end
 
-        % Value changed function: ShowDiffractionMaskWindow,
+        % Value changed function: ShowDiffractionMaskWindow, 
         % ...and 2 other components
         function show_window(app, event)
             app.core.SettingsApp.show_window(event)

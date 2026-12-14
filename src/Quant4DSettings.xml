@@ -333,7 +333,6 @@
                                                                     <Row>3</Row>
                                                                 </Layout>
                                                                 <Title>'Window size and orientation'</Title>
-                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Children>
                                                                     <GridLayout name='WindowResizeGrid'>
                                                                         <ColumnSpacing>0</ColumnSpacing>
@@ -753,7 +752,6 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Title>'Show image windows'</Title>
-                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Children>
                                                                     <GridLayout name='ShowImageWindowsGrid'>
                                                                         <ColumnSpacing>4</ColumnSpacing>
@@ -798,7 +796,6 @@
                                                                                 <RowSpacing>3</RowSpacing>
                                                                                 <Children>
                                                                                     <StateButton name='ShowCoMXWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>1</Column>
                                                                                             <Row>1</Row>
@@ -806,9 +803,9 @@
                                                                                         <Tag>'CoMX'</Tag>
                                                                                         <Text>'CoM X'</Text>
                                                                                         <Tooltip>'Show CoM/DPC X Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMYWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>2</Column>
                                                                                             <Row>1</Row>
@@ -816,9 +813,9 @@
                                                                                         <Tag>'CoMY'</Tag>
                                                                                         <Text>'CoM Y'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Y Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMMagnitudeWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>3</Column>
                                                                                             <Row>1</Row>
@@ -826,9 +823,9 @@
                                                                                         <Tag>'CoMMag'</Tag>
                                                                                         <Text>'|CoM|'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Magnitude Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>4</Column>
                                                                                             <Row>1</Row>
@@ -836,9 +833,9 @@
                                                                                         <Tag>'CoMPh'</Tag>
                                                                                         <Text>'CoM φ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseMagnitudeWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>1</Column>
                                                                                             <Row>2</Row>
@@ -846,9 +843,9 @@
                                                                                         <Tag>'CoMPhMag'</Tag>
                                                                                         <Text>'|CoM| φ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowColorWheelWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Icon>'colorwheel.png'</Icon>
                                                                                         <Layout>
                                                                                             <Column>2</Column>
@@ -857,9 +854,9 @@
                                                                                         <Tag>'ColorWheel'</Tag>
                                                                                         <Text>'φ'</Text>
                                                                                         <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowdCoMWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>3</Column>
                                                                                             <Row>2</Row>
@@ -867,9 +864,9 @@
                                                                                         <Tag>'dCoM'</Tag>
                                                                                         <Text>'dCoM'</Text>
                                                                                         <Tooltip>'Show dCoM/dDPC Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowiCoMWindow'>
-                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                         <Layout>
                                                                                             <Column>4</Column>
                                                                                             <Row>2</Row>
@@ -877,6 +874,7 @@
                                                                                         <Tag>'iCoM'</Tag>
                                                                                         <Text>'iCoM'</Text>
                                                                                         <Tooltip>'Show iCoM/iDPC Image'</Tooltip>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                 </Children>
                                                                             </GridLayout>
@@ -923,7 +921,6 @@
                                                                                 </Children>
                                                                             </GridLayout>
                                                                             <StateButton name='ShowRealMaskWindow2'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
                                                                                     <Column>4</Column>
@@ -932,9 +929,9 @@
                                                                                 <Tag>'RealMask'</Tag>
                                                                                 <Text>'Mask'</Text>
                                                                                 <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowRealWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Layout>
                                                                                     <Column>3</Column>
                                                                                     <Row>2</Row>
@@ -942,9 +939,9 @@
                                                                                 <Tag>'Real'</Tag>
                                                                                 <Text>'Image'</Text>
                                                                                 <Tooltip>'Show Real-space Image'</Tooltip>
+                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionMaskWindow2'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
                                                                                     <Column>2</Column>
@@ -953,9 +950,9 @@
                                                                                 <Tag>'DiffractionMask'</Tag>
                                                                                 <Text>'Mask'</Text>
                                                                                 <Tooltip>'Show Diffraction Mask'</Tooltip>
+                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Layout>
                                                                                     <Column>1</Column>
                                                                                     <Row>2</Row>
@@ -963,6 +960,7 @@
                                                                                 <Tag>'Diffraction'</Tag>
                                                                                 <Text>'Pattern'</Text>
                                                                                 <Tooltip>'Show Diffraction Pattern'</Tooltip>
+                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                         </Children>
                                                                     </GridLayout>
@@ -977,7 +975,6 @@
                                                                     <Row>2</Row>
                                                                 </Layout>
                                                                 <Title>'iCoM / dCoM bandpass filter'</Title>
-                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Tooltip>'Apply a bandpass, lowpass, or highpass filter. Units are in pixels applied in fourier space.'</Tooltip>
                                                                 <Children>
                                                                     <GridLayout name='BandpassFilterGrid'>

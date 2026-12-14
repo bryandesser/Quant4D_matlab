@@ -51,8 +51,8 @@
                         <Tooltip>'Ctrl+Shift+S'</Tooltip>
                     </Menu>
                     <Menu name='QuitMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Accelerator>'Q'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Quit'</Text>
                     </Menu>
@@ -99,9 +99,9 @@
                         <Text>'Diffraction'</Text>
                         <Children>
                             <Menu name='ShowDiffractionMenu'>
+                                <Accelerator>'1'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'Diffraction'</Tag>
-                                <Accelerator>'1'</Accelerator>
                                 <Text>'Show Diffraction'</Text>
                             </Menu>
                             <Menu name='ShowDiffractionMaskMenu'>
@@ -115,9 +115,9 @@
                         <Text>'Real Space'</Text>
                         <Children>
                             <Menu name='ShowRealSpaceImageMenu'>
+                                <Accelerator>'2'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'Real'</Tag>
-                                <Accelerator>'2'</Accelerator>
                                 <Text>'Show Real Space Image'</Text>
                             </Menu>
                             <Menu name='ShowRealSpaceMaskMenu'>
@@ -131,77 +131,77 @@
                         <Text>'Center of Mass'</Text>
                         <Children>
                             <Menu name='ShowPhaseMagnitudeImageCoMMenu'>
+                                <Accelerator>'3'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMPhMag'</Tag>
-                                <Accelerator>'3'</Accelerator>
                                 <Text>'Show Phase Magnitude Image = |CoM| φ'</Text>
                             </Menu>
                             <Menu name='ShowPhaseVectorImageCoMMenu'>
+                                <Accelerator>'4'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMPh'</Tag>
-                                <Accelerator>'4'</Accelerator>
                                 <Text>'Show Phase Vector Image = CoM φ'</Text>
                             </Menu>
                             <Menu name='ShowCoMMagnitudeMenu'>
+                                <Accelerator>'5'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMMag'</Tag>
-                                <Accelerator>'5'</Accelerator>
                                 <Text>'Show Center of Mass Magnitude - |CoM|'</Text>
                             </Menu>
                             <Menu name='ShowCenterofMassXMenu'>
+                                <Accelerator>'6'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMX'</Tag>
-                                <Accelerator>'6'</Accelerator>
                                 <Text>'Show Center of Mass X'</Text>
                             </Menu>
                             <Menu name='ShowCenterofMassYMenu'>
+                                <Accelerator>'7'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMY'</Tag>
-                                <Accelerator>'7'</Accelerator>
                                 <Text>'Show Center of Mass Y'</Text>
                             </Menu>
                             <Menu name='ShowdCoMMenu'>
+                                <Accelerator>'8'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'dCoM'</Tag>
-                                <Accelerator>'8'</Accelerator>
                                 <Text>'Show Differential Center of Mass (dCoM)'</Text>
                             </Menu>
                             <Menu name='ShowiCoMMenu'>
+                                <Accelerator>'9'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'iCoM'</Tag>
-                                <Accelerator>'9'</Accelerator>
                                 <Text>'Show Integrated Center of Mass (iCoM)'</Text>
                             </Menu>
                             <Menu name='ShowPhaseColorwheelMenu'>
-                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Tag>'ColorWheel'</Tag>
                                 <Accelerator>'0'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Separator>'on'</Separator>
+                                <Tag>'ColorWheel'</Tag>
                                 <Text>'Show Phase Colorwheel'</Text>
                             </Menu>
                         </Children>
                     </Menu>
                     <Menu name='CustomApertureMathsMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Accelerator>'M'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Custom Aperture Maths'</Text>
                     </Menu>
                     <Menu name='UpdateAllImagesMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Accelerator>'R'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Update All Images'</Text>
                     </Menu>
                     <Menu name='ShowAllImagesMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Accelerator>'A'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Show All Images'</Text>
                     </Menu>
                     <Menu name='HideAllImagesMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Accelerator>'H'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Hide All Images'</Text>
                     </Menu>
                 </Children>
@@ -265,7 +265,6 @@
                                             <Row>1</Row>
                                         </Layout>
                                         <Title>'Import preview'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='PreviewFrameControls'>
                                                 <ColumnSpacing>0</ColumnSpacing>
@@ -472,7 +471,6 @@
                                             <Row>2</Row>
                                         </Layout>
                                         <Title>'Transmitted beam alignment'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='TransBeamAlignGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -637,7 +635,6 @@
                                             <Row>1</Row>
                                         </Layout>
                                         <Title>'Diffraction calibration'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='DiffractionCalibrationGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -765,7 +762,6 @@
                                             <Row>3</Row>
                                         </Layout>
                                         <Title>'Segmented detector controls'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Visible>'off'</Visible>
                                         <Children>
                                             <GridLayout name='SegmentedDetectorGrid'>
@@ -867,7 +863,6 @@
                                             <Row>2</Row>
                                         </Layout>
                                         <Title>'Scanning direction'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Visible>'off'</Visible>
                                         <Children>
                                             <GridLayout name='ScanDirectionGrid'>
@@ -958,7 +953,6 @@
                                             <Row>1</Row>
                                         </Layout>
                                         <Title>'Annular detector'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='AnnularRadiiGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -1010,7 +1004,7 @@
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
-                                                        <MinorTicks>[]</MinorTicks>
+                                                        <MinorTicksMode>'manual'</MinorTicksMode>
                                                         <Tag>'AnnDetr Range'</Tag>
                                                         <Tooltip>'Set the inner and outer annular radii'</Tooltip>
                                                         <Value>[0 25]</Value>
@@ -1070,7 +1064,6 @@
                                             <Row>2</Row>
                                         </Layout>
                                         <Title>'Symmetry operations'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='VirtualApertureSymmetryGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -1170,7 +1163,6 @@
                                             <Row>1</Row>
                                         </Layout>
                                         <Title>'Aperture coordinates'</Title>
-                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='VirtualApertureCoordinatesGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -1769,7 +1761,6 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Title>'Real-space controls'</Title>
-                                <TitlePosition>'lefttop'</TitlePosition>
                                 <Tooltip>'Real-space region of interest (ROI)'</Tooltip>
                                 <Visible>'off'</Visible>
                                 <Children>
@@ -1933,8 +1924,8 @@
                             <Column>1</Column>
                             <Row>2</Row>
                         </Layout>
-                        <Visible>'off'</Visible>
                         <TitlePosition>'centertop'</TitlePosition>
+                        <Visible>'off'</Visible>
                     </Panel>
                     <GridLayout name='ShortcutButtonGrid'>
                         <ColumnSpacing>1</ColumnSpacing>
@@ -2028,7 +2019,6 @@
                             <Button name='ModeMenuButton'>
                                 <ButtonPushedFcn>open_header_menu</ButtonPushedFcn>
                                 <ContextMenu>detector_menu</ContextMenu>
-                                <FontSize>12</FontSize>
                                 <FontWeight>'bold'</FontWeight>
                                 <HorizontalAlignment>'left'</HorizontalAlignment>
                                 <Layout>

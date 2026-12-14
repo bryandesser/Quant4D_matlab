@@ -769,6 +769,109 @@ classdef Quant4DImport < matlab.apps.App
             end
             figure(app.Import_Fig)
         end
+
+        function select_dataset_file(app, event, filters)
+            % Function called when the user clicks Select or updates
+            % the file path on the Import UI (`ImportFileSelect` and
+            % `ImportFilePath`, respectively)
+            %
+            % Parameters:
+            %    app (Quant4DImport)
+            %    event (event.EventData)
+            %    filters (cell) : optional file types for the picker
+            %
+            % Returns:
+            %    None
+
+            debug_time = tic;
+
+            if event.Source == app.ImportFileSelect
+                if nargin < 3
+                    filters = {'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy', ...
+                        'Supported Formats'; '*.*', 'All Files'};
+                end
+                % Get user to select a file
+                % Start in the folder of the last dataset (the app used to cd() there,
+                % which changed MATLAB's current folder behind the user's back)
+                start_dir = pwd;
+                if isfield(app.core.tmp_variables, "last_dir") && isfolder(app.core.tmp_variables.last_dir)
+                    start_dir = app.core.tmp_variables.last_dir;
+                end
+                [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
+
+                % The picker leaves the app windows behind the MATLAB desktop (Windows)
+                app.core.MainApp.raise_windows(app.core.figures.Import);
+
+                if fileName
+                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
+                end
+            end
+
+            % A new file starts uncalibrated; a calibrated file fills the scan step and
+            % voltage in (see calibration_notes)
+            new_file = ~isfield(app.core.tmp_variables, "calibration_file") ...
+                       || ~isequal(app.core.tmp_variables.calibration_file, string(app.ImportFilePath.Value));
+            app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
+            app.core.tmp_variables.adopt_calibration = new_file;
+            if new_file
+                app.core.MainApp.set_import_scan_step()
+            end
+
+            if isfile(app.ImportFilePath.Value)
+                % get file directory and extension
+                [fileDir, ~, fileExt] = fileparts(app.ImportFilePath.Value);
+
+                % change to directory containing dataset for future saving
+                app.core.tmp_variables.last_dir = fileDir;
+
+                % get file size in bytes
+                app.core.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
+
+                % Display actual file size in bytes and GiB
+                app.ImportActualFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
+
+                switch lower(fileExt)
+                    case ".mib"
+                        % Medipix data
+                        app.Medipix.Value = true;
+
+                    case ".mrc"
+                        % MRC data
+                        app.MRC.Value = true;
+
+                    case {".dm3"; ".dm4"}
+                        % Gatan K2/K3 data
+                        app.DM34.Value = true;
+
+                    case {".h5"; ".hdf5"; ".emd"; ".hspy"}
+                        app.HDF5.Value = true;
+
+                    case {".raw"}
+                        app.EMPAD.Value = true;
+
+                    otherwise
+                        app.Custom.Value = true;
+                end
+
+            else
+                % if the file doesn't exist, revert to starting point
+                app.ImportActualFilesize.Text = "";
+                app.core.tmp_variables.FileSize = 0;
+
+            end
+
+            app.core.MainApp.debug_toc(event, "", debug_time)
+
+            % Further file info
+            import_file_type(app, event)
+
+            % In Import/Preview mode the preview panel, preview image and Settings window
+            % appear once a file is chosen; the importer stays on top of them
+            if app.core.MainApp.Mode.Value == "Preview"
+                app.core.MainApp.show_preview_windows()
+                app.core.MainApp.raise_windows(app.core.figures.Import)
+            end
+        end
     end
 
     % Callbacks that handle component events
@@ -906,106 +1009,8 @@ classdef Quant4DImport < matlab.apps.App
         end
 
         % Callback function: ImportFilePath, ImportFileSelect
-        function import_select_file(app, event, filters)
-            % Function called when the user clicks Select or updates
-            % the file path on the Import UI (`ImportFileSelect` and
-            % `ImportFilePath`, respectively)
-            %
-            % Parameters:
-            %    app (Quant4DImport)
-            %    event (event.EventData)
-            %
-            % Returns:
-            %    None
-
-            debug_time = tic;
-
-            if event.Source == app.ImportFileSelect
-                if nargin < 3
-                    filters = {'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy', ...
-                        'Supported Formats'; '*.*', 'All Files'};
-                end
-                % Get user to select a file
-                % Start in the folder of the last dataset (the app used to cd() there,
-                % which changed MATLAB's current folder behind the user's back)
-                start_dir = pwd;
-                if isfield(app.core.tmp_variables, "last_dir") && isfolder(app.core.tmp_variables.last_dir)
-                    start_dir = app.core.tmp_variables.last_dir;
-                end
-                [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
-                
-                % The picker leaves the app windows behind the MATLAB desktop (Windows)
-                app.core.MainApp.raise_windows(app.core.figures.Import);
-                
-                if fileName
-                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
-                end
-            end
-
-            % A new file starts uncalibrated; a calibrated file fills the scan step and
-            % voltage in (see calibration_notes)
-            new_file = ~isfield(app.core.tmp_variables, "calibration_file") ...
-                       || ~isequal(app.core.tmp_variables.calibration_file, string(app.ImportFilePath.Value));
-            app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
-            app.core.tmp_variables.adopt_calibration = new_file;
-            if new_file
-                app.core.MainApp.set_import_scan_step()
-            end
-
-            if isfile(app.ImportFilePath.Value)
-                % get file directory and extension
-                [fileDir, ~, fileExt] = fileparts(app.ImportFilePath.Value);
-
-                % change to directory containing dataset for future saving
-                app.core.tmp_variables.last_dir = fileDir;
-
-                % get file size in bytes
-                app.core.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
-                
-                % Display actual file size in bytes and GiB
-                app.ImportActualFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
-
-                switch lower(fileExt)
-                    case ".mib"
-                        % Medipix data
-                        app.Medipix.Value = true;
-                    
-                    case ".mrc"
-                        % MRC data
-                        app.MRC.Value = true;
-                    
-                    case {".dm3"; ".dm4"}
-                        % Gatan K2/K3 data
-                        app.DM34.Value = true;
-                    
-                    case {".h5"; ".hdf5"; ".emd"; ".hspy"}
-                        app.HDF5.Value = true;
-                    
-                    case {".raw"}
-                        app.EMPAD.Value = true;
-                    
-                    otherwise
-                        app.Custom.Value = true;
-                end
-            
-            else
-                % if the file doesn't exist, revert to starting point
-                app.ImportActualFilesize.Text = "";
-                app.core.tmp_variables.FileSize = 0;
-                
-            end
-
-            app.core.MainApp.debug_toc(event, "", debug_time)
-
-            % Further file info
-            import_file_type(app, event)
-
-            % In Import/Preview mode the preview panel, preview image and Settings window
-            % appear once a file is chosen; the importer stays on top of them
-            if app.core.MainApp.Mode.Value == "Preview"
-                app.core.MainApp.show_preview_windows()
-                app.core.MainApp.raise_windows(app.core.figures.Import)
-            end
+        function import_select_file(app, event)
+            select_dataset_file(app, event)
         end
 
         % Callback function: FileTypeButtonGroup, SubDataset

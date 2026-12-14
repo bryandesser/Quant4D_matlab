@@ -49,26 +49,26 @@ classdef Quant4DSettings < matlab.apps.App
         BandpassUnits                   matlab.ui.control.DropDown
         ShowImageWindowsPanel           matlab.ui.container.Panel
         ShowImageWindowsGrid            matlab.ui.container.GridLayout
-        DiffractionWindowsLabel          matlab.ui.control.Label
-        RealSpaceWindowsLabel            matlab.ui.control.Label
-        MomentWindowsLabel               matlab.ui.control.Label
-        MomentWindowsGrid                matlab.ui.container.GridLayout
         ShowDiffractionWindow           matlab.ui.control.StateButton
         ShowDiffractionMaskWindow2      matlab.ui.control.StateButton
         ShowRealWindow                  matlab.ui.control.StateButton
         ShowRealMaskWindow2             matlab.ui.control.StateButton
-        ShowColorWheelWindow            matlab.ui.control.StateButton
-        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.StateButton
-        ShowCoMPhaseWindow              matlab.ui.control.StateButton
-        ShowCoMMagnitudeWindow          matlab.ui.control.StateButton
-        ShowCoMXWindow                  matlab.ui.control.StateButton
-        ShowCoMYWindow                  matlab.ui.control.StateButton
-        ShowdCoMWindow                  matlab.ui.control.StateButton
-        ShowiCoMWindow                  matlab.ui.control.StateButton
         VectorSamplingGrid              matlab.ui.container.GridLayout
         DispVecFieldLabel               matlab.ui.control.Label
         DisplayVectorField              matlab.ui.control.DropDown
         DisplayVectorColor              matlab.ui.control.Button
+        MomentWindowsGrid               matlab.ui.container.GridLayout
+        ShowiCoMWindow                  matlab.ui.control.StateButton
+        ShowdCoMWindow                  matlab.ui.control.StateButton
+        ShowColorWheelWindow            matlab.ui.control.StateButton
+        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.StateButton
+        ShowCoMPhaseWindow              matlab.ui.control.StateButton
+        ShowCoMMagnitudeWindow          matlab.ui.control.StateButton
+        ShowCoMYWindow                  matlab.ui.control.StateButton
+        ShowCoMXWindow                  matlab.ui.control.StateButton
+        MomentWindowsLabel              matlab.ui.control.Label
+        RealSpaceWindowsLabel           matlab.ui.control.Label
+        DiffractionWindowsLabel         matlab.ui.control.Label
         WindowResizePanel               matlab.ui.container.Panel
         WindowResizeGrid                matlab.ui.container.GridLayout
         WindowResizeTabGroup            matlab.ui.container.TabGroup
@@ -1129,6 +1129,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
+        % Callback function
         function detector_coordinates_callbacks(app, event)
             % Function called when the users selects a different coordinate
             % system ("Polar" or "Cartesian"), positioning system
@@ -1193,6 +1194,7 @@ classdef Quant4DSettings < matlab.apps.App
 
         end
 
+        % Callback function
         function dataset_options_callbacks(app, event)
             % Function called when the user request a swap of data byte
             % ordering (i.e. big endian -> little endian), real space x,y
@@ -1340,7 +1342,7 @@ classdef Quant4DSettings < matlab.apps.App
             app.core.MainApp.mock_UI_callbacks(app.core.MainApp.UpdateImages)
         end
 
-        % Callback function: ShowCoMMagnitudeWindow,
+        % Callback function: ShowCoMMagnitudeWindow, 
         % ...and 13 other components
         function show_window(app, event)
             % Function called when the user presses any of the Show*Window
@@ -1683,7 +1685,6 @@ classdef Quant4DSettings < matlab.apps.App
         function custom_detector_callbacks(app, event)
             app.core.MainApp.custom_detector_callbacks(event)
         end
-
     end
 
     % App creation
