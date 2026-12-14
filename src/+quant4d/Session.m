@@ -36,6 +36,7 @@ classdef Session < handle
         dataStorage
         fullPatterns = struct
         fullPatternBytes = 0
+        roiPattern = []
     end
 
     % State that used to be properties of the single Quant4D app
@@ -108,14 +109,23 @@ classdef Session < handle
             core.dataRevision = core.dataRevision + 1;
             core.fullPatterns = struct;
             core.fullPatternBytes = 0;
+            core.roiPattern = [];
             if isfield(core.images, "annular_images")
                 core.images.annular_images = [];
             end
         end
 
-        function result = diffractionPattern(core, weights, mode, full)
+        function result = diffractionPattern(core, weights, mode, full, reuseROI)
+            if nargin < 5
+                reuseROI = false;
+            end
             if full && isfield(core.fullPatterns, mode)
                 result = core.fullPatterns.(mode);
+                return
+            end
+            if ~full && reuseROI && ~isempty(core.roiPattern) && ...
+                    strcmp(mode, core.roiPattern.mode) && isequaln(weights, core.roiPattern.weights)
+                result = core.roiPattern.result;
                 return
             end
             result = quant4d.combineFrames(core.data, weights, mode);
@@ -124,6 +134,15 @@ classdef Session < handle
                 if info.bytes + core.fullPatternBytes <= 16*1024^2
                     core.fullPatterns.(mode) = result;
                     core.fullPatternBytes = core.fullPatternBytes + info.bytes;
+                end
+            elseif reuseROI
+                % Subpixel moves and mouse-up can have the same rasterized
+                % selection. Keep only the last bounded result.
+                info = whos("weights", "result");
+                if sum([info.bytes]) <= 16*1024^2
+                    core.roiPattern = struct("mode", mode, "weights", weights, "result", result);
+                else
+                    core.roiPattern = [];
                 end
             end
         end

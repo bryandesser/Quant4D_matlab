@@ -238,17 +238,21 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
-        function plot_image(app, event, id)
+        function plot_image(app, event, id, reuseGraphics)
             % Generic function for plotting an image on a given axis with brightness/contrast/gamma values
             %
             % Parameters:
             %    app (Quant4DSettings)
             %    event (event.EventData)
             %    id (str) : image identification string
+            %    reuseGraphics (logical) : update existing images during ROI moves
             %
             % Returns:
             %    None
 
+            if nargin < 4
+                reuseGraphics = false;
+            end
             % Special case for plotting the color wheel
             if id == "ColorWheel"
                 plot_colorwheel();
@@ -258,11 +262,11 @@ classdef Quant4DSettings < matlab.apps.App
             ax = app.core.image_axes.(id);
             user_data = ax.UserData;
 
-            % clear old `image` on `ax`
-            delete(findobj(ax, "Tag", "Image "+user_data.space+" "+user_data.type));
-            
+            imageTag = "Image "+user_data.space+" "+user_data.type;
+
             % Abort if image not yet ready
-            if ~isfield(app.core.images, id) || isempty(app.core.images.(id)) %|| isempty(app.masks)
+            if ~isfield(app.core.images, id) || isempty(app.core.images.(id))
+                delete(findobj(ax, "Tag", imageTag))
                 if isequal(id, app.DisplayImage.Value)
                     app.ImageStatistics.Value = ax.UserData.name;
                 end
@@ -338,47 +342,57 @@ classdef Quant4DSettings < matlab.apps.App
             if ismatrix(im)
                 im_norm(~valid) = 0;
             end
-            % Plot the row-major array as row-major `image` and apply gamma
-            im_display = imagesc(ax, ...
-                                 im_norm.^user_data.gamma, ...
-                                 "ContextMenu", ax.ContextMenu, ...
-                                 "Tag", "Image "+user_data.space+" "+user_data.type);
-            
-            % Plot the background, which zooms with the image, for images that rely on `AlphaData` shading
-            background = fill(ax, ...
-                              [0.5 ax.XLim(2) ax.XLim(2) 0.5], ...
-                              [0.5 0.5 ax.YLim(2) ax.YLim(2)], ...
-                              "k", ...
-                              "ContextMenu", ax.ContextMenu, ...
-                              "Tag", "Image "+user_data.space+" "+user_data.type);
+            colors = im_norm.^user_data.gamma;
+            backgroundId = id+"Background";
+            reuseGraphics = reuseGraphics && isfield(app.core.image_displays, id) && ...
+                isfield(app.core.image_displays, backgroundId) && ...
+                isgraphics(app.core.image_displays.(id), "image") && ...
+                isgraphics(app.core.image_displays.(backgroundId), "patch");
+            if reuseGraphics
+                im_display = app.core.image_displays.(id);
+                reuseGraphics = im_display.Parent == ax && isequal(size(im_display.CData), size(colors));
+            end
+            if reuseGraphics
+                if ~isequaln(im_display.CData, colors)
+                    im_display.CData = colors;
+                end
+            else
+                delete(findobj(ax, "Tag", imageTag))
+                im_display = imagesc(ax, colors, "ContextMenu", ax.ContextMenu, "Tag", imageTag);
+                % Keep a background behind the AlphaData-shaded image.
+                background = fill(ax, [0.5 ax.XLim(2) ax.XLim(2) 0.5], ...
+                    [0.5 0.5 ax.YLim(2) ax.YLim(2)], "k", ...
+                    "ContextMenu", ax.ContextMenu, "Tag", imageTag);
+            end
 
+            alpha = 1;
             % Plot mask opacity on non-mask/non-preview image
             if ~ismember(user_data.type, ["Mask" "Preview"])
                 mask = app.core.images.(user_data.space+"Mask")';
-                im_display.AlphaData = (1-user_data.mask_opacity/100)*(1-logical(mask))+logical(mask);
+                alpha = (1-user_data.mask_opacity/100)*(1-logical(mask))+logical(mask);
             end
             
             if ismatrix(im)
-                im_display.AlphaData = im_display.AlphaData.*valid;
+                alpha = alpha.*valid;
             end
 
             % Shade CoM/DPC Phase with Magnitude
             if id == "CoMPhMag"
-                im_display.AlphaData = im_display.AlphaData.*app.core.images.CoMMagNorm';
+                alpha = alpha.*app.core.images.CoMMagNorm';
             end
             
-            % Move the `image` to the bottom level of the axis children
-            ax.Children = [setdiff(ax.Children,[im_display; background],'stable'); im_display; background];
-            
-            % Assign the `im_display` `background` to global handles
-            app.core.image_displays.(id) = im_display;
-            app.core.image_displays.(id+"Background") = background;
+            if ~reuseGraphics || ~isequaln(im_display.AlphaData, alpha)
+                im_display.AlphaData = alpha;
+            end
 
-            % Plot vector field, if selected
-            plot_vector_field();
-
-            % Scale bar (diffraction and real-space windows)
-            app.core.MainApp.draw_scale_bar(id)
+            if ~reuseGraphics
+                % Keep the image and its background beneath the annotations.
+                ax.Children = [setdiff(ax.Children,[im_display; background],'stable'); im_display; background];
+                app.core.image_displays.(id) = im_display;
+                app.core.image_displays.(backgroundId) = background;
+                plot_vector_field();
+                app.core.MainApp.draw_scale_bar(id)
+            end
             app.core.MainApp.update_line_scan(id, app.core.images.(id).')
             app.core.MainApp.refresh_image_analysis(id, false)
             
