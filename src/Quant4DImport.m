@@ -802,6 +802,13 @@ classdef Quant4DImport < matlab.apps.App
             app.EnabledListener = addlistener(core, "EnabledChanged", @(~,~) enabled_changed(app));
         end
 
+        % Window key press function: Import_Fig
+        function import_key_pressed(app, event)
+            if strcmp(event.Key, "escape")
+                close_request(app, event)
+            end
+        end
+
         % Close request function: Import_Fig
         function close_request(app, event)
             % Parameters:
@@ -891,7 +898,7 @@ classdef Quant4DImport < matlab.apps.App
                         end
                     end
 
-                case {app.core.SettingsApp.SwapDiffractionXY app.core.SettingsApp.SwapRealXY}
+                case {app.core.MainApp.SwapDiffractionXYMenu app.core.MainApp.SwapRealspaceXYMenu}
                     % Refresh axes settings etc when dimensions swapped
                     app.core.MainApp.prepare_data(event)
 

@@ -6,6 +6,8 @@
         <Name>'Import Data'</Name>
         <Position>[1 1 652 552]</Position>
         <Resize>'off'</Resize>
+        <Visible>'off'</Visible>
+        <WindowKeyPressFcn>import_key_pressed</WindowKeyPressFcn>
         <Children>
             <GridLayout name='Import_FigGrid'>
                 <ColumnWidth>{'1x'}</ColumnWidth>
@@ -76,8 +78,8 @@
                                             <Column>2</Column>
                                             <Row>2</Row>
                                         </Layout>
-                                        <Title>'Import Options'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Import options'</Title>
+                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='ImportOptionsGrid'>
                                                 <ColumnSpacing>6</ColumnSpacing>
@@ -415,8 +417,8 @@
                                             <Column>1</Column>
                                             <Row>[2 3]</Row>
                                         </Layout>
-                                        <Title>'Dataset Info'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Dataset info'</Title>
+                                        <TitlePosition>'lefttop'</TitlePosition>
                                         <Children>
                                             <GridLayout name='ImportDatasetInfoGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>

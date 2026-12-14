@@ -224,6 +224,10 @@ classdef Quant4D < matlab.apps.App
         CustomDetectorTable             matlab.ui.control.Table
         CustomDetectorDetailsPanel      matlab.ui.container.Panel
         CustomDetectorDetailsGrid       matlab.ui.container.GridLayout
+        CustomDetectorCoordinatesGrid    matlab.ui.container.GridLayout
+        CustomDetectorCoordinatesLabel   matlab.ui.control.Label
+        DetectorCoordinateSystem         matlab.ui.control.DropDown
+        DetectorCoordinatePosition       matlab.ui.control.DropDown
         CustomDetectorRotationGrid      matlab.ui.container.GridLayout
         CDIntraCombLabel                matlab.ui.control.Label
         CustomDetectorIntraMask         matlab.ui.control.DropDown
@@ -272,8 +276,7 @@ classdef Quant4D < matlab.apps.App
 
         function setup_window_buttons(app)
             settings = app.core.SettingsApp;
-            children = settings.ShowImageWindowsGrid.Children;
-            windowButtons = children(arrayfun(@(c) isa(c, "matlab.ui.control.StateButton"), children));
+            windowButtons = findall(settings.ShowImageWindowsGrid, "Type", "uistatebutton");
             buttons = [app.ShowSettingsWindow; app.ShowRealMaskWindow; app.ShowDiffractionMaskWindow; windowButtons];
             listeners = event.listener.empty;
             for button = reshape(buttons, 1, [])
@@ -316,8 +319,9 @@ classdef Quant4D < matlab.apps.App
             end
             screen = app.core.sys_constants;
             position = fig.Position;
+            top = window_top_inset(app, fig);
             fit = @(area) quant4d.fitWindowToWorkArea(position, area, ...
-                screen.title_height, screen.decor_height, screen.decor_width);
+                screen.title_height, screen.decor_height, screen.decor_width, top);
             % Keep windows the user has already moved to another monitor.
             for k = 2:size(screen.monitor_positions, 1)
                 if isequal(position, fit(screen.monitor_positions(k,:)))
@@ -352,10 +356,10 @@ classdef Quant4D < matlab.apps.App
         
             % set virtual aperture step size to 1/4 diffraction scale (mrad/pixel)
             step_size = 0.25*app.core.diff_scale; 
-            unit = app.core.SettingsApp.DetectorCoordinateUnit.Value;
+            unit = app.core.SettingsApp.detector_coordinate_unit();
         
             % reflect the coordinate system choice in the UI elements
-            if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Polar"
+            if app.DetectorCoordinateSystem.Value == "Polar"
                 x_limits = [0, min([app.core.center, app.core.dataset_parameters.n_pixels-app.core.center]*2^.5)*app.core.diff_scale];
                 y_limits = [-1 1]*180;
                 x_text = 'Distance';
@@ -504,7 +508,7 @@ classdef Quant4D < matlab.apps.App
                         y = event.Value;
                     end
             
-                    if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+                    if app.DetectorCoordinateSystem.Value == "Cartesian"
                         virtual_aperture_center = [x y]/scale + transmitted_beam_center;
                     else
                         [x,y] = pol2cart(deg2rad(y), x/scale);
@@ -545,7 +549,7 @@ classdef Quant4D < matlab.apps.App
             % Update GUI with Limits check
             xy_limits = [app.VirtualApertureX.Limits; app.VirtualApertureY.Limits]';
             
-            if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+            if app.DetectorCoordinateSystem.Value == "Cartesian"
                 xyui = (virtual_aperture_center - transmitted_beam_center)*scale;
             else % "Polar"
                 xyui = virtual_aperture_center - transmitted_beam_center;
@@ -577,7 +581,7 @@ classdef Quant4D < matlab.apps.App
                 "Value", mirror_angle)
             
             % Early return if only updating for coordinate options
-            if source == app.core.SettingsApp.DetectorCoordinateSystem
+            if source == app.DetectorCoordinateSystem
                 return;
             end
             
@@ -1220,7 +1224,7 @@ classdef Quant4D < matlab.apps.App
                 % transmitted_beam_init is set only after the first import has set the axes limits
                 calibrated = (isfield(app.core.common_parameters, "transmitted_beam_init") && app.core.common_parameters.transmitted_beam_init) ...
                     || (isfield(d, "calibration") && ~isempty(d.calibration) && d.calibration.q_units == "mrad");
-                if calibrated && app.core.SettingsApp.DetectorCoordinateUnit.Value == "mrad" && app.mradPx.Value > 0
+                if calibrated && app.core.SettingsApp.detector_coordinate_unit() == "mrad" && app.mradPx.Value > 0
                     per_pixel = app.mradPx.Value;
                     units = "mrad";
                 end
@@ -1271,7 +1275,6 @@ classdef Quant4D < matlab.apps.App
             for child = reshape(app.detector_menu.Children, 1, [])
                 mode = extractAfter(string(child.Tag), "DetectorMode");
                 current = mode == string(app.Mode.Value);
-                child.Checked = current;
                 if current
                     app.ModeMenuButton.Text = string(child.Text) + " ▾";
                 end
@@ -1974,7 +1977,7 @@ classdef Quant4D < matlab.apps.App
             app.core.SettingsApp.show_bandpass()
 
             % Transmitted Beam controls
-            if event.Source ~= app.core.SettingsApp.SwapRealXY
+            if event.Source ~= app.SwapRealspaceXYMenu
                 % Keep transmitted beam alignment if swapping Real-space X/Y
                 app.core.common_parameters.transmitted_beam_init = false;
 
@@ -3119,36 +3122,59 @@ classdef Quant4D < matlab.apps.App
             set([app.core.figures.Preview, app.core.figures.Settings], "Visible", has_file)
         end
 
+        function inset = window_top_inset(app, fig)
+            inner = fig.Position;
+            outer = fig.OuterPosition;
+            inset = sum(outer([2 4])) - sum(inner([2 4]));
+            if inset <= 0
+                screen = app.core.sys_constants;
+                % App Designer can report identical rectangles before a native frame is drawn.
+                inset = screen.title_height + (fig == app.Quant4D_Fig) * screen.menu_height;
+            end
+            inset = ceil(inset);
+        end
+
         function arrange_workspace(app)
-            % Put Settings, Diffraction/Preview, and Real/Import beside the
-            % main window, using the same dimensions as the debug layout.
+            % Align the title bars at the work area's top edge, even though
+            % only the main window has a menu bar above its client area.
             screen = app.core.sys_constants;
             area = screen.screen_avail;
-            fit = @(p) quant4d.fitWindowToWorkArea(p, area, ...
-                screen.title_height, screen.decor_height, screen.decor_width);
+            top = sum(area([2 4]));
             figs = app.core.figures;
-            size = app.Quant4D_Fig.Position(3:4);
-            main = fit([area(1), sum(area([2 4])) - size(2) - screen.title_height, size]);
-            app.Quant4D_Fig.Position = main;
+            mainSize = app.Quant4D_Fig.Position(3:4);
+            settingsSize = figs.Settings.Position(3:4);
+            importerSize = figs.Import.Position(3:4);
+            imageSize = [mainSize(2) mainSize(2)];
+            otherImages = setdiff(app.core.ui_groups.image_id, ["Diffraction" "Preview" "Real" "ColorWheel"], "stable");
             for pass = 1:2
-                settings = fit([sum(main([1 3])) + 1, main(2), figs.Settings.Position(3), main(4)]);
-                diffraction = fit([sum(settings([1 3])) + 1, main([2 4 4])]);
-                real = fit([sum(diffraction([1 3])) + 1, main([2 4 4])]);
-                importerSize = figs.Import.Position(3:4);
-                importer = fit([sum(diffraction([1 3])) + 1, ...
-                    sum(diffraction([2 4])) - importerSize(2), importerSize]);
-                figs.Settings.Position = settings;
-                figs.Diffraction.Position = diffraction;
-                figs.Preview.Position = diffraction;
-                figs.Real.Position = real;
-                figs.Import.Position = importer;
+                main = place_at_top(app.Quant4D_Fig, area(1), mainSize);
+                settings = place_at_top(figs.Settings, sum(main([1 3])) + 1, settingsSize);
+                diffraction = place_at_top(figs.Diffraction, sum(settings([1 3])) + 1, imageSize);
+                preview = place_at_top(figs.Preview, diffraction(1), imageSize);
+                next = sum(diffraction([1 3])) + 1;
+                real = place_at_top(figs.Real, next, imageSize);
+                importer = place_at_top(figs.Import, next, importerSize);
+                for id = reshape(otherImages, 1, [])
+                    fig = figs.(id);
+                    place_at_top(fig, fig.Position(1), fig.Position(3:4));
+                end
                 if pass == 1
                     drawnow nocallbacks
                 end
             end
             app.core.tmp_variables.window_positions = struct("Main", main, "Settings", settings, ...
-                "Diffraction", diffraction, "Preview", diffraction, "Real", real, ...
+                "Diffraction", diffraction, "Preview", preview, "Real", real, ...
                 "Import", importer, "Save", figs.Save.Position);
+
+            function position = place_at_top(fig, left, size)
+                inset = window_top_inset(app, fig);
+                position = [left, top-inset-size(2), size];
+                position = quant4d.fitWindowToWorkArea(position, area, screen.title_height, ...
+                    screen.decor_height, screen.decor_width, inset);
+                % Fit can shrink an oversized window. Keep its frame at the top.
+                position(2) = top - inset - position(4);
+                fig.Position = position;
+            end
         end
 
         function place_app_windows(app)
@@ -3423,8 +3449,7 @@ classdef Quant4D < matlab.apps.App
             quant4d.fixIconPaths(app, fileparts(mfilename('fullpath')), "Quant4D.xml")
             
             % Group all "Show ... Window" buttons related to CoM/DPC
-            app.core.ui_groups.CoM_buttons = [findobj(app.core.SettingsApp.ShowImageWindowsGrid,'-regexp', "Tag",'CoM'); ...
-                                         app.core.SettingsApp.ShowColorWheelWindow];
+            app.core.ui_groups.CoM_buttons = findall(app.core.SettingsApp.MomentWindowsGrid, "Type", "uistatebutton");
             
             % (The detector panels were moved into the main window at the start of `startup_function()`)
             
@@ -3440,7 +3465,7 @@ classdef Quant4D < matlab.apps.App
             % Keyboard shortcuts for main UI windows
             function UI_key_press(source, event)
                 debug_time = tic;
-                if strcmp(event.Key, "escape") && source ~= app.Quant4D_Fig
+                if strcmp(event.Key, "escape") && source ~= app.Quant4D_Fig && source ~= app.core.figures.Import
                     close(source)
                     return
                 end
@@ -3925,7 +3950,7 @@ classdef Quant4D < matlab.apps.App
                     
                     % Execute the swap byte order callbacks
                     if startsWith(selection, "Yes")
-                        app.core.SettingsApp.dataset_options_callbacks(struct("Source",app.core.SettingsApp.SwapByteOrder,"EventName", "ButtonPushed"))
+                        app.core.SettingsApp.dataset_options_callbacks(struct("Source",app.SwapByteOrderMenu,"EventName", "ButtonPushed"))
                     end
                 end
             end
@@ -3942,7 +3967,7 @@ classdef Quant4D < matlab.apps.App
 
             % Screen size, work area and window decorations (works without Java)
             info = quant4d.screenInfo();
-            for name = ["screen_size" "monitor_positions" "screen_pixel_scale" "title_height" "decor_height" "decor_width" "screen_avail"]
+            for name = ["screen_size" "monitor_positions" "screen_pixel_scale" "title_height" "menu_height" "decor_height" "decor_width" "screen_avail"]
                 app.core.sys_constants.(name) = info.(name);
             end
         end
@@ -4583,6 +4608,7 @@ classdef Quant4D < matlab.apps.App
             app.core.SettingsApp.variable_viewer(struct())
             debug_toc(app, [], "variable_viewer finished", debug_time2)
 
+            app.core.figures.Import.Visible = "off";
             app.startingUp = false;
             refresh_enabled_windows(app)
             debug_toc(app, [], "`startup_function` finished", debug_time)
@@ -4689,19 +4715,22 @@ classdef Quant4D < matlab.apps.App
                 delete(findobj(app.core.ui_groups.real_axes(~contains({app.core.ui_groups.real_axes.Tag}, "Mask")),'Type','image'));
             end
 
-            % Enable/Disable CoM/DPC related UI/images/buttons
-            set(app.core.ui_groups.CoM_buttons, ...
-                "Enable", any(dmod == ["CoM" "DPC"]));
-
-            % iCoM/dCoM bandpass: named iDPC/dDPC in DPC mode, usable only in CoM/DPC mode
+            % Keep the moment windows together and label them for the active mode.
+            settings = app.core.SettingsApp;
+            showMoments = ismember(dmod, ["CoM" "DPC"]);
+            settings.MomentWindowsGrid.Visible = showMoments;
+            settings.MomentWindowsLabel.Visible = showMoments;
+            settings.ShowImageWindowsGrid.RowHeight{3} = 19 * showMoments;
+            settings.ShowImageWindowsGrid.RowHeight{4} = 51 * showMoments;
+            set(app.core.ui_groups.CoM_buttons, "Enable", showMoments)
+            bandpassPrefix = "CoM";
             if dmod == "DPC"
-                bandpass_prefix = "DPC";
-            else
-                bandpass_prefix = "CoM";
+                bandpassPrefix = "DPC";
             end
-            app.core.SettingsApp.BandpassFilterPanel.Title = "i" + bandpass_prefix + " / d" + bandpass_prefix + " Bandpass Filter";
-            app.core.SettingsApp.BandpassFilterPanel.Enable = switch_on_off(app, any(dmod == ["CoM" "DPC"]));
-            
+            settings.MomentWindowsLabel.Text = bandpassPrefix;
+            settings.BandpassFilterPanel.Title = "i" + bandpassPrefix + " / d" + bandpassPrefix + " bandpass filter";
+            settings.BandpassFilterPanel.Enable = showMoments;
+
             if ismember(dmod, ["CoM" "DPC"])
                 app.core.SettingsApp.DisplayImage.Items = app.core.ui_groups.image_name;
                 app.core.SettingsApp.DisplayImage.ItemsData = app.core.ui_groups.image_id;
@@ -4741,8 +4770,7 @@ classdef Quant4D < matlab.apps.App
                 
                 % Hide other UIs
                 % (greyed out rather than removed: see quant4d.setTabEnabled)
-                quant4d.setTabEnabled([app.core.SettingsApp.MiscTab, ...
-                                       app.core.SettingsApp.InfoTab, ...
+                quant4d.setTabEnabled([app.core.SettingsApp.InfoTab, ...
                                        app.core.ExportApp.ExportDatasetTab], false)
 
                 % Preview panel, preview image and Settings: only once a file is chosen
@@ -4763,8 +4791,7 @@ classdef Quant4D < matlab.apps.App
                 app.core.figures.Preview.Visible = "off";
                 
                 % Show all UIs
-                quant4d.setTabEnabled([app.core.SettingsApp.MiscTab, ...
-                                       app.core.SettingsApp.InfoTab, ...
+                quant4d.setTabEnabled([app.core.SettingsApp.InfoTab, ...
                                        app.core.ExportApp.ExportDatasetTab], true)
             end
 
@@ -4804,26 +4831,10 @@ classdef Quant4D < matlab.apps.App
                     preview_callbacks(app, event)
                 
                 case "Alignment"
-                    % display annular integration step so the user can
-                    % decide before switching to a mode where the
-                    % integration occurs automatically (i.e. annular/round,
-                    % DPC, or CoM)
-                    app.AnnularStepGrid.Parent = app.DiffractionCalibrationGrid;
-                    app.AnnularStepGrid.Layout.Row = 3;
-                    app.AnnularStepGrid.Layout.Column = [1 4];
-
                     app.AlignmentGrid.Visible = "on";
                     transmitted_beam_callbacks(app, event)
                 
                 case {"Annular", "CoM", "DPC"}
-                    % make sure annular integration step is returned after
-                    % alignment mode
-                    if app.AnnularStepGrid.Parent ~= app.AnnularDetectorGrid
-                        app.AnnularStepGrid.Parent = app.AnnularDetectorGrid;
-                        app.AnnularStepGrid.Layout.Row = 5;
-                        app.AnnularStepGrid.Layout.Column = 1;
-                    end
-
                     app.AnnularDetectorGrid.Visible = "on";
 
                     % First CoM/DPC visit with this dataset: the detector starts at the centre
@@ -5104,7 +5115,7 @@ classdef Quant4D < matlab.apps.App
             change_icon_background(app, app.AnnularRadiusLink)
 
             switch event.Source
-                case app.core.SettingsApp.DetectorCoordinateSystem % Change coordinate options
+                case app.DetectorCoordinateSystem % Change coordinate options
                     % set UI limits
                     limitAnnUI()
 
@@ -5200,7 +5211,7 @@ classdef Quant4D < matlab.apps.App
                 pixelStep = app.AnnularStep.Value/app.mradPx.Value;
                 slider = app.AnnularRadiusRange;
                 radii = clip(quant4d.internal.roundEven(slider.Value/pixelStep)*pixelStep, 0, slider.Limits(2));
-                set([app.AnnRi_NFLabel app.AnnRo_NFLabel], "Text", app.core.SettingsApp.DetectorCoordinateUnit.Value)
+                set([app.AnnRi_NFLabel app.AnnRo_NFLabel], "Text", app.core.SettingsApp.detector_coordinate_unit())
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     "Limits", slider.Limits*scale, "Step", pixelStep*scale)
                 slider.Value = radii;
@@ -5751,7 +5762,7 @@ classdef Quant4D < matlab.apps.App
                     % Update ROI/UI
                     move_virtual_aperture(app, event.Source, event)
                 
-                case app.core.SettingsApp.DetectorCoordinateSystem % Coordinate options
+                case app.DetectorCoordinateSystem % Coordinate options
                     % Update UI limits
                     limit_virtual_aperture_UI(app)
                     
@@ -5813,7 +5824,7 @@ classdef Quant4D < matlab.apps.App
             end
 
             switch event.Source
-                case app.core.SettingsApp.DetectorCoordinateSystem % Coordinate options
+                case app.DetectorCoordinateSystem % Coordinate options
                     % Update UI coordinate systems
                     limit_custom_detector_UI()
                     
@@ -6107,7 +6118,7 @@ classdef Quant4D < matlab.apps.App
                     else
                         % Convert Detail Table positions to Cartesian relative (pixel or mrad)
                         details_table = app.CustomDetectorDetailsTable.Data(:, 1:2);
-                        if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+                        if app.DetectorCoordinateSystem.Value == "Cartesian"
                             xycr = details_table - (app.core.center-app.core.center_rel)*app.core.diff_scale;
                         else
                             xycr = details_table(:, 1).*[cosd(details_table(:, 2)) sind(details_table(:, 2))];
@@ -6130,7 +6141,7 @@ classdef Quant4D < matlab.apps.App
                         end
 
                         % Convert from Cartesian relative (pixel or mrad) back to whatever it should be
-                        if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+                        if app.DetectorCoordinateSystem.Value == "Cartesian"
                             app.CustomDetectorDetailsTable.Data(:, 1:2) = xycr + (app.core.center-app.core.center_rel)*app.core.diff_scale;
                         else
                             app.CustomDetectorDetailsTable.Data(:, 1:2) = [sqrt(sum(xycr.^2,2)), atan2d(xycr(:,2), xycr(:,1))];
@@ -6157,7 +6168,7 @@ classdef Quant4D < matlab.apps.App
                         R = rotation_matrix(app, rot);
                         pivot_abs = mask_axis(ROI);
                         pivot = (pivot_abs-app.core.center_rel)*app.core.diff_scale;   % pivot in table coordinates
-                        if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+                        if app.DetectorCoordinateSystem.Value == "Cartesian"
                             % If absolute then convert to relative then convert back, before/after rotation
                             app.CustomDetectorDetailsTable.Data(:, 1:2) = ((app.CustomDetectorDetailsTable.Data(:, 1:2)-pivot)*R + pivot);
                         elseif isequal(pivot_abs, app.core.center)
@@ -6181,7 +6192,7 @@ classdef Quant4D < matlab.apps.App
                     % Detail Table (may be polar/relative/mrad)
                     details_table = app.CustomDetectorDetailsTable.Data;
 
-                    if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Cartesian"
+                    if app.DetectorCoordinateSystem.Value == "Cartesian"
                         p = details_table(:, 1:2)/app.core.diff_scale + app.core.center_rel;
                     else
                         p = details_table(:, 1)/app.core.diff_scale.*[cosd(details_table(:, 2)) sind(details_table(:, 2))] + app.core.center_rel;
@@ -6252,9 +6263,9 @@ classdef Quant4D < matlab.apps.App
 
             % Function to update UI labels; actually Custom Detector UIs have no limits
             function limit_custom_detector_UI()
-                unit = " " + app.core.SettingsApp.DetectorCoordinateUnit.Value;
+                unit = " " + app.core.SettingsApp.detector_coordinate_unit();
                 
-                if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Polar"
+                if app.DetectorCoordinateSystem.Value == "Polar"
                     app.CustomDetectorDetailsTable.ColumnName(1:3) = {"ρ"+unit, "θ °", "R"+unit};
                 else
                     app.CustomDetectorDetailsTable.ColumnName(1:3) = {"X"+unit, "Y"+unit, "R"+unit};
@@ -6285,8 +6296,11 @@ classdef Quant4D < matlab.apps.App
                 quant4d.setTabEnabled(app.core.SettingsApp.MathTab, hasMath)
                 app.custom_detector_duplicate.Enable = ~isempty(app.CustomDetectorTable.Selection);
 
-                % Disable Detail UI if no ROI selected
-                app.CustomDetectorDetailsPanel.Enable = switch_on_off(app, ~isempty(app.CustomDetectorTable.Selection));
+                % Coordinate options apply to the whole page, even before the first mask.
+                maskControls = setdiff(app.CustomDetectorDetailsGrid.Children, ...
+                    [app.CustomDetectorCoordinatesGrid; app.CustomDetectorRotationGrid]);
+                set([maskControls; app.CustomDetectorRotationGrid.Children], ...
+                    "Enable", switch_on_off(app, ~isempty(app.CustomDetectorTable.Selection)))
 
                 if isempty(app.CustomDetectorTable.Selection)
                     app.CustomDetectorDetailsTable.Data = [];
@@ -6754,7 +6768,7 @@ classdef Quant4D < matlab.apps.App
                 end
 
                 % Update Detail Table with coordinate options, with maybe reduced calculation policy
-                if is_static_event(app, event) || app.core.SettingsApp.CalculationPolicy.Value == 2
+                if is_static_event(app, event) || app.ToolbarCalculationPolicy.Value == 2
                     if ~isempty(p1)
                         p1t = p1(:, 1:2);
                     end
@@ -6765,7 +6779,7 @@ classdef Quant4D < matlab.apps.App
 
                     xyt = ([p1t; p2t] - app.core.center_rel)*app.core.diff_scale;
 
-                    if app.core.SettingsApp.DetectorCoordinateSystem.Value == "Polar"
+                    if app.DetectorCoordinateSystem.Value == "Polar"
                         xyt = [sqrt(sum(xyt.^2, 2)), mod(atan2d(xyt(:, 2), xyt(:, 1)), 360)];
                     end
 
@@ -7200,8 +7214,7 @@ classdef Quant4D < matlab.apps.App
             %    None
 
             switch event.Source
-                case app.core.SettingsApp.CalculationPolicy
-                    app.ToolbarCalculationPolicy.Value = event.Value;
+                case app.ToolbarCalculationPolicy
                     % Update once if not passive
                     if event.Value
                         mock_UI_callbacks(app, app.UpdateImages);
@@ -7275,13 +7288,6 @@ classdef Quant4D < matlab.apps.App
             open_settings_tab(app, app.core.SettingsApp.DisplayTab)
         end
 
-        % Value changed function: ToolbarCalculationPolicy
-        function toolbar_policy_changed(app, event)
-            control = app.core.SettingsApp.CalculationPolicy;
-            control.Value = event.Value;
-            update_images(app, struct("Source", control, "Value", event.Value))
-        end
-
         % Menu selected function: AboutQuant4DMenu, AutoSaveImagesMenu,
         % ...and 17 other components
         function main_menu_selected(app, event)
@@ -7300,10 +7306,7 @@ classdef Quant4D < matlab.apps.App
                 case app.SwapDatasetMenu
                     open_swap_import(app)
                 case {app.SwapByteOrderMenu, app.SwapDiffractionXYMenu, app.SwapRealspaceXYMenu}
-                    actions = [app.SwapByteOrderMenu, app.SwapDiffractionXYMenu, app.SwapRealspaceXYMenu];
-                    buttons = [settings.SwapByteOrder, settings.SwapDiffractionXY, settings.SwapRealXY];
-                    settings.dataset_options_callbacks(struct("Source", buttons(actions == event.Source), ...
-                        "EventName", "ButtonPushed"))
+                    settings.dataset_options_callbacks(event)
                 case app.SaveImagesMenu
                     mock_UI_callbacks(app, app.ShowSaveWindow)
                 case app.AutoSaveImagesMenu
@@ -7342,9 +7345,9 @@ classdef Quant4D < matlab.apps.App
                         "Quant4D " + string(version{1}) + newline + "4D-STEM analysis by Bryan D Esser", ...
                         "About Quant4D", "Icon", "info");
                 case app.debugShowAllVariablesMenu
-                    settings.ShowVariables.Value = ~settings.ShowVariables.Value;
-                    settings.variable_viewer(struct("Source", settings.ShowVariables, "EventName", "ValueChanged"))
-                    if settings.ShowVariables.Value
+                    event.Source.Checked = ~logical(event.Source.Checked);
+                    settings.variable_viewer(event)
+                    if event.Source.Checked
                         open_settings_tab(app, settings.VariablesTab)
                     end
             end
@@ -7453,7 +7456,7 @@ classdef Quant4D < matlab.apps.App
             evalin('base', 'clear app')
         end
 
-        % Value changed function: AnnularStep
+        % Value changed function: AnnularStep, DetectorCoordinatePosition, DetectorCoordinateSystem
         function detector_coordinates_callbacks(app, event)
             app.core.SettingsApp.detector_coordinates_callbacks(event)
         end

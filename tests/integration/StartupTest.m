@@ -38,9 +38,13 @@ classdef StartupTest < q4dtest.AppTestCase
             app = tc.App;
             f = app.core.figures;
             main = app.Quant4D_Fig.Position;
-            tc.verifyEqual(f.Settings.Position(3), 270);
-            tc.verifyEqual(f.Settings.Position(4), main(4));
-            tc.verifyEqual(f.Settings.Position(2), main(2));
+            tc.verifyEqual(f.Settings.Position(3:4), [377 600]);
+            screen = app.core.sys_constants.screen_avail;
+            windowTop = @(fig) sum(fig.Position([2 4])) + app.window_top_inset(fig);
+            tc.verifyEqual(windowTop(app.Quant4D_Fig), sum(screen([2 4])), "AbsTol", 1);
+            for window = [f.Settings f.Diffraction f.Real f.Preview]
+                tc.verifyEqual(windowTop(window), windowTop(app.Quant4D_Fig), "AbsTol", 1);
+            end
             tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
             tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
             tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
@@ -73,7 +77,7 @@ classdef StartupTest < q4dtest.AppTestCase
             drawnow
             tc.verifyEqual(string(importer.ImportFilePath.Value), file);
 
-            tc.press(importer.CancelImport);
+            hgfeval(importer.Import_Fig.WindowKeyPressFcn, importer.Import_Fig, struct("Key", "escape"));
             drawnow
             tc.verifyEqual(string(importer.Import_Fig.Visible), "off");
 

@@ -62,10 +62,10 @@ classdef CalibrationAppTest < q4dtest.AppTestCase
             tc.importSynthetic();
             app = tc.App;
             tc.uiChoose(app.core.SettingsApp.DiffractionScaleUnits, "px");
-            tc.verifyEqual(string(app.core.SettingsApp.DetectorCoordinateUnit.Value), "px");
+            tc.verifyEqual(app.core.SettingsApp.detector_coordinate_unit(), "px");
             tc.verifyEqual(string(app.core.SettingsApp.DiffractionScaleSetting.Enable), "off");
             tc.uiChoose(app.core.SettingsApp.DiffractionScaleUnits, "1/Å/px");
-            tc.verifyEqual(string(app.core.SettingsApp.DetectorCoordinateUnit.Value), "mrad");
+            tc.verifyEqual(app.core.SettingsApp.detector_coordinate_unit(), "mrad");
             expected = app.mradPx.Value / quant4d.mradPerUnit("A^-1", 300);
             tc.verifyEqual(app.core.SettingsApp.DiffractionScaleSetting.Value, expected, "RelTol", 1e-9);
         end

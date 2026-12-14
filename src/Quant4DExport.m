@@ -373,7 +373,7 @@ classdef Quant4DExport < matlab.apps.App
                 ang = inner_radius + ang + outer_radius;
 
                 if ang ~= ""
-                    ang = ang + app.core.SettingsApp.DetectorCoordinateUnit.Value + "_";
+                    ang = ang + app.core.SettingsApp.detector_coordinate_unit() + "_";
                 end
 
                 app.SaveImageList.Items = app.SaveImagePrefix.Value + ang + app.SaveImageList.ItemsData;

@@ -8,7 +8,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.uiPress(chooseCustom);
             tc.verifyEqual(string(app.Mode.Value), "Custom");
             tc.verifyEqual(string(app.ModeMenuButton.Text), "Custom Detectors ▾");
-            tc.verifyEqual(string(chooseCustom.Checked), "on");
+            tc.verifyTrue(all(string({app.detector_menu.Children.Checked}) == "off"));
 
             tc.uiPress(app.DatasetInfoMenu);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.InfoTab);
@@ -122,10 +122,17 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(app.TransBeamR.Layout.Row, app.TransBeamRSpinner.Layout.Row);
             tc.verifyEqual(app.RealXLabel.Text, 'Frame X');
 
+            tc.verifyFalse(any(string({settings.SettingsTabGroup.Children.Title}) == "Misc"));
             tc.uiChoose(app.ToolbarCalculationPolicy, "Passive");
-            tc.verifyEqual(settings.CalculationPolicy.Value, 0);
-            tc.uiChoose(settings.CalculationPolicy, "Reduced");
-            tc.verifyEqual(app.ToolbarCalculationPolicy.Value, 1);
+            tc.verifyFalse(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
+            tc.uiChoose(app.ToolbarCalculationPolicy, "Reduced");
+            tc.verifyTrue(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
+
+            tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.VariablesTab);
+            tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "on");
+            tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "off");
 
             tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "on");
             tc.uiPress(app.ShowDiffractionMenu);
@@ -142,8 +149,16 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.uiPress(app.SwapDiffractionXYMenu);
             tc.verifyEqual(app.core.dataset_parameters.n_pixels, fliplr(tc.DET));
 
-            tc.uiPress(app.CustomApertureMathsMenu);
+            tc.uiPress(app.DetectorCustomMenu);
             tc.verifyEqual(string(app.Mode.Value), "Custom");
+            tc.verifyEmpty(app.CustomDetectorTable.Data);
+            tc.verifyTrue(logical(app.DetectorCoordinateSystem.Enable));
+            tc.verifyEqual(app.DetectorCoordinateSystem.Parent, app.CustomDetectorCoordinatesGrid);
+            tc.uiChoose(app.DetectorCoordinatePosition, "Absolute");
+            tc.verifyEqual(string(app.DetectorCoordinateSystem.Value), "Cartesian");
+            tc.uiChoose(app.DetectorCoordinateSystem, "Polar");
+            tc.verifyEqual(string(app.DetectorCoordinatePosition.Value), "Relative");
+            tc.uiPress(app.CustomApertureMathsMenu);
             tc.verifyTrue(any(app.CustomDetectorTable.Data.Type == "Math"));
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.MathTab);
             tc.uiPress(app.CustomDetectorNewCircle);
@@ -152,7 +167,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(height(app.CustomDetectorTable.Data), maskCount + 1);
 
             tc.uiPress(app.DetectorAnnularMenu);
-            tc.verifyEqual(app.AnnularStepGrid.Parent, app.AnnularDetectorGrid);
+            tc.verifyEqual(app.AnnularStepGrid.Parent, app.DiffractionCalibrationGrid);
             tc.verifyEqual(app.InnerAnnularRadiusSpinner.Layout.Row, app.OuterAnnularRadiusSpinner.Layout.Row);
         end
 

@@ -8,7 +8,7 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             before = tc.App.core.images.Diffraction;
             tc.showInfoTab();
-            tc.uiPress(tc.App.core.SettingsApp.SwapDiffractionXY);
+            tc.uiPress(tc.App.SwapDiffractionXYMenu);
             tc.verifyEqual(tc.App.core.dataset_parameters.n_pixels, fliplr(tc.DET));
             tc.verifyEqual(tc.App.core.images.Diffraction, before.', "RelTol", 1e-5);
         end
@@ -17,7 +17,7 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             before = tc.App.core.images.Real;
             tc.showInfoTab();
-            tc.uiPress(tc.App.core.SettingsApp.SwapRealXY);
+            tc.uiPress(tc.App.SwapRealspaceXYMenu);
             tc.verifyEqual(tc.App.core.dataset_parameters.n_frames, fliplr(tc.SCAN));
             tc.verifyEqual(tc.App.core.images.Real, before.', "RelTol", 1e-5);
         end
@@ -26,9 +26,9 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.importSynthetic();
             tc.showInfoTab();
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.uiPress(tc.App.core.SettingsApp.SwapByteOrder);
+            tc.uiPress(tc.App.SwapByteOrderMenu);
             q4dtest.dialogs("queue", "quest", "Yes");
-            tc.uiPress(tc.App.core.SettingsApp.SwapByteOrder);
+            tc.uiPress(tc.App.SwapByteOrderMenu);
             tc.verifyDataEquals(tc.Data);
         end
 

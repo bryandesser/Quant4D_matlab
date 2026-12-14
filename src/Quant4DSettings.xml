@@ -4,7 +4,7 @@
         <AutoResizeChildren>'off'</AutoResizeChildren>
         <CloseRequestFcn>close_request</CloseRequestFcn>
         <Name>'Settings'</Name>
-        <Position>[-1000 -1000 270 502]</Position>
+        <Position>[-1000 -1000 377 600]</Position>
         <Resize>'off'</Resize>
         <Children>
             <GridLayout name='Settings_FigGrid'>
@@ -333,7 +333,7 @@
                                                                     <Row>3</Row>
                                                                 </Layout>
                                                                 <Title>'Window size and orientation'</Title>
-                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Children>
                                                                     <GridLayout name='WindowResizeGrid'>
                                                                         <ColumnSpacing>0</ColumnSpacing>
@@ -752,21 +752,140 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Title>'Show Image Windows'</Title>
-                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Title>'Show image windows'</Title>
+                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Children>
                                                                     <GridLayout name='ShowImageWindowsGrid'>
-                                                                        <ColumnSpacing>0</ColumnSpacing>
+                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                        <ColumnWidth>{86, '1x', '1x'}</ColumnWidth>
                                                                         <Padding>[0 0 0 4]</Padding>
-                                                                        <RowHeight>{24, 24, 24, 24, 24, 24, 'fit'}</RowHeight>
-                                                                        <RowSpacing>0</RowSpacing>
+                                                                        <RowHeight>{24, 24, 0, 0, 'fit'}</RowHeight>
+                                                                        <RowSpacing>3</RowSpacing>
                                                                         <Children>
+                                                                            <Label name='DiffractionWindowsLabel'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Text>'Diffraction'</Text>
+                                                                            </Label>
+                                                                            <Label name='RealSpaceWindowsLabel'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Text>'Real space'</Text>
+                                                                            </Label>
+                                                                            <Label name='MomentWindowsLabel'>
+                                                                                <FontWeight>'bold'</FontWeight>
+                                                                                <Layout>
+                                                                                    <Column>[1 3]</Column>
+                                                                                    <Row>3</Row>
+                                                                                </Layout>
+                                                                                <Text>'CoM'</Text>
+                                                                                <Visible>'off'</Visible>
+                                                                            </Label>
+                                                                            <GridLayout name='MomentWindowsGrid'>
+                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                <ColumnWidth>{'1x', '1x', '1x', '1x'}</ColumnWidth>
+                                                                                <Layout>
+                                                                                    <Column>[1 3]</Column>
+                                                                                    <Row>4</Row>
+                                                                                </Layout>
+                                                                                <Padding>[0 0 0 0]</Padding>
+                                                                                <RowHeight>{24, 24}</RowHeight>
+                                                                                <RowSpacing>3</RowSpacing>
+                                                                                <Visible>'off'</Visible>
+                                                                                <Children>
+                                                                                    <StateButton name='ShowCoMXWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>1</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'CoMX'</Tag>
+                                                                                        <Text>'CoM X'</Text>
+                                                                                        <Tooltip>'Show CoM/DPC X Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowCoMYWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'CoMY'</Tag>
+                                                                                        <Text>'CoM Y'</Text>
+                                                                                        <Tooltip>'Show CoM/DPC Y Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowCoMMagnitudeWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'CoMMag'</Tag>
+                                                                                        <Text>'|CoM|'</Text>
+                                                                                        <Tooltip>'Show CoM/DPC Magnitude Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowCoMPhaseWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>4</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'CoMPh'</Tag>
+                                                                                        <Text>'CoM φ'</Text>
+                                                                                        <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowCoMPhaseMagnitudeWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>1</Column>
+                                                                                            <Row>2</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'CoMPhMag'</Tag>
+                                                                                        <Text>'|CoM| φ'</Text>
+                                                                                        <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowColorWheelWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Icon>'colorwheel.png'</Icon>
+                                                                                        <Layout>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>2</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'ColorWheel'</Tag>
+                                                                                        <Text>'φ'</Text>
+                                                                                        <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowdCoMWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>2</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'dCoM'</Tag>
+                                                                                        <Text>'dCoM'</Text>
+                                                                                        <Tooltip>'Show dCoM/dDPC Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                    <StateButton name='ShowiCoMWindow'>
+                                                                                        <ValueChangedFcn>show_window</ValueChangedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>4</Column>
+                                                                                            <Row>2</Row>
+                                                                                        </Layout>
+                                                                                        <Tag>'iCoM'</Tag>
+                                                                                        <Text>'iCoM'</Text>
+                                                                                        <Tooltip>'Show iCoM/iDPC Image'</Tooltip>
+                                                                                    </StateButton>
+                                                                                </Children>
+                                                                            </GridLayout>
                                                                             <GridLayout name='VectorSamplingGrid'>
                                                                                 <ColumnSpacing>4</ColumnSpacing>
                                                                                 <ColumnWidth>{'fit', '1x', 24}</ColumnWidth>
                                                                                 <Layout>
-                                                                                    <Column>[1 2]</Column>
-                                                                                    <Row>7</Row>
+                                                                                    <Column>[1 3]</Column>
+                                                                                    <Row>5</Row>
                                                                                 </Layout>
                                                                                 <Padding>[4 4 4 4]</Padding>
                                                                                 <RowHeight>{24}</RowHeight>
@@ -803,127 +922,46 @@
                                                                                     </Label>
                                                                                 </Children>
                                                                             </GridLayout>
-                                                                            <StateButton name='ShowiCoMWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>2</Column>
-                                                                                    <Row>6</Row>
-                                                                                </Layout>
-                                                                                <Tag>'iCoM'</Tag>
-                                                                                <Text>'iCoM'</Text>
-                                                                                <Tooltip>'Show iCoM/iDPC Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowdCoMWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>1</Column>
-                                                                                    <Row>6</Row>
-                                                                                </Layout>
-                                                                                <Tag>'dCoM'</Tag>
-                                                                                <Text>'dCoM'</Text>
-                                                                                <Tooltip>'Show dCoM/dDPC Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowCoMYWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>2</Column>
-                                                                                    <Row>3</Row>
-                                                                                </Layout>
-                                                                                <Tag>'CoMY'</Tag>
-                                                                                <Text>'CoM Y'</Text>
-                                                                                <Tooltip>'Show CoM/DPC Y Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowCoMXWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>1</Column>
-                                                                                    <Row>3</Row>
-                                                                                </Layout>
-                                                                                <Tag>'CoMX'</Tag>
-                                                                                <Text>'CoM X'</Text>
-                                                                                <Tooltip>'Show CoM/DPC X Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowCoMMagnitudeWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>1</Column>
-                                                                                    <Row>4</Row>
-                                                                                </Layout>
-                                                                                <Tag>'CoMMag'</Tag>
-                                                                                <Text>'|CoM|'</Text>
-                                                                                <Tooltip>'Show CoM/DPC Magnitude Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowCoMPhaseWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>2</Column>
-                                                                                    <Row>4</Row>
-                                                                                </Layout>
-                                                                                <Tag>'CoMPh'</Tag>
-                                                                                <Text>'CoM φ'</Text>
-                                                                                <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowCoMPhaseMagnitudeWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Layout>
-                                                                                    <Column>2</Column>
-                                                                                    <Row>5</Row>
-                                                                                </Layout>
-                                                                                <Tag>'CoMPhMag'</Tag>
-                                                                                <Text>'|CoM| φ'</Text>
-                                                                                <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
-                                                                            </StateButton>
-                                                                            <StateButton name='ShowColorWheelWindow'>
-                                                                                <ValueChangedFcn>show_window</ValueChangedFcn>
-                                                                                <Icon>'colorwheel.png'</Icon>
-                                                                                <Layout>
-                                                                                    <Column>1</Column>
-                                                                                    <Row>5</Row>
-                                                                                </Layout>
-                                                                                <Tag>'ColorWheel'</Tag>
-                                                                                <Text>'φ'</Text>
-                                                                                <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
-                                                                            </StateButton>
                                                                             <StateButton name='ShowRealMaskWindow2'>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
-                                                                                    <Column>2</Column>
+                                                                                    <Column>3</Column>
                                                                                     <Row>2</Row>
                                                                                 </Layout>
                                                                                 <Tag>'RealMask'</Tag>
-                                                                                <Text>'BF/DF Mask'</Text>
+                                                                                <Text>'Mask'</Text>
                                                                                 <Tooltip>'Show Real-space Mask'</Tooltip>
                                                                             </StateButton>
                                                                             <StateButton name='ShowRealWindow'>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Layout>
-                                                                                    <Column>1</Column>
+                                                                                    <Column>2</Column>
                                                                                     <Row>2</Row>
                                                                                 </Layout>
                                                                                 <Tag>'Real'</Tag>
-                                                                                <Text>'BF/DF'</Text>
+                                                                                <Text>'Image'</Text>
                                                                                 <Tooltip>'Show Real-space Image'</Tooltip>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionMaskWindow2'>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Icon>'Aperture.svg'</Icon>
                                                                                 <Layout>
-                                                                                    <Column>2</Column>
+                                                                                    <Column>3</Column>
                                                                                     <Row>1</Row>
                                                                                 </Layout>
                                                                                 <Tag>'DiffractionMask'</Tag>
-                                                                                <Text>'Diff. Mask'</Text>
+                                                                                <Text>'Mask'</Text>
                                                                                 <Tooltip>'Show Diffraction Mask'</Tooltip>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionWindow'>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                 <Layout>
-                                                                                    <Column>1</Column>
+                                                                                    <Column>2</Column>
                                                                                     <Row>1</Row>
                                                                                 </Layout>
                                                                                 <Tag>'Diffraction'</Tag>
-                                                                                <Text>'Diffraction'</Text>
+                                                                                <Text>'Pattern'</Text>
                                                                                 <Tooltip>'Show Diffraction Pattern'</Tooltip>
                                                                             </StateButton>
                                                                         </Children>
@@ -938,8 +976,8 @@
                                                                     <Column>1</Column>
                                                                     <Row>2</Row>
                                                                 </Layout>
-                                                                <Title>'iCoM / dCoM Bandpass Filter'</Title>
-                                                                <TitlePosition>'centertop'</TitlePosition>
+                                                                <Title>'iCoM / dCoM bandpass filter'</Title>
+                                                                <TitlePosition>'lefttop'</TitlePosition>
                                                                 <Tooltip>'Apply a bandpass, lowpass, or highpass filter. Units are in pixels applied in fourier space.'</Tooltip>
                                                                 <Children>
                                                                     <GridLayout name='BandpassFilterGrid'>
@@ -1001,158 +1039,6 @@
                                                     </GridLayout>
                                                 </Children>
                                             </Tab>
-                                            <Tab name='MiscTab'>
-                                                <AutoResizeChildren>'off'</AutoResizeChildren>
-                                                <Title>'Misc'</Title>
-                                                <Children>
-                                                    <GridLayout name='MiscGrid'>
-                                                        <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{'1x'}</ColumnWidth>
-                                                        <Padding>[4 4 4 4]</Padding>
-                                                        <RowHeight>{24, 24, 'fit', 24, '1x'}</RowHeight>
-                                                        <Children>
-                                                            <Panel name='DatasetOptionPanel'>
-                                                                <BorderType>'none'</BorderType>
-                                                                <FontName>'Arial'</FontName>
-                                                                <FontWeight>'bold'</FontWeight>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>5</Row>
-                                                                </Layout>
-                                                                <Title>'Swap Dataset Byte Order and Dimensions'</Title>
-                                                                <TitlePosition>'centertop'</TitlePosition>
-                                                                <Children>
-                                                                    <GridLayout name='DatasetOptionGrid'>
-                                                                        <ColumnSpacing>2</ColumnSpacing>
-                                                                        <ColumnWidth>{'1x', 'fit', '1x'}</ColumnWidth>
-                                                                        <Padding>[0 0 0 4]</Padding>
-                                                                        <RowHeight>{10, 10, 10, 10}</RowHeight>
-                                                                        <RowSpacing>4</RowSpacing>
-                                                                        <Children>
-                                                                            <Button name='SwapRealXY'>
-                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
-                                                                                <Layout>
-                                                                                    <Column>[2 3]</Column>
-                                                                                    <Row>[3 4]</Row>
-                                                                                </Layout>
-                                                                                <Tag>'Real'</Tag>
-                                                                                <Text>'Swap Real-space X/Y'</Text>
-                                                                                <Tooltip>'Swap the X/Y dimension sizes of the real-space images, without re-importing'</Tooltip>
-                                                                            </Button>
-                                                                            <Button name='SwapDiffractionXY'>
-                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
-                                                                                <Layout>
-                                                                                    <Column>[2 3]</Column>
-                                                                                    <Row>[1 2]</Row>
-                                                                                </Layout>
-                                                                                <Tag>'Diffraction'</Tag>
-                                                                                <Text>'Swap Diffraction X/Y'</Text>
-                                                                                <Tooltip>'Swap the X/Y dimension sizes of the diffraction images, without re-importing'</Tooltip>
-                                                                            </Button>
-                                                                            <Button name='SwapByteOrder'>
-                                                                                <ButtonPushedFcn>dataset_options_callbacks</ButtonPushedFcn>
-                                                                                <Layout>
-                                                                                    <Column>1</Column>
-                                                                                    <Row>[2 3]</Row>
-                                                                                </Layout>
-                                                                                <Text>'Swap Byte Order'</Text>
-                                                                                <Tooltip>'Swap the X/Y dimension sizes of the diffraction images, without re-importing'</Tooltip>
-                                                                            </Button>
-                                                                        </Children>
-                                                                    </GridLayout>
-                                                                </Children>
-                                                            </Panel>
-                                                            <Panel name='DetectorCoordinatePanel'>
-                                                                <AutoResizeChildren>'off'</AutoResizeChildren>
-                                                                <BorderType>'none'</BorderType>
-                                                                <FontName>'Arial'</FontName>
-                                                                <FontWeight>'bold'</FontWeight>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>3</Row>
-                                                                </Layout>
-                                                                <Title>'Detector Coordinate Options'</Title>
-                                                                <TitlePosition>'centertop'</TitlePosition>
-                                                                <Children>
-                                                                    <GridLayout name='DetectorCoordinateGrid'>
-                                                                        <ColumnSpacing>4</ColumnSpacing>
-                                                                        <ColumnWidth>{'1x', 'fit', '1x', 'fit', '1x', 'fit', '1x'}</ColumnWidth>
-                                                                        <Padding>[0 0 0 4]</Padding>
-                                                                        <RowHeight>{24}</RowHeight>
-                                                                        <RowSpacing>4</RowSpacing>
-                                                                        <Children>
-                                                                            <DropDown name='DetectorCoordinateUnit'>
-                                                                                <Items>{'mrad', 'pixels'}</Items>
-                                                                                <ItemsData>{'mrad', 'px'}</ItemsData>
-                                                                                <Layout>
-                                                                                    <Column>6</Column>
-                                                                                    <Row>1</Row>
-                                                                                </Layout>
-                                                                                <Tooltip>'Display diffraction coordinates in mrad or pixel'</Tooltip>
-                                                                                <Value>'mrad'</Value>
-                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                                                <Visible>'off'</Visible>
-                                                                            </DropDown>
-                                                                            <DropDown name='DetectorCoordinatePosition'>
-                                                                                <Items>{'Relative', 'Absolute'}</Items>
-                                                                                <Layout>
-                                                                                    <Column>4</Column>
-                                                                                    <Row>1</Row>
-                                                                                </Layout>
-                                                                                <Tooltip>'Display diffraction coordinates as absolute positions or relative to the transmitted beam'</Tooltip>
-                                                                                <Value>'Relative'</Value>
-                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                                            </DropDown>
-                                                                            <DropDown name='DetectorCoordinateSystem'>
-                                                                                <Items>{'Polar', 'Cartesian'}</Items>
-                                                                                <Layout>
-                                                                                    <Column>2</Column>
-                                                                                    <Row>1</Row>
-                                                                                </Layout>
-                                                                                <Tooltip>'Display diffraction coordinates with a Cartesian or polar system'</Tooltip>
-                                                                                <Value>'Polar'</Value>
-                                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                                            </DropDown>
-                                                                        </Children>
-                                                                    </GridLayout>
-                                                                </Children>
-                                                            </Panel>
-                                                            <GridLayout name='LiveUpdateImagesGrid'>
-                                                                <ColumnSpacing>4</ColumnSpacing>
-                                                                <ColumnWidth>{'1x', 18, 'fit', 'fit', '1x'}</ColumnWidth>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Padding>[0 0 0 0]</Padding>
-                                                                <RowHeight>{20}</RowHeight>
-                                                                <RowSpacing>4</RowSpacing>
-                                                                <Children>
-                                                                    <DropDown name='CalculationPolicy' label='CalculationPolicyDropDownLabel'>
-                                                                        <Items>{'Active', 'Reduced', 'Passive'}</Items>
-                                                                        <ItemsData>[2 1 0]</ItemsData>
-                                                                        <Layout>
-                                                                            <Column>4</Column>
-                                                                            <Row>1</Row>
-                                                                        </Layout>
-                                                                        <Tooltip>{'Policy to calculate/update images:'; '  1) Active - update in real-time.'; '  2) Reduced - update when interactions finish.'; '  3) Passive - update only when the "Update Images" Button (or F5) is pressed or "Diffraction Detector Mode" changes.'}</Tooltip>
-                                                                        <Value>2</Value>
-                                                                        <ValueChangedFcn>update_images</ValueChangedFcn>
-                                                                    </DropDown>
-                                                                    <Label name='CalculationPolicyDropDownLabel'>
-                                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
-                                                                        <Layout>
-                                                                            <Column>3</Column>
-                                                                            <Row>1</Row>
-                                                                        </Layout>
-                                                                        <Text>'Calculation Policy'</Text>
-                                                                    </Label>
-                                                                </Children>
-                                                            </GridLayout>
-                                                        </Children>
-                                                    </GridLayout>
-                                                </Children>
-                                            </Tab>
                                             <Tab name='InfoTab'>
                                                 <AutoResizeChildren>'off'</AutoResizeChildren>
                                                 <Title>'Info'</Title>
@@ -1161,17 +1047,9 @@
                                                         <ColumnSpacing>4</ColumnSpacing>
                                                         <ColumnWidth>{'1x'}</ColumnWidth>
                                                         <Padding>[4 4 4 4]</Padding>
-                                                        <RowHeight>{'fit', '1x', 'fit'}</RowHeight>
+                                                        <RowHeight>{'fit', '1x'}</RowHeight>
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
-                                                            <StateButton name='ShowVariables'>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>3</Row>
-                                                                </Layout>
-                                                                <Text>'Show all variables'</Text>
-                                                                <ValueChangedFcn>variable_viewer</ValueChangedFcn>
-                                                            </StateButton>
                                                             <TextArea name='DatasetInfo' label='DatasetInfoTextAreaLabel'>
                                                                 <Editable>'off'</Editable>
                                                                 <Layout>

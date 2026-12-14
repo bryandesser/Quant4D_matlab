@@ -148,6 +148,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function scanRotationAppliesInDpcToo(tc)
             tc.chooseMode("Segmented (DPC)");                 % first visit: AutoCurl sets the direction
+            app = tc.App;
+            tc.verifyEqual(app.DetectorRotationSlider.Layout.Row, app.DetectorRotationSpinner.Layout.Row);
+            tc.verifyLessThan(app.NSeg.Position(3), app.DetectorRotationSpinner.Position(3));
+            tc.verifyLessThan(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
+            settings = app.core.SettingsApp;
+            tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "DPC");
             before = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             s0 = tc.App.ScanDirectionSpinner.Value;
             tc.uiPress(tc.App.ScanDirectionLock);
