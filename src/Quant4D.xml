@@ -16,6 +16,7 @@
                     <Menu name='SwapDatasetMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Swap Dataset...'</Text>
+                        <Tooltip>'Ctrl+Shift+O'</Tooltip>
                     </Menu>
                     <Menu name='OpenDataCubeMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -47,6 +48,7 @@
                     <Menu name='AutoSaveImagesMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Auto Save Images…'</Text>
+                        <Tooltip>'Ctrl+Shift+S'</Tooltip>
                     </Menu>
                     <Menu name='QuitMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -210,6 +212,7 @@
                     <Menu name='Quant4DHelpMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Quant4D Help'</Text>
+                        <Tooltip>'F1'</Tooltip>
                     </Menu>
                     <Menu name='AboutQuant4DMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -645,7 +648,7 @@
                                                 <Children>
                                                     <GridLayout name='AnnularStepGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{'1x', 164}</ColumnWidth>
+                                                        <ColumnWidth>{'1x', 110, 54}</ColumnWidth>
                                                         <Layout>
                                                             <Column>[1 4]</Column>
                                                             <Row>3</Row>
@@ -663,7 +666,7 @@
                                                                 <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
                                                                 <Value>0.5</Value>
                                                                 <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%11.2f mrad'</ValueDisplayFormat>
+                                                                <ValueDisplayFormat>'%.2f'</ValueDisplayFormat>
                                                             </NumericEditField>
                                                             <Label name='AnnularStepLabel'>
                                                                 <HorizontalAlignment>'right'</HorizontalAlignment>
@@ -674,6 +677,13 @@
                                                                 <Text>'Annular integration step'</Text>
                                                                 <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
                                                                 <WordWrap>'on'</WordWrap>
+                                                            </Label>
+                                                            <Label name='AnnularStepUnitLabel'>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'mrad'</Text>
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
@@ -1611,7 +1621,7 @@
                                     </GridLayout>
                                     <GridLayout name='CustomDetectorNewMaskGrid'>
                                         <ColumnSpacing>2</ColumnSpacing>
-                                        <ColumnWidth>{0, 28, 28, 28, 28, 28, 28, 28, 28, '1x', 48, 28}</ColumnWidth>
+                                        <ColumnWidth>{0, 28, 28, 28, 28, 28, 28, 28, 28, '1x', 28, 28}</ColumnWidth>
                                         <ContextMenu>CDDelContext</ContextMenu>
                                         <Layout>
                                             <Column>1</Column>
@@ -1703,11 +1713,12 @@
                                             </Button>
                                             <Button name='CustomDetectorDuplicateMask'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
+                                                <Icon>'copy.svg'</Icon>
                                                 <Layout>
                                                     <Column>11</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Text>'Copy'</Text>
+                                                <Text>''</Text>
                                                 <Tooltip>'Duplicate selected mask'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorDeleteMask'>
@@ -1966,7 +1977,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Repeat Previous Image Saving Operation'</Tooltip>
+                                <Tooltip>'Auto-save images (Ctrl+Shift+S)'</Tooltip>
                             </Button>
                             <Button name='ShowSaveWindow'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
@@ -2014,30 +2025,6 @@
                                 <ValueChangedFcn>detector_mode_callbacks</ValueChangedFcn>
                                 <Visible>'off'</Visible>
                             </DropDown>
-                            <Label name='ImportDivider'>
-                                <FontColor>[0.651 0.651 0.651]</FontColor>
-                                <Layout>
-                                    <Column>2</Column>
-                                    <Row>1</Row>
-                                </Layout>
-                                <Text>'|'</Text>
-                            </Label>
-                            <Label name='SaveDivider'>
-                                <FontColor>[0.651 0.651 0.651]</FontColor>
-                                <Layout>
-                                    <Column>5</Column>
-                                    <Row>1</Row>
-                                </Layout>
-                                <Text>'|'</Text>
-                            </Label>
-                            <Label name='PolicyDivider'>
-                                <FontColor>[0.651 0.651 0.651]</FontColor>
-                                <Layout>
-                                    <Column>8</Column>
-                                    <Row>1</Row>
-                                </Layout>
-                                <Text>'|'</Text>
-                            </Label>
                             <Button name='ModeMenuButton'>
                                 <ButtonPushedFcn>open_header_menu</ButtonPushedFcn>
                                 <ContextMenu>detector_menu</ContextMenu>
@@ -2053,7 +2040,7 @@
                             </Button>
                             <Button name='BrightnessButton'>
                                 <ButtonPushedFcn>open_display_settings</ButtonPushedFcn>
-                                <Icon>'brightness.svg'</Icon>
+                                <Icon>'brightnessContrast.svg'</Icon>
                                 <Layout>
                                     <Column>9</Column>
                                     <Row>1</Row>
@@ -2061,14 +2048,6 @@
                                 <Text>''</Text>
                                 <Tooltip>'Brightness and contrast'</Tooltip>
                             </Button>
-                            <Label name='ModeDivider'>
-                                <FontColor>[0.651 0.651 0.651]</FontColor>
-                                <Layout>
-                                    <Column>11</Column>
-                                    <Row>1</Row>
-                                </Layout>
-                                <Text>'|'</Text>
-                            </Label>
                         </Children>
                     </GridLayout>
                 </Children>

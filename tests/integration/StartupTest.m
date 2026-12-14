@@ -52,6 +52,16 @@ classdef StartupTest < q4dtest.AppTestCase
             for id = ["Settings" "Diffraction" "Preview" "Real" "Import"]
                 tc.verifyEqual(f.(id).Position, app.core.tmp_variables.window_positions.(id));
             end
+            tc.uiPress(app.ShowSettingsWindow);
+            tc.verifyEqual(string(f.Settings.Visible), "on");
+            tc.verifyEqual(windowTop(f.Settings), windowTop(app.Quant4D_Fig), "AbsTol", 1);
+            settings = app.core.SettingsApp;
+            tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
+            tc.verifyTrue(all(string({settings.MomentWindowsGrid.Children.Enable}) == "off"));
+            buttons = [settings.ShowDiffractionWindow settings.ShowDiffractionMaskWindow2 ...
+                settings.ShowRealWindow settings.ShowRealMaskWindow2];
+            tc.verifyTrue(all(cell2mat(arrayfun(@(b) {b.Layout.Row}, buttons)) == 2));
+            tc.verifyEqual(cell2mat(arrayfun(@(b) {b.Layout.Column}, buttons)), 1:4);
             tc.uiPress(app.Test1Menu);
             tc.verifyEqual(app.Quant4D_Fig.Position, main);
         end

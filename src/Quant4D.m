@@ -56,7 +56,6 @@ classdef Quant4D < matlab.apps.App
         debugShowAllVariablesMenu       matlab.ui.container.Menu
         ModeMenuButton                  matlab.ui.control.Button
         BrightnessButton                matlab.ui.control.Button
-        ModeDivider                     matlab.ui.control.Label
         EmptyDatasetGrid                matlab.ui.container.GridLayout
         EmptyDatasetLabel               matlab.ui.control.Label
         EmptyDatasetHint                matlab.ui.control.Label
@@ -65,9 +64,6 @@ classdef Quant4D < matlab.apps.App
         RealROIShapeLabel               matlab.ui.control.Label
         Quant4D_FigGrid                 matlab.ui.container.GridLayout
         ShortcutButtonGrid              matlab.ui.container.GridLayout
-        PolicyDivider                         matlab.ui.control.Label
-        SaveDivider                         matlab.ui.control.Label
-        ImportDivider                           matlab.ui.control.Label
         Mode                            matlab.ui.control.DropDown
         ToolbarCalculationPolicy                        matlab.ui.control.DropDown
         ShowImportWindow                matlab.ui.control.Button
@@ -171,6 +167,7 @@ classdef Quant4D < matlab.apps.App
         DetectorRotationSlider          matlab.ui.control.Slider
         AnnularStepGrid                 matlab.ui.container.GridLayout
         AnnularStepLabel                matlab.ui.control.Label
+        AnnularStepUnitLabel            matlab.ui.control.Label
         AnnularStep                     matlab.ui.control.NumericEditField
         VirtualApertureTab              matlab.ui.container.Tab
         VirtualApertureGrid             matlab.ui.container.GridLayout
@@ -269,6 +266,7 @@ classdef Quant4D < matlab.apps.App
     end
 
     properties (Access = private)
+        firstSettingsShow (1,1) logical = true
         startingUp (1,1) logical = true
     end
 
@@ -293,6 +291,9 @@ classdef Quant4D < matlab.apps.App
                     @(~,~) set(menu, "Checked", window.Visible));
                 menu.Checked = window.Visible;
             end
+            settingsFigure = settings.Settings_Fig;
+            listeners(end+1) = addlistener(settingsFigure, "Visible", "PostSet", ...
+                @(~,~) place_settings_on_first_show(app, settingsFigure));
             app.core.ui_groups.window_button_listeners = listeners;
         end
 
@@ -2913,26 +2914,34 @@ classdef Quant4D < matlab.apps.App
         end
 
         function shortcut_key(app, event)
-            % Keyboard shortcuts shared by every window (main, Settings, Import,
-            % Save and the image windows): F5 updates the images, Ctrl+O opens Import,
-            % Ctrl+S opens Save/Export. The image windows add their zoom and pan keys.
+            % Keyboard shortcuts shared by the app and image windows.
             %
             % Parameters:
             %    app (Quant4D)
             %    event (matlab.ui.eventdata.KeyData | struct with Key, Modifier)
 
-            control = ismember('control', event.Modifier) || ismember('command', event.Modifier);
+            modifiers = string(event.Modifier);
+            control = any(ismember(modifiers, ["control", "command"]));
+            shifted = any(modifiers == "shift");
             switch lower(event.Key)
+                case 'f1'
+                    if isempty(modifiers)
+                        main_menu_selected(app, struct("Source", app.Quant4DHelpMenu))
+                    end
                 case 'f5'
                     if app.UpdateImages.Enable
                         mock_UI_callbacks(app, app.UpdateImages);
                     end
                 case 'o'
-                    if control
+                    if control && shifted && app.SwapDatasetMenu.Enable
+                        main_menu_selected(app, struct("Source", app.SwapDatasetMenu))
+                    elseif control && ~shifted && app.ImportDatasetMenu.Enable
                         mock_UI_callbacks(app, app.ShowImportWindow)
                     end
                 case 's'
-                    if control
+                    if control && shifted && app.AutoSaveImagesMenu.Enable
+                        main_menu_selected(app, struct("Source", app.AutoSaveImagesMenu))
+                    elseif control && ~shifted && app.SaveImagesMenu.Enable
                         mock_UI_callbacks(app, app.ShowSaveWindow)
                     end
             end
@@ -3126,12 +3135,27 @@ classdef Quant4D < matlab.apps.App
             inner = fig.Position;
             outer = fig.OuterPosition;
             inset = sum(outer([2 4])) - sum(inner([2 4]));
-            if inset <= 0
+            if inset <= 0 && fig ~= app.core.SettingsApp.Settings_Fig
                 screen = app.core.sys_constants;
                 % App Designer can report identical rectangles before a native frame is drawn.
                 inset = screen.title_height + (fig == app.Quant4D_Fig) * screen.menu_height;
             end
-            inset = ceil(inset);
+            inset = max(0, ceil(inset));
+        end
+
+        function place_settings_on_first_show(app, fig)
+            if ~app.firstSettingsShow || fig.Visible ~= "on" || ...
+                    ~isfield(app.core.tmp_variables, "window_positions")
+                return
+            end
+            app.firstSettingsShow = false;
+            drawnow nocallbacks
+            position = app.core.tmp_variables.window_positions.Settings;
+            top = sum(app.core.sys_constants.screen_avail([2 4]));
+            position(2) = top - window_top_inset(app, fig) - position(4);
+            fig.Position = position;
+            keep_window_on_screen(app, fig)
+            app.core.tmp_variables.window_positions.Settings = fig.Position;
         end
 
         function arrange_workspace(app)
@@ -3722,6 +3746,7 @@ classdef Quant4D < matlab.apps.App
                         case "Real"
                             limits.axes = app.core.common_parameters.real_axes_limit;
                         case "ColorWheel"
+                            shortcut_key(app, event)
                             return
                     end
                     
@@ -4715,19 +4740,21 @@ classdef Quant4D < matlab.apps.App
                 delete(findobj(app.core.ui_groups.real_axes(~contains({app.core.ui_groups.real_axes.Tag}, "Mask")),'Type','image'));
             end
 
-            % Keep the moment windows together and label them for the active mode.
+            % Keep the moment controls visible so their positions stay fixed across modes.
             settings = app.core.SettingsApp;
             showMoments = ismember(dmod, ["CoM" "DPC"]);
-            settings.MomentWindowsGrid.Visible = showMoments;
-            settings.MomentWindowsLabel.Visible = showMoments;
-            settings.ShowImageWindowsGrid.RowHeight{3} = 19 * showMoments;
-            settings.ShowImageWindowsGrid.RowHeight{4} = 51 * showMoments;
             set(app.core.ui_groups.CoM_buttons, "Enable", showMoments)
             bandpassPrefix = "CoM";
             if dmod == "DPC"
                 bandpassPrefix = "DPC";
             end
-            settings.MomentWindowsLabel.Text = bandpassPrefix;
+            if showMoments
+                settings.MomentWindowsLabel.Text = bandpassPrefix;
+            else
+                settings.MomentWindowsLabel.Text = "CoM / DPC";
+            end
+            buttons = app.core.ui_groups.CoM_buttons;
+            set(buttons, {"Text"}, cellstr(replace(get(buttons, "Text"), ["CoM" "DPC"], bandpassPrefix)))
             settings.BandpassFilterPanel.Title = "i" + bandpassPrefix + " / d" + bandpassPrefix + " bandpass filter";
             settings.BandpassFilterPanel.Enable = showMoments;
 
@@ -4740,7 +4767,6 @@ classdef Quant4D < matlab.apps.App
                 mode_prefix = dmod(1:3);
                 app.core.SettingsApp.DisplayImage.Items = replace(app.core.ui_groups.image_name, ["CoM" "DPC"], mode_prefix);
                 set(app.core.ui_groups.image_figures, {"Name"},cellstr(app.core.SettingsApp.DisplayImage.Items)')
-                set(app.core.ui_groups.CoM_buttons, {"Text"}, cellstr(replace(get(app.core.ui_groups.CoM_buttons, "Text"), ["CoM" "DPC"], mode_prefix)))
             
                 % show Windows tab in the Settings UI when in DPC/CoM
                 app.core.SettingsApp.SettingsTabGroup.SelectedTab = app.core.SettingsApp.WindowsTab;
