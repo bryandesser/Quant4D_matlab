@@ -1,5 +1,6 @@
 .. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.25180360.svg
   :target: https://doi.org/10.5281/zenodo.25180360
+
 .. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg
   :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml
 .. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg
