@@ -25,7 +25,7 @@ classdef StartupTest < q4dtest.AppTestCase
                     end
                 end
             end
-            tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.Import.Visible), "off");
             area = app.core.sys_constants.screen_avail;
             for fig = [app.Quant4D_Fig; app.core.figures.Import]'
                 pos = fig.Position;
@@ -38,7 +38,8 @@ classdef StartupTest < q4dtest.AppTestCase
             app = tc.App;
             f = app.core.figures;
             main = app.Quant4D_Fig.Position;
-            tc.verifyEqual(f.Settings.Position(3:4), main(3:4));
+            tc.verifyEqual(f.Settings.Position(3), 270);
+            tc.verifyEqual(f.Settings.Position(4), main(4));
             tc.verifyEqual(f.Settings.Position(2), main(2));
             tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
             tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
@@ -61,8 +62,10 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(string(app.ShowImportWindow.Enable), "on");
             tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
 
-            % Check the rendered controls before any reset or Import-button callback.
-            figure(importer.Import_Fig);
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "off");
+            % Open through the normal entry point, then check the rendered controls.
+            tc.uiPress(app.EmptyDatasetImport);
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
             drawnow
             file = fullfile(tc.TempDir, "first-launch.bin");
             q4dtest.writeRaw(file, q4dtest.makeDataset());
@@ -124,11 +127,13 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyTrue(isfile(d.Figure.Icon));
         end
 
-        function importerIsShownWhereItWasPlaced(tc)
-            % startup shows the importer only once it is in place (no garbled first draw)
-            imp = tc.App.core.figures.Import;
+        function importerOpensWhereItWasPlaced(tc)
+            app = tc.App;
+            imp = app.core.figures.Import;
+            tc.verifyEqual(string(imp.Visible), "off");
+            tc.uiPress(app.ShowImportWindow);
             tc.verifyEqual(string(imp.Visible), "on");
-            tc.verifyEqual(imp.Position, tc.App.core.tmp_variables.window_positions.Import, "AbsTol", 2);
+            tc.verifyEqual(imp.Position, app.core.tmp_variables.window_positions.Import, "AbsTol", 2);
         end
 
         function iconsFollowTheTheme(tc)

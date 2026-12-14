@@ -145,12 +145,11 @@ classdef Quant4D < matlab.apps.App
         AnnRiLabel                      matlab.ui.control.Label
         InnerAnnularRadiusSpinner       matlab.ui.control.Spinner
         AnnRi_NFLabel                   matlab.ui.control.Label
-        InnerAnnularRadius              matlab.ui.control.Slider
+        AnnularRadiusRange              matlab.ui.control.RangeSlider
         AnnularRadiusLink               matlab.ui.control.StateButton
         AnnRoLabel                      matlab.ui.control.Label
         OuterAnnularRadiusSpinner       matlab.ui.control.Spinner
         AnnRo_NFLabel                   matlab.ui.control.Label
-        OuterAnnularRadius              matlab.ui.control.Slider
         ScanDirectionPanel              matlab.ui.container.Panel
         ScanDirectionGrid               matlab.ui.container.GridLayout
         ScanDirectionLock               matlab.ui.control.StateButton
@@ -861,11 +860,9 @@ classdef Quant4D < matlab.apps.App
                 "Limits", ...
                 [eps(), app.core.common_parameters.max_radius])
 
-            set([app.InnerAnnularRadius, ...
-                app.OuterAnnularRadius, ...
-                app.VirtualApertureR], ...
-                "Limits", ...
-                [0, app.core.common_parameters.max_radius])
+            radiusLimits = [0 app.core.common_parameters.max_radius];
+            app.AnnularRadiusRange.Limits = radiusLimits;
+            app.VirtualApertureR.Limits = radiusLimits;
 
             % Update UI values
             set_external_source(app, ...
@@ -3134,7 +3131,7 @@ classdef Quant4D < matlab.apps.App
             main = fit([area(1), sum(area([2 4])) - size(2) - screen.title_height, size]);
             app.Quant4D_Fig.Position = main;
             for pass = 1:2
-                settings = fit([sum(main([1 3])) + 1, main(2:4)]);
+                settings = fit([sum(main([1 3])) + 1, main(2), figs.Settings.Position(3), main(4)]);
                 diffraction = fit([sum(settings([1 3])) + 1, main([2 4 4])]);
                 real = fit([sum(diffraction([1 3])) + 1, main([2 4 4])]);
                 importerSize = figs.Import.Position(3:4);
@@ -3158,11 +3155,6 @@ classdef Quant4D < matlab.apps.App
             % Apply positions again after App Designer has drawn the windows.
             drawnow
             arrange_workspace(app)
-            if app.Mode.Value == "Preview"
-                app.core.figures.Import.Visible = "on";
-                drawnow
-                arrange_workspace(app)
-            end
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -3173,7 +3165,6 @@ classdef Quant4D < matlab.apps.App
             % preview panel, preview image or Settings window during startup, hide them again
             if app.Mode.Value == "Preview"
                 show_preview_windows(app)
-                raise_windows(app, app.core.figures.Import)
             end
         end
 
@@ -4594,7 +4585,6 @@ classdef Quant4D < matlab.apps.App
 
             app.startingUp = false;
             refresh_enabled_windows(app)
-            figure(app.core.figures.Import)
             debug_toc(app, [], "`startup_function` finished", debug_time)
         end
 
@@ -4758,10 +4748,8 @@ classdef Quant4D < matlab.apps.App
                 % Preview panel, preview image and Settings: only once a file is chosen
                 show_preview_windows(app)
 
-                % The importer goes on top of the preview image it shares the screen with.
-                % Not while starting up: `place_app_windows()` shows it once it is in place,
-                % drawn at its own size (shown earlier, its layout was drawn garbled first)
-                if app.Quant4D_Fig.Visible == "on"
+                % Keep an already-open importer in front of the preview.
+                if app.core.figures.Import.Visible == "on"
                     figure(app.core.figures.Import)
                 end
             else
@@ -4794,13 +4782,10 @@ classdef Quant4D < matlab.apps.App
             if isfield(app.core.common_parameters,'transmitted_beam_init') && ...
                ~app.core.common_parameters.transmitted_beam_init && ...
                dmod ~= "Alignment"
-                set([app.InnerAnnularRadius; ...
-                     app.OuterAnnularRadius; ...
-                     app.VirtualApertureR], ...
-                    {"Value"}, ...
-                    {app.TransBeamR.Value; ...
-                     (app.TransBeamR.Value + app.core.common_parameters.max_radius)/3; ...
-                     app.TransBeamR.Value})
+                beamRadius = app.TransBeamR.Value;
+                outerRadius = max(beamRadius, (beamRadius + app.core.common_parameters.max_radius)/3);
+                app.AnnularRadiusRange.Value = [beamRadius outerRadius];
+                app.VirtualApertureR.Value = beamRadius;
                 app.core.common_parameters.virtual_aperture_center = app.core.center;
                 app.core.common_parameters.transmitted_beam_init = true;
             end
@@ -4845,7 +4830,7 @@ classdef Quant4D < matlab.apps.App
                     % (inner radius 0), as the Python version
                     if dmod ~= "Annular" && ~(isfield(app.core.common_parameters, "com_radius_init") && app.core.common_parameters.com_radius_init)
                         app.core.common_parameters.com_radius_init = true;
-                        app.InnerAnnularRadius.Value = 0;
+                        app.AnnularRadiusRange.Value = [0 app.AnnularRadiusRange.Value(2)];
                         app.InnerAnnularRadiusSpinner.Value = 0;
                     end
                     annular_detector_callbacks(app, event)
@@ -5150,8 +5135,7 @@ classdef Quant4D < matlab.apps.App
                     % Enable windows
                     enable_windows(app,true)
 
-                case {app.InnerAnnularRadius app.InnerAnnularRadiusSpinner ...
-                      app.OuterAnnularRadius app.OuterAnnularRadiusSpinner ...
+                case {app.AnnularRadiusRange app.InnerAnnularRadiusSpinner app.OuterAnnularRadiusSpinner ...
                       app.DetectorRotationSlider app.DetectorRotationSpinner ...
                       app.ScanDirectionSlider app.ScanDirectionSpinner ...
                       app.AnnularRadiusLink app.NSeg app.NRung ...
@@ -5212,27 +5196,16 @@ classdef Quant4D < matlab.apps.App
             %% Sub functions
             % Function to update Annular detector UI limits/labels when coordinate options change
             function limitAnnUI()
-                set([app.AnnRi_NFLabel app.AnnRo_NFLabel], ...
-                    'Text', ...
-                    app.core.SettingsApp.DetectorCoordinateUnit.Value)
-                set([app.InnerAnnularRadiusSpinner; ...
-                     app.OuterAnnularRadiusSpinner], ...
-                    "Limits", ...
-                    [0 app.core.common_parameters.max_radius*app.core.diff_scale], ...
-                    'Step', ...
-                    app.AnnularStep.Value)
-                inner_radius = clip(round(app.InnerAnnularRadius.Value*app.mradPx.Value/app.AnnularStep.Value)*app.AnnularStep.Value, 0, app.InnerAnnularRadius.Limits(2));
-                outer_radius = clip(round(app.OuterAnnularRadius.Value*app.mradPx.Value/app.AnnularStep.Value)*app.AnnularStep.Value, 0, app.OuterAnnularRadius.Limits(2));
-                set_external_source(app, event, ...
-                                    [app.InnerAnnularRadiusSpinner; ...
-                                     app.OuterAnnularRadiusSpinner; ...
-                                     app.InnerAnnularRadius; ...
-                                     app.OuterAnnularRadius], ...
-                                    {"Value"}, ...
-                                    {inner_radius; ...
-                                     outer_radius; ...
-                                     min(inner_radius/app.mradPx.Value, app.core.common_parameters.max_radius); ...
-                                     min(outer_radius/app.mradPx.Value, app.core.common_parameters.max_radius)}); 
+                scale = app.core.diff_scale;
+                pixelStep = app.AnnularStep.Value/app.mradPx.Value;
+                slider = app.AnnularRadiusRange;
+                radii = clip(quant4d.internal.roundEven(slider.Value/pixelStep)*pixelStep, 0, slider.Limits(2));
+                set([app.AnnRi_NFLabel app.AnnRo_NFLabel], "Text", app.core.SettingsApp.DetectorCoordinateUnit.Value)
+                set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
+                    "Limits", slider.Limits*scale, "Step", pixelStep*scale)
+                slider.Value = radii;
+                set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
+                    {"Value"}, num2cell(radii(:)*scale))
             end
 
             % Function to enable/disable UI
@@ -5261,8 +5234,7 @@ classdef Quant4D < matlab.apps.App
 
             % Function to live update annular/round/segmented detectors
             function move_annular_detector(source, event)
-                inner_radius = app.InnerAnnularRadius.Value;
-                outer_radius = app.OuterAnnularRadius.Value;
+                radii = app.AnnularRadiusRange.Value;
                 detector_rotation = app.DetectorRotationSlider.Value;
                 scan_direction = app.ScanDirectionSlider.Value;
                 flip_scan_y = 1-2*app.FlipScanDirectionY.Value;
@@ -5287,10 +5259,10 @@ classdef Quant4D < matlab.apps.App
                 if app.core.SettingsApp.to_update_image(event)
                     % Skip calculations of new BF/DF `app.images.Real` if
                     % annular radii are not changed
-                    if is_different_to_previous(app,'AnnR',[inner_radius outer_radius]) || is_static_event(app, event)
+                    if is_different_to_previous(app,'AnnR',radii) || is_static_event(app, event)
                         % The Python annular detector includes both selected ring indices.
                         edges = app.core.common_parameters.annular_edges;
-                        rings = quant4d.internal.roundEven([inner_radius outer_radius]/edges(2)) + 1;
+                        rings = quant4d.internal.roundEven(radii/edges(2)) + 1;
                         rings = clip(rings, 1, numel(edges)-1);
                         k = rings(1):rings(2);
                         index = app.core.masks.annular_index;
@@ -5311,9 +5283,9 @@ classdef Quant4D < matlab.apps.App
 
                     % CoM/DPC calculations; skip if parameters unchanged
                     if ismember(dmod, ["CoM", "DPC"])
-                        if is_different_to_previous(app,'CoM_P',[double(app.core.dataRevision), inner_radius, outer_radius, ...
+                        if is_different_to_previous(app,'CoM_P',[double(app.core.dataRevision), radii, ...
                                 scan_direction, flip_scan_y, detector_rotation, app.NSeg.Value, app.NRung.Value]) || is_static_event(app, event)
-                            calculate_CoM();
+                            calculate_CoM(radii);
                         end
                     end
                     % Update images
@@ -5323,77 +5295,68 @@ classdef Quant4D < matlab.apps.App
                 % Sub sub functions
                 % Sub sub function for annular radii
                 function moveAnnR()
+                    slider = app.AnnularRadiusRange;
+                    maximum = slider.Limits(2);
                     scale = app.core.diff_scale;
-                    
-                    % given the AnnularStep (in mrad), round detector step
-                    % size (in pixels)
-                    annular_pixel_step = app.AnnularStep.Value/app.mradPx.Value;
+                    pixelStep = app.AnnularStep.Value/app.mradPx.Value;
+                    snap = @(value) clip(quant4d.internal.roundEven(value/pixelStep)*pixelStep, 0, maximum);
+                    thumb = 0;
 
                     switch source
-                        case app.core.annotations.inner_annulus
-                            inner_radius = quant4d.internal.roundEven(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
-                        case app.core.annotations.outer_annulus
-                            outer_radius = quant4d.internal.roundEven(event.CurrentRadius/annular_pixel_step) * annular_pixel_step;
-                        case app.InnerAnnularRadius
-                            inner_radius = quant4d.internal.roundEven(event.Value/annular_pixel_step) * annular_pixel_step;
-                        case app.OuterAnnularRadius
-                            outer_radius = quant4d.internal.roundEven(event.Value/annular_pixel_step) * annular_pixel_step;
-                        case app.InnerAnnularRadiusSpinner
-                            inner_radius = quant4d.internal.roundEven(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
-                        case app.OuterAnnularRadiusSpinner
-                            outer_radius = quant4d.internal.roundEven(event.Value/app.AnnularStep.Value)*app.AnnularStep.Value/app.core.diff_scale;
-                        otherwise % {app.AnnularRadiusLink, app.Mode app.UpdateImages}
-                            app.core.common_parameters.detector_width = outer_radius - inner_radius;
+                        case slider
+                            previous = slider.Value;
+                            if is_static_event(app, event)
+                                previous = event.PreviousValue;
+                            end
+                            [~, thumb] = max(abs(event.Value - previous));
+                            radii = snap(event.Value);
+                        case {app.core.annotations.inner_annulus, app.InnerAnnularRadiusSpinner}
+                            thumb = 1;
+                        case {app.core.annotations.outer_annulus, app.OuterAnnularRadiusSpinner}
+                            thumb = 2;
+                        otherwise
+                            app.core.common_parameters.detector_width = diff(radii);
                     end
 
-                    % If inner/outer detector radii are linked
-                    if app.AnnularRadiusLink.Value
-                        detector_width = app.core.common_parameters.detector_width;
-                        if contains(source.Tag,'RI')
-                            inner_radius = min(inner_radius, app.core.common_parameters.max_radius-detector_width);
-                            outer_radius = inner_radius + detector_width;
-                        elseif contains(source.Tag,'RO')
-                            outer_radius = max(outer_radius, detector_width);
-                            inner_radius = outer_radius - detector_width;
+                    if thumb ~= 0 && source ~= slider
+                        if ismember(source, [app.InnerAnnularRadiusSpinner, app.OuterAnnularRadiusSpinner])
+                            radii(thumb) = snap(event.Value/scale);
+                        else
+                            radii(thumb) = snap(event.CurrentRadius);
                         end
                     end
-                    
-                    % Restrict Inner/Outer radii
-                    if contains(source.Tag,'RI')
-                        inner_radius = clip(inner_radius, 0, outer_radius);
-                    elseif contains(source.Tag,'RO')
-                        outer_radius = clip(outer_radius, inner_radius, app.core.common_parameters.max_radius);
+
+                    if thumb ~= 0
+                        if app.AnnularRadiusLink.Value
+                            width = min(app.core.common_parameters.detector_width, maximum);
+                            inner = clip(radii(thumb) - (thumb - 1)*width, 0, maximum - width);
+                            radii = inner + [0 width];
+                        elseif thumb == 1
+                            radii(1) = min(radii(1), radii(2));
+                        else
+                            radii(2) = max(radii(1), radii(2));
+                        end
                     end
-                    
-                    % Update ROI
-                    set([app.core.annotations.inner_annulus;app.core.annotations.outer_annulus], ...
-                        {'Radius'}, {inner_radius;outer_radius})
-                    
-                    % Update UI with Limits check
-                    set_external_source(app, event, ...
-                                        [app.InnerAnnularRadius; ...
-                                         app.OuterAnnularRadius; ...
-                                         app.InnerAnnularRadiusSpinner; ...
-                                         app.OuterAnnularRadiusSpinner], ...
-                                        {"Value"}, ...
-                                        {inner_radius; ...
-                                         outer_radius; ...
-                                         min(inner_radius*scale, app.core.common_parameters.max_radius*scale); ...
-                                         min(outer_radius*scale, app.core.common_parameters.max_radius*scale)});
-                    
-                    % Update saving prefix
+
+                    set([app.core.annotations.inner_annulus; app.core.annotations.outer_annulus], ...
+                        {"Radius"}, num2cell(radii(:)))
+                    % During a drag the control owns its thumb position. Use the
+                    % snapped radii for the overlay and calculations immediately.
+                    set_external_source(app, event, slider, "Value", radii)
+                    set_external_source(app, event, [app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
+                        {"Value"}, num2cell(radii(:)*scale))
+
+                    if dmod == "DPC"
+                        move_segmented_detector()
+                    end
                     if is_static_event(app, event)
                         mock_UI_callbacks(app, app.core.ExportApp.SaveImagePrefix)
                     end
-
-                    % Whether to update segments as well
-                    if dmod == "DPC"
-                        move_segmented_detector();
-                    end
                 end
 
-                % Sub sub function for segmented detector
                 function move_segmented_detector()
+                    inner_radius = radii(1);
+                    outer_radius = radii(2);
                     switch source
                         case {app.DetectorRotationSlider app.DetectorRotationSpinner}
                             detector_rotation = event.Value;
@@ -5647,14 +5610,14 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Calculate the CoM images
-            function calculate_CoM()
+            function calculate_CoM(radii)
                 debug_time = tic;
                 if ~isfield(app.core.masks, "annular")
                     return;
                 end
 
-                inner_radius = app.InnerAnnularRadius.Value;
-                outer_radius = app.OuterAnnularRadius.Value;
+                inner_radius = radii(1);
+                outer_radius = radii(2);
                 scan_direction = app.ScanDirectionSlider.Value;
                 flip_scan_y = 1-2*app.FlipScanDirectionY.Value;
                 detector_rotation = app.DetectorRotationSlider.Value;

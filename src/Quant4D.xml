@@ -957,17 +957,6 @@
                                                 <RowHeight>{24, 18}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
                                                 <Children>
-                                                    <Slider name='OuterAnnularRadius' label='AnnRoLabel'>
-                                                        <Layout>
-                                                            <Column>[6 8]</Column>
-                                                            <Row>2</Row>
-                                                        </Layout>
-                                                        <MajorTicks>[]</MajorTicks>
-                                                        <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
-                                                        <Tag>'AnnDetr RO'</Tag>
-                                                        <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
-                                                        <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
-                                                    </Slider>
                                                     <Label name='AnnRo_NFLabel'>
                                                         <Layout>
                                                             <Column>8</Column>
@@ -1005,17 +994,19 @@
                                                         <Tooltip>'Move inner/outer annular sliders together'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
-                                                    <Slider name='InnerAnnularRadius' label='AnnRiLabel'>
+                                                    <RangeSlider name='AnnularRadiusRange'>
                                                         <Layout>
-                                                            <Column>[2 4]</Column>
+                                                            <Column>[1 8]</Column>
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
-                                                        <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
-                                                        <Tag>'AnnDetr RI'</Tag>
+                                                        <MinorTicks>[]</MinorTicks>
+                                                        <Tag>'AnnDetr Range'</Tag>
+                                                        <Tooltip>'Set the inner and outer annular radii'</Tooltip>
+                                                        <Value>[0 25]</Value>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
-                                                    </Slider>
+                                                    </RangeSlider>
                                                     <Label name='AnnRi_NFLabel'>
                                                         <Layout>
                                                             <Column>4</Column>
@@ -1080,19 +1071,19 @@
                                                 <Children>
                                                     <GridLayout name='VirtualApertureMirrorGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{24, 24, 52, '1x', 80, '1x', 24}</ColumnWidth>
+                                                        <ColumnWidth>{24, 90, '1x', 76, 42}</ColumnWidth>
                                                         <Layout>
                                                             <Column>[1 4]</Column>
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
-                                                        <RowHeight>{24, 14}</RowHeight>
+                                                        <RowHeight>{25}</RowHeight>
                                                         <RowSpacing>2</RowSpacing>
                                                         <Children>
                                                             <Slider name='VirtualApertureMirrorRotation' label='VrApMirrRotLabel'>
                                                                 <Layout>
-                                                                    <Column>[1 7]</Column>
-                                                                    <Row>2</Row>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
                                                                 </Layout>
                                                                 <Limits>[-180 180]</Limits>
                                                                 <MajorTicks>[]</MajorTicks>
@@ -1102,14 +1093,14 @@
                                                             </Slider>
                                                             <Label name='VrApMirrRot_NFLabel'>
                                                                 <Layout>
-                                                                    <Column>6</Column>
+                                                                    <Column>5</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'°'</Text>
                                                             </Label>
                                                             <Spinner name='VirtualApertureMirrorRotationSpinner' label='VrApMirrRot_NFLabel'>
                                                                 <Layout>
-                                                                    <Column>5</Column>
+                                                                    <Column>4</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Limits>[-180 180]</Limits>
@@ -1121,7 +1112,7 @@
                                                             <Label name='VrApMirrRotLabel'>
                                                                 <HorizontalAlignment>'right'</HorizontalAlignment>
                                                                 <Layout>
-                                                                    <Column>[2 4]</Column>
+                                                                    <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Mirror Rotation'</Text>
@@ -1173,17 +1164,17 @@
                                         <Children>
                                             <GridLayout name='VirtualApertureCoordinatesGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{'1x', 52, 24, 80, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{54, '1x', 76, 42}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 'fit', 2, 24, 'fit', 2, 24, 'fit', 2, 24}</RowHeight>
-                                                <RowSpacing>2</RowSpacing>
+                                                <RowHeight>{25, 25, 25, 24}</RowHeight>
+                                                <RowSpacing>4</RowSpacing>
                                                 <Children>
                                                     <GridLayout name='VirtualApertureRotationGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
                                                         <ColumnWidth>{24, '1x', 24, 'fit', 24, '1x', 24}</ColumnWidth>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>10</Row>
+                                                            <Column>[1 4]</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{24}</RowHeight>
@@ -1241,8 +1232,8 @@
                                                     </GridLayout>
                                                     <Slider name='VirtualApertureY' label='VrApYLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>8</Row>
+                                                            <Column>2</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -1251,15 +1242,15 @@
                                                     </Slider>
                                                     <Label name='VrApY_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
-                                                            <Row>7</Row>
+                                                            <Column>4</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureYSpinner' label='VrApY_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>7</Row>
+                                                            <Column>3</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
@@ -1269,15 +1260,15 @@
                                                     <Label name='VrApYLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>7</Row>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'Y'</Text>
                                                     </Label>
                                                     <Slider name='VirtualApertureX' label='VrApXLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>5</Row>
+                                                            <Column>2</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -1286,15 +1277,15 @@
                                                     </Slider>
                                                     <Label name='VrApX_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
-                                                            <Row>4</Row>
+                                                            <Column>4</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureXSpinner' label='VrApX_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>4</Row>
+                                                            <Column>3</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
@@ -1304,15 +1295,15 @@
                                                     <Label name='VrApXLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>4</Row>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'X'</Text>
                                                     </Label>
                                                     <Slider name='VirtualApertureR' label='VrApRLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>2</Row>
+                                                            <Column>2</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -1321,14 +1312,14 @@
                                                     </Slider>
                                                     <Label name='VrApR_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
+                                                            <Column>4</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureRSpinner' label='VrApR_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
+                                                            <Column>3</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
@@ -1339,7 +1330,7 @@
                                                     <Label name='VrApRLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
+                                                            <Column>1</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Radius'</Text>

@@ -739,6 +739,7 @@ classdef Quant4DImport < matlab.apps.App
 
     properties (Access = private)
         swapRequested (1,1) logical = false
+        firstShow (1,1) logical = true
     end
 
     methods (Access = public)
@@ -755,6 +756,17 @@ classdef Quant4DImport < matlab.apps.App
             end
             main.keep_window_on_screen(app.Import_Fig)
             app.Import_Fig.Visible = "on";
+            if app.firstShow
+                app.firstShow = false;
+                % Let App Designer draw the importer before restoring its
+                % position and refreshing the controls' interaction state.
+                drawnow nocallbacks
+                app.Import_Fig.Position = app.core.tmp_variables.window_positions.Import;
+                app.ImportPanel.Enable = "off";
+                drawnow nocallbacks
+                enabled_changed(app)
+                drawnow nocallbacks
+            end
             figure(app.Import_Fig)
         end
     end
