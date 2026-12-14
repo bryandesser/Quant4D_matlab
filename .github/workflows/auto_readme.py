@@ -3,12 +3,14 @@ with open(file = "./README.rst", mode = "w") as outfile:
 
     # add DOI sheild at the top
     outfile.write(".. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.15493503.svg\n")
-    outfile.write("  :target: https://doi.org/10.5281/zenodo.15493503\n\n")
+    outfile.write("  :target: https://doi.org/10.5281/zenodo.15493503\n")
     
-    outfile.write("[![MATLAB tests](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml)\n\n")
-    outfile.write("[![GitHub Pages](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml)\n\n")
-    outfile.write("[![README](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)\n\n")
-    
+    outfile.write(".. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg\n")
+    outfile.write("  :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml\n")
+    outfile.write(".. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg\n")
+    outfile.write("  :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml\n")
+    outfile.write(".. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg\n")
+    outfile.write("  :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml\n\n")
 
     # start with index page, make sure the Table of Contents toc tree is not
     # included
