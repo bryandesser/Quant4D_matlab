@@ -1496,6 +1496,7 @@ classdef Quant4DSettings < matlab.apps.App
             % Returns:
             %    None
 
+            app.core.MainApp.debugShowAllVariablesMenu.Checked = app.ShowVariables.Value;
             switch app.ShowVariables.Value
                 case true
                     quant4d.setTabEnabled(app.VariablesTab, true)

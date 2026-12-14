@@ -887,7 +887,7 @@ classdef Quant4DImport < matlab.apps.App
         end
 
         % Callback function: ImportFilePath, ImportFileSelect
-        function import_select_file(app, event)
+        function import_select_file(app, event, filters)
             % Function called when the user clicks Select or updates
             % the file path on the Import UI (`ImportFileSelect` and
             % `ImportFilePath`, respectively)
@@ -902,6 +902,10 @@ classdef Quant4DImport < matlab.apps.App
             debug_time = tic;
 
             if event.Source == app.ImportFileSelect
+                if nargin < 3
+                    filters = {'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy', ...
+                        'Supported Formats'; '*.*', 'All Files'};
+                end
                 % Get user to select a file
                 % Start in the folder of the last dataset (the app used to cd() there,
                 % which changed MATLAB's current folder behind the user's back)
@@ -909,9 +913,7 @@ classdef Quant4DImport < matlab.apps.App
                 if isfield(app.core.tmp_variables, "last_dir") && isfolder(app.core.tmp_variables.last_dir)
                     start_dir = app.core.tmp_variables.last_dir;
                 end
-                [fileName, fileDir] = uigetfile({'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy','Supported Formats'; ...
-                                                 '*.*','All Files'}, ...
-                                                 'Select 4DSTEM Dataset', start_dir);
+                [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
                 
                 % The picker leaves the app windows behind the MATLAB desktop (Windows)
                 app.core.MainApp.raise_windows(app.core.figures.Import);

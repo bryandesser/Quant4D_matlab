@@ -12,14 +12,19 @@ classdef StartupTest < q4dtest.AppTestCase
             app = tc.App;
             tc.verifyTrue(isequal(Quant4D(), app));
             tc.verifyEqual(string(app.Mode.Visible), "off");
-            tc.verifyEqual(string(app.ModeMenuButton.Text), "Mode: Import ▾");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Import ▾");
             tc.verifyEqual(app.ModeMenuButton.ContextMenu, app.detector_menu);
-            tc.verifyEqual(app.DatasetMenuButton.ContextMenu, app.dataset_menu);
-            mode = getpixelposition(app.ModeMenuButton, true);
-            dataset = getpixelposition(app.DatasetMenuButton, true);
-            tc.verifyGreaterThan(mode(4), app.ShowImportWindow.Position(4));
-            tc.verifyGreaterThan(dataset(1), mode(1) + mode(3));
-            tc.verifyEqual(dataset(1) + dataset(3), app.Quant4D_Fig.Position(3) - 4, "AbsTol", 1);
+            tc.verifyEqual(app.RecoverUIMenu.Parent, app.DebugMenu);
+            tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "on");
+            tc.verifyEqual(app.ModeMenuButton.Position(4), app.ShowImportWindow.Position(4));
+            tc.verifyGreaterThan(app.ModeMenuButton.Position(1), app.ShowSettingsWindow.Position(1));
+            for root = [app.FileMenu, app.SettingsMenu, app.WindowMenu, app.HelpMenu, app.DebugMenu]
+                for menu = reshape(findall(root, "Type", "uimenu"), 1, [])
+                    if isempty(menu.Children)
+                        tc.verifyNotEmpty(menu.MenuSelectedFcn, string(menu.Text) + " has no callback.");
+                    end
+                end
+            end
             tc.verifyEqual(string(app.core.figures.Import.Visible), "on");
             area = app.core.sys_constants.screen_avail;
             for fig = [app.Quant4D_Fig; app.core.figures.Import]'
@@ -27,6 +32,23 @@ classdef StartupTest < q4dtest.AppTestCase
                 tc.verifyGreaterThanOrEqual(pos(1:2), area(1:2));
                 tc.verifyLessThanOrEqual(pos(1:2) + pos(3:4), area(1:2) + area(3:4));
             end
+        end
+
+        function startupUsesTheDebugWorkspaceLayout(tc)
+            app = tc.App;
+            f = app.core.figures;
+            main = app.Quant4D_Fig.Position;
+            tc.verifyEqual(f.Settings.Position(3:4), main(3:4));
+            tc.verifyEqual(f.Settings.Position(2), main(2));
+            tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
+            tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
+            tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
+            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])));
+            for id = ["Settings" "Diffraction" "Preview" "Real" "Import"]
+                tc.verifyEqual(f.(id).Position, app.core.tmp_variables.window_positions.(id));
+            end
+            tc.uiPress(app.Test1Menu);
+            tc.verifyEqual(app.Quant4D_Fig.Position, main);
         end
 
         function importerAndDetectorImportActionAreEnabledOnLaunch(tc)

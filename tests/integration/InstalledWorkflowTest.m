@@ -7,10 +7,10 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             chooseCustom = app.DetectorCustomMenu;
             tc.uiPress(chooseCustom);
             tc.verifyEqual(string(app.Mode.Value), "Custom");
-            tc.verifyEqual(string(app.ModeMenuButton.Text), "Mode: Custom Detectors ▾");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Custom Detectors ▾");
             tc.verifyEqual(string(chooseCustom.Checked), "on");
 
-            tc.uiPress(findobj(app.Quant4D_Fig, Tag="DatasetInfoMenu"));
+            tc.uiPress(app.DatasetInfoMenu);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.InfoTab);
 
             tc.uiPress(app.CustomDetectorNewCircle);
@@ -55,7 +55,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             close(realWindow);
             tc.verifyFalse(button.Value);
 
-            tc.uiPress(findobj(app.Quant4D_Fig, Tag="SwapDatasetMenu"));
+            tc.uiPress(app.SwapDatasetMenu);
             tc.verifyFalse(isvalid(fft));
             tc.verifyFalse(isvalid(realFFT));
             tc.verifyFalse(isvalid(profile));
@@ -69,7 +69,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(grid(1) + grid(3)/2, panel(1) + panel(3)/2, "AbsTol", 1);
             tc.verifyNumElements(app.PreviewButtonGrid.Children, 9);
             for preset = reshape(app.PreviewButtonGrid.Children, 1, [])
-                tc.verifyEqual(preset.Position(3:4), [26 26]);
+                tc.verifyEqual(preset.Position(3:4), [32 32]);
             end
             tc.uiPress(app.PreviewFrame_X_Y);
             tc.verifyEqual([app.PreviewFrameX.Value app.PreviewFrameY.Value], tc.SCAN);
@@ -95,7 +95,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
                 tc.verifyEqual(string(importer.ImportPanel.Enable), "off");
                 tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
                 tc.verifyEqual(string(app.ModeMenuButton.Enable), "off");
-                tc.verifyEqual(string(app.DatasetMenuButton.Enable), "on");
+                tc.verifyEqual(string(app.RecoverUIMenu.Enable), "on");
 
                 tc.uiPress(command);
                 tc.verifyTrue(app.core.enabled);
@@ -110,6 +110,59 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.uiPress(app.RecoverUIMenu);
             tc.verifyTrue(app.core.enabled);
             tc.verifyEqual(app.core.dataRevision, revision);
+        end
+
+        function toolbarAndMainMenusOperateOnTheCurrentDataset(tc)
+            app = tc.App;
+            settings = app.core.SettingsApp;
+            tc.importSynthetic();
+            tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "off");
+            tc.verifyTrue(contains(string(app.DatasetStatus.Text), "6 × 4 scan"));
+            tc.verifyEqual(app.AnnularStepGrid.Parent, app.DiffractionCalibrationGrid);
+            tc.verifyEqual(app.TransBeamR.Layout.Row, app.TransBeamRSpinner.Layout.Row);
+            tc.verifyEqual(app.RealXLabel.Text, 'Frame X');
+
+            tc.uiChoose(app.ToolbarCalculationPolicy, "Passive");
+            tc.verifyEqual(settings.CalculationPolicy.Value, 0);
+            tc.uiChoose(settings.CalculationPolicy, "Reduced");
+            tc.verifyEqual(app.ToolbarCalculationPolicy.Value, 1);
+
+            tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "on");
+            tc.uiPress(app.ShowDiffractionMenu);
+            tc.verifyEqual(string(app.core.figures.Diffraction.Visible), "off");
+            tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "off");
+            tc.uiPress(app.ShowAllImagesMenu);
+            tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "on");
+            tc.verifyEqual(string(app.ShowRealSpaceMaskMenu.Checked), "on");
+            tc.uiPress(app.HideAllImagesMenu);
+            tc.verifyEqual(string(app.ShowRealSpaceMaskMenu.Checked), "off");
+
+            tc.uiPress(app.BrightnessButton);
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.DisplayTab);
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            tc.verifyEqual(app.core.dataset_parameters.n_pixels, fliplr(tc.DET));
+
+            tc.uiPress(app.CustomApertureMathsMenu);
+            tc.verifyEqual(string(app.Mode.Value), "Custom");
+            tc.verifyTrue(any(app.CustomDetectorTable.Data.Type == "Math"));
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.MathTab);
+            tc.uiPress(app.CustomDetectorNewCircle);
+            maskCount = height(app.CustomDetectorTable.Data);
+            tc.uiPress(app.CustomDetectorDuplicateMask);
+            tc.verifyEqual(height(app.CustomDetectorTable.Data), maskCount + 1);
+
+            tc.uiPress(app.DetectorAnnularMenu);
+            tc.verifyEqual(app.AnnularStepGrid.Parent, app.AnnularDetectorGrid);
+            tc.verifyEqual(app.InnerAnnularRadiusSpinner.Layout.Row, app.OuterAnnularRadiusSpinner.Layout.Row);
+        end
+
+        function dataCubeMenuUsesTheNativeHdf5Importer(tc)
+            app = tc.App;
+            file = q4dtest.writeHDF5(fullfile(tc.TempDir, "cube.h5"), q4dtest.makeDataset());
+            q4dtest.dialogs("queue", "file", file);
+            tc.uiPress(app.OpenDataCubeMenu);
+            tc.verifyEqual(string(app.core.ImportApp.ImportFilePath.Value), string(file));
+            tc.verifyEqual(string(app.PreviewGrid.Visible), "on");
         end
 
         function iCoMButtonFollowsWindowVisibility(tc)
