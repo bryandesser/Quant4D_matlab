@@ -737,6 +737,143 @@ classdef Quant4DImport < matlab.apps.App
     end
 
 
+    properties (Access = private)
+        swapRequested (1,1) logical = false
+        firstShow (1,1) logical = true
+    end
+
+    methods (Access = public)
+        function openImport(app, swap)
+            app.swapRequested = swap;
+            app.core.closeAnalysis()
+            main = app.core.MainApp;
+            if main.Mode.Value ~= "Preview"
+                main.mock_UI_callbacks(main.Mode, "Preview");
+            end
+            if swap && app.SwapDataset.Enable
+                app.SwapDataset.Value = true;
+                app.swapRequested = false;
+            end
+            main.keep_window_on_screen(app.Import_Fig)
+            app.Import_Fig.Visible = "on";
+            if app.firstShow
+                app.firstShow = false;
+                % Let App Designer draw the importer before restoring its
+                % position and refreshing the controls' interaction state.
+                drawnow nocallbacks
+                app.Import_Fig.Position = app.core.tmp_variables.window_positions.Import;
+                app.ImportPanel.Enable = "off";
+                drawnow nocallbacks
+                enabled_changed(app)
+                drawnow nocallbacks
+            end
+            figure(app.Import_Fig)
+        end
+
+        function select_dataset_file(app, event, filters)
+            % Function called when the user clicks Select or updates
+            % the file path on the Import UI (`ImportFileSelect` and
+            % `ImportFilePath`, respectively)
+            %
+            % Parameters:
+            %    app (Quant4DImport)
+            %    event (event.EventData)
+            %    filters (cell) : optional file types for the picker
+            %
+            % Returns:
+            %    None
+
+            debug_time = tic;
+
+            if event.Source == app.ImportFileSelect
+                if nargin < 3
+                    filters = {'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy', ...
+                        'Supported Formats'; '*.*', 'All Files'};
+                end
+                % Get user to select a file
+                % Start in the folder of the last dataset (the app used to cd() there,
+                % which changed MATLAB's current folder behind the user's back)
+                start_dir = pwd;
+                if isfield(app.core.tmp_variables, "last_dir") && isfolder(app.core.tmp_variables.last_dir)
+                    start_dir = app.core.tmp_variables.last_dir;
+                end
+                [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
+
+                % The picker leaves the app windows behind the MATLAB desktop (Windows)
+                app.core.MainApp.raise_windows(app.core.figures.Import);
+
+                if fileName
+                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
+                end
+            end
+
+            % A new file starts uncalibrated; a calibrated file fills the scan step and
+            % voltage in (see calibration_notes)
+            new_file = ~isfield(app.core.tmp_variables, "calibration_file") ...
+                       || ~isequal(app.core.tmp_variables.calibration_file, string(app.ImportFilePath.Value));
+            app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
+            app.core.tmp_variables.adopt_calibration = new_file;
+            if new_file
+                app.core.MainApp.set_import_scan_step()
+            end
+
+            if isfile(app.ImportFilePath.Value)
+                % get file directory and extension
+                [fileDir, ~, fileExt] = fileparts(app.ImportFilePath.Value);
+
+                % change to directory containing dataset for future saving
+                app.core.tmp_variables.last_dir = fileDir;
+
+                % get file size in bytes
+                app.core.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
+
+                % Display actual file size in bytes and GiB
+                app.ImportActualFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
+
+                switch lower(fileExt)
+                    case ".mib"
+                        % Medipix data
+                        app.Medipix.Value = true;
+
+                    case ".mrc"
+                        % MRC data
+                        app.MRC.Value = true;
+
+                    case {".dm3"; ".dm4"}
+                        % Gatan K2/K3 data
+                        app.DM34.Value = true;
+
+                    case {".h5"; ".hdf5"; ".emd"; ".hspy"}
+                        app.HDF5.Value = true;
+
+                    case {".raw"}
+                        app.EMPAD.Value = true;
+
+                    otherwise
+                        app.Custom.Value = true;
+                end
+
+            else
+                % if the file doesn't exist, revert to starting point
+                app.ImportActualFilesize.Text = "";
+                app.core.tmp_variables.FileSize = 0;
+
+            end
+
+            app.core.MainApp.debug_toc(event, "", debug_time)
+
+            % Further file info
+            import_file_type(app, event)
+
+            % In Import/Preview mode the preview panel, preview image and Settings window
+            % appear once a file is chosen; the importer stays on top of them
+            if app.core.MainApp.Mode.Value == "Preview"
+                app.core.MainApp.show_preview_windows()
+                app.core.MainApp.raise_windows(app.core.figures.Import)
+            end
+        end
+    end
+
     % Callbacks that handle component events
     methods
 
@@ -768,6 +905,13 @@ classdef Quant4DImport < matlab.apps.App
             app.EnabledListener = addlistener(core, "EnabledChanged", @(~,~) enabled_changed(app));
         end
 
+        % Window key press function: Import_Fig
+        function import_key_pressed(app, event)
+            if strcmp(event.Key, "escape")
+                close_request(app, event)
+            end
+        end
+
         % Close request function: Import_Fig
         function close_request(app, event)
             % Parameters:
@@ -793,13 +937,10 @@ classdef Quant4DImport < matlab.apps.App
 
             switch event.Source
                 case app.core.MainApp.ShowImportWindow
-                    % Enter Import Preview Mode, then raise the importer above the preview image
-                    if app.core.MainApp.Mode.Value ~= "Preview"
-                        app.core.MainApp.mock_UI_callbacks(app.core.MainApp.Mode, "Preview");
-                    end
-                    figure(app.core.figures.Import)
+                    app.openImport(false)
 
                 case app.CancelImport
+                    app.swapRequested = false;
                     % Hide window when closing
                     app.core.figures.Import.Visible = "off";
                     
@@ -819,7 +960,11 @@ classdef Quant4DImport < matlab.apps.App
                     app.core.MainApp.import_data(event)
 
                 case {app.ImportData app.core.MainApp.PreviewButton}
-                    % When the "Import Data" or "Preview" button is pressed
+                    % Preview keeps the current tools open. Import ends the
+                    % old analysis session before validating or replacing data.
+                    if event.Source == app.ImportData
+                        app.core.closeAnalysis()
+                    end
                     app.core.tmp_variables.Preview = [];
 
                     if ~isfile(app.ImportFilePath.Value)
@@ -856,7 +1001,7 @@ classdef Quant4DImport < matlab.apps.App
                         end
                     end
 
-                case {app.core.SettingsApp.SwapDiffractionXY app.core.SettingsApp.SwapRealXY}
+                case {app.core.MainApp.SwapDiffractionXYMenu app.core.MainApp.SwapRealspaceXYMenu}
                     % Refresh axes settings etc when dimensions swapped
                     app.core.MainApp.prepare_data(event)
 
@@ -865,103 +1010,7 @@ classdef Quant4DImport < matlab.apps.App
 
         % Callback function: ImportFilePath, ImportFileSelect
         function import_select_file(app, event)
-            % Function called when the user clicks Select or updates
-            % the file path on the Import UI (`ImportFileSelect` and
-            % `ImportFilePath`, respectively)
-            %
-            % Parameters:
-            %    app (Quant4DImport)
-            %    event (event.EventData)
-            %
-            % Returns:
-            %    None
-
-            debug_time = tic;
-
-            if event.Source == app.ImportFileSelect
-                % Get user to select a file
-                % Start in the folder of the last dataset (the app used to cd() there,
-                % which changed MATLAB's current folder behind the user's back)
-                start_dir = pwd;
-                if isfield(app.core.tmp_variables, "last_dir") && isfolder(app.core.tmp_variables.last_dir)
-                    start_dir = app.core.tmp_variables.last_dir;
-                end
-                [fileName, fileDir] = uigetfile({'*.raw;*.mib;*.mrc;*.dm3;*.dm4;*.npy;*.h5;*.hdf5;*.emd;*.hspy','Supported Formats'; ...
-                                                 '*.*','All Files'}, ...
-                                                 'Select 4DSTEM Dataset', start_dir);
-                
-                % The picker leaves the app windows behind the MATLAB desktop (Windows)
-                app.core.MainApp.raise_windows(app.core.figures.Import);
-                
-                if fileName
-                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
-                end
-            end
-
-            % A new file starts uncalibrated; a calibrated file fills the scan step and
-            % voltage in (see calibration_notes)
-            new_file = ~isfield(app.core.tmp_variables, "calibration_file") ...
-                       || ~isequal(app.core.tmp_variables.calibration_file, string(app.ImportFilePath.Value));
-            app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
-            app.core.tmp_variables.adopt_calibration = new_file;
-            if new_file
-                app.core.MainApp.set_import_scan_step()
-            end
-
-            if isfile(app.ImportFilePath.Value)
-                % get file directory and extension
-                [fileDir, ~, fileExt] = fileparts(app.ImportFilePath.Value);
-
-                % change to directory containing dataset for future saving
-                app.core.tmp_variables.last_dir = fileDir;
-
-                % get file size in bytes
-                app.core.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
-                
-                % Display actual file size in bytes and GiB
-                app.ImportActualFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
-
-                switch lower(fileExt)
-                    case ".mib"
-                        % Medipix data
-                        app.Medipix.Value = true;
-                    
-                    case ".mrc"
-                        % MRC data
-                        app.MRC.Value = true;
-                    
-                    case {".dm3"; ".dm4"}
-                        % Gatan K2/K3 data
-                        app.DM34.Value = true;
-                    
-                    case {".h5"; ".hdf5"; ".emd"; ".hspy"}
-                        app.HDF5.Value = true;
-                    
-                    case {".raw"}
-                        app.EMPAD.Value = true;
-                    
-                    otherwise
-                        app.Custom.Value = true;
-                end
-            
-            else
-                % if the file doesn't exist, revert to starting point
-                app.ImportActualFilesize.Text = "";
-                app.core.tmp_variables.FileSize = 0;
-                
-            end
-
-            app.core.MainApp.debug_toc(event, "", debug_time)
-
-            % Further file info
-            import_file_type(app, event)
-
-            % In Import/Preview mode the preview panel, preview image and Settings window
-            % appear once a file is chosen; the importer stays on top of them
-            if app.core.MainApp.Mode.Value == "Preview"
-                app.core.MainApp.show_preview_windows()
-                app.core.MainApp.raise_windows(app.core.figures.Import)
-            end
+            select_dataset_file(app, event)
         end
 
         % Callback function: FileTypeButtonGroup, SubDataset
@@ -1422,6 +1471,9 @@ classdef Quant4DImport < matlab.apps.App
                 app.SwapDataset.Enable = ~isempty(app.core.dataset_parameters) && isequal(irng, [app.core.dataset_parameters.n_pixels(1) app.core.dataset_parameters.n_pixels(2) app.core.dataset_parameters.n_frames(1) app.core.dataset_parameters.n_frames(2)]);
                 if ~app.SwapDataset.Enable
                     app.SwapDataset.Value = false;
+                elseif app.swapRequested
+                    app.SwapDataset.Value = true;
+                    app.swapRequested = false;
                 end
                 
                 if app.SwapDataset.Value

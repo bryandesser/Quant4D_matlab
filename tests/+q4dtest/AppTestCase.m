@@ -167,6 +167,9 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
                 if isa(H, "matlab.ui.container.Menu")
                     name = "MenuSelected"; field = "MenuSelectedFcn";
                 end
+            elseif isa(H, "matlab.ui.control.Image")
+                name = "ImageClicked";
+                field = "ImageClickedFcn";
             else
                 name = "ValueChanged";
                 field = "ValueChangedFcn";

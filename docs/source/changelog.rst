@@ -3,6 +3,21 @@
 Changelog
 =========
 
+3.4 (December 2026)
+-------------------
+
+* Open Import on demand, close active line profiles and FFTs when importing,
+  and restore access to disabled windows through the UI recovery command.
+* Align the startup windows to the display work area. Group the diffraction,
+  real-space, and CoM/DPC window toggles in Settings.
+* Move mode and calculation policy controls to the main toolbar, combine the
+  annular radii into one range slider, and move coordinate controls to Custom
+  Detectors.
+* Open an FFT for the focused image with Ctrl+F, delete selected annotations
+  with Delete, and show the averaging width on line profiles.
+* Reuse image graphics and diffraction reductions during real-space ROI
+  drags while preserving the diffraction values.
+
 3.3 (December 2026)
 -------------------
 

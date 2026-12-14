@@ -8,6 +8,96 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEmpty(tc.App.core.data);
         end
 
+        function repeatsLaunchWithoutOpeningAnotherInstance(tc)
+            app = tc.App;
+            tc.verifyTrue(isequal(Quant4D(), app));
+            tc.verifyEqual(string(app.Mode.Visible), "off");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Import ▾");
+            tc.verifyEqual(app.ModeMenuButton.ContextMenu, app.detector_menu);
+            tc.verifyEqual(app.RecoverUIMenu.Parent, app.DebugMenu);
+            tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "on");
+            tc.verifyEqual(app.ModeMenuButton.Position(4), app.ShowImportWindow.Position(4));
+            tc.verifyGreaterThan(app.ModeMenuButton.Position(1), app.ShowSettingsWindow.Position(1));
+            for root = [app.FileMenu, app.SettingsMenu, app.WindowMenu, app.HelpMenu, app.DebugMenu]
+                for menu = reshape(findall(root, "Type", "uimenu"), 1, [])
+                    if isempty(menu.Children)
+                        tc.verifyNotEmpty(menu.MenuSelectedFcn, string(menu.Text) + " has no callback.");
+                    end
+                end
+            end
+            tc.verifyEqual(string(app.core.figures.Import.Visible), "off");
+            area = app.core.sys_constants.screen_avail;
+            for fig = [app.Quant4D_Fig; app.core.figures.Import]'
+                pos = fig.Position;
+                tc.verifyGreaterThanOrEqual(pos(1:2), area(1:2));
+                tc.verifyLessThanOrEqual(pos(1:2) + pos(3:4), area(1:2) + area(3:4));
+            end
+        end
+
+        function startupUsesTheDebugWorkspaceLayout(tc)
+            app = tc.App;
+            f = app.core.figures;
+            main = app.Quant4D_Fig.Position;
+            tc.verifyEqual(f.Settings.Position(3:4), [377 600]);
+            screen = app.core.sys_constants.screen_avail;
+            windowTop = @(fig) sum(fig.Position([2 4])) + app.window_top_inset(fig);
+            tc.verifyEqual(windowTop(app.Quant4D_Fig), sum(screen([2 4])), "AbsTol", 1);
+            for window = [f.Settings f.Diffraction f.Real f.Preview]
+                tc.verifyEqual(windowTop(window), windowTop(app.Quant4D_Fig), "AbsTol", 1);
+            end
+            tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
+            tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
+            tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
+            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])), "AbsTol", 1);
+            for id = ["Settings" "Diffraction" "Preview" "Real" "Import"]
+                tc.verifyEqual(f.(id).Position, app.core.tmp_variables.window_positions.(id));
+            end
+            tc.uiPress(app.ShowSettingsWindow);
+            tc.verifyEqual(string(f.Settings.Visible), "on");
+            tc.verifyEqual(windowTop(f.Settings), windowTop(app.Quant4D_Fig), "AbsTol", 1);
+            settings = app.core.SettingsApp;
+            tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
+            tc.verifyTrue(all(string({settings.MomentWindowsGrid.Children.Enable}) == "off"));
+            buttons = [settings.ShowDiffractionWindow settings.ShowDiffractionMaskWindow2 ...
+                settings.ShowRealWindow settings.ShowRealMaskWindow2];
+            tc.verifyTrue(all(cell2mat(arrayfun(@(b) {b.Layout.Row}, buttons)) == 2));
+            tc.verifyEqual(cell2mat(arrayfun(@(b) {b.Layout.Column}, buttons)), 1:4);
+            tc.uiPress(app.Test1Menu);
+            tc.verifyEqual(app.Quant4D_Fig.Position, main);
+        end
+
+        function importerAndDetectorImportActionAreEnabledOnLaunch(tc)
+            app = tc.App;
+            importer = app.core.ImportApp;
+            tc.verifyTrue(app.core.enabled);
+            tc.verifyEqual(string(importer.ImportPanel.Enable), "on");
+            tc.verifyEqual(string(importer.ImportFilePath.Enable), "on");
+            tc.verifyEqual(string(importer.ImportFileSelect.Enable), "on");
+            tc.verifyEqual(string(app.ShowImportWindow.Enable), "on");
+            tc.verifyEqual(string(app.DetectorCustomMenu.Enable), "off");
+
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "off");
+            % Open through the normal entry point, then check the rendered controls.
+            tc.uiPress(app.EmptyDatasetImport);
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
+            drawnow
+            file = fullfile(tc.TempDir, "first-launch.bin");
+            q4dtest.writeRaw(file, q4dtest.makeDataset());
+            tc.type(importer.ImportFilePath, char(file));
+            drawnow
+            tc.verifyEqual(string(importer.ImportFilePath.Value), file);
+
+            hgfeval(importer.Import_Fig.WindowKeyPressFcn, importer.Import_Fig, struct("Key", "escape"));
+            drawnow
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "off");
+
+            figure(app.Quant4D_Fig);
+            drawnow
+            tc.uiPress(app.DetectorPreviewMenu);
+            drawnow
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
+        end
+
         function createsEveryImageWindow(tc)
             ids = ["Diffraction" "DiffractionMask" "Preview" "ColorWheel" "Real" "CoMPhMag" ...
                    "CoMPh" "CoMMag" "CoMX" "CoMY" "dCoM" "iCoM" "RealMask"];
@@ -51,11 +141,13 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyTrue(isfile(d.Figure.Icon));
         end
 
-        function importerIsShownWhereItWasPlaced(tc)
-            % startup shows the importer only once it is in place (no garbled first draw)
-            imp = tc.App.core.figures.Import;
+        function importerOpensWhereItWasPlaced(tc)
+            app = tc.App;
+            imp = app.core.figures.Import;
+            tc.verifyEqual(string(imp.Visible), "off");
+            tc.uiPress(app.ShowImportWindow);
             tc.verifyEqual(string(imp.Visible), "on");
-            tc.verifyEqual(imp.Position, tc.App.core.tmp_variables.window_positions.Import, "AbsTol", 2);
+            tc.verifyEqual(imp.Position, app.core.tmp_variables.window_positions.Import, "AbsTol", 2);
         end
 
         function iconsFollowTheTheme(tc)

@@ -28,6 +28,53 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
+        function annularRangeUpdatesSpinnersOverlayAndImage(tc)
+            tc.chooseMode("Annular/Round");
+            app = tc.App;
+            slider = app.AnnularRadiusRange;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            target = round([2 6]/step)*step;
+            previous = slider.Value;
+            event = struct("Source", slider, "Value", target, "EventName", "ValueChanging");
+            hgfeval(slider.ValueChangingFcn, slider, event);
+            tc.verifyEqual(slider.Value, previous);
+            tc.verifyEqual([app.core.annotations.inner_annulus.Radius app.core.annotations.outer_annulus.Radius], ...
+                target, "AbsTol", 1e-10);
+            tc.verifyEqual([app.InnerAnnularRadiusSpinner.Value app.OuterAnnularRadiusSpinner.Value], ...
+                target*app.core.diff_scale, "AbsTol", 1e-10);
+            index = app.core.masks.annular_index;
+            rings = quant4d.internal.roundEven(target/app.core.common_parameters.annular_edges(2)) + 1;
+            expected = reshape(index >= rings(1) & index <= rings(2), tc.DET);
+            tc.verifyEqual(app.core.masks.annular, expected);
+            tc.verifyRealMatchesMask(expected);
+
+            tc.uiType(slider, target);
+            tc.uiPress(app.AnnularRadiusLink);
+            tc.uiType(slider, target + [step 0]);
+            tc.verifyEqual(slider.Value, target + step, "AbsTol", 1e-10);
+            tc.uiPress(app.AnnularRadiusLink);
+            tc.uiType(app.OuterAnnularRadiusSpinner, (target(2) + 3*step)*app.core.diff_scale);
+            tc.verifyEqual(slider.Value, target + [step 3*step], "AbsTol", 1e-10);
+            tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function virtualApertureInputsAreInline(tc)
+            tc.chooseMode("Virtual Aperture");
+            app = tc.App;
+            sliders = [app.VirtualApertureR app.VirtualApertureX app.VirtualApertureY ...
+                app.VirtualApertureMirrorRotation];
+            spinners = [app.VirtualApertureRSpinner app.VirtualApertureXSpinner app.VirtualApertureYSpinner ...
+                app.VirtualApertureMirrorRotationSpinner];
+            for k = 1:numel(sliders)
+                tc.verifyEqual(sliders(k).Layout.Row, spinners(k).Layout.Row);
+                tc.verifyLessThan(sliders(k).Layout.Column, spinners(k).Layout.Column);
+            end
+            tc.uiType(app.VirtualApertureRSpinner, mean(app.VirtualApertureRSpinner.Limits));
+            tc.verifyEqual(app.VirtualApertureRSpinner.Value, ...
+                app.VirtualApertureR.Value*app.core.diff_scale, "AbsTol", 1e-10);
+            tc.verifyRealMatchesMask(app.core.images.DiffractionMask);
+        end
+
         function annularImageFollowsCalibrationChange(tc)
             % annular_images were cached on the beam centre only; changing the convergence
             % angle (mrad/px) or AnnularStep left stale bins
@@ -82,7 +129,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             % detector at the centre and shows the phase/magnitude, iCoM and dCoM windows
             tc.chooseMode("Center of Mass");
             tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
-            tc.verifyEqual(tc.App.InnerAnnularRadius.Value, 0);
+            tc.verifyEqual(tc.App.AnnularRadiusRange.Value(1), 0);
             for id = ["CoMPhMag" "iCoM" "dCoM" "Real"]
                 tc.verifyEqual(string(tc.App.core.figures.(id).Visible), "on", id);
             end
@@ -101,6 +148,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function scanRotationAppliesInDpcToo(tc)
             tc.chooseMode("Segmented (DPC)");                 % first visit: AutoCurl sets the direction
+            app = tc.App;
+            tc.verifyEqual(app.DetectorRotationSlider.Layout.Row, app.DetectorRotationSpinner.Layout.Row);
+            tc.verifyLessThan(app.NSeg.Position(3), app.DetectorRotationSpinner.Position(3));
+            tc.verifyLessThan(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
+            settings = app.core.SettingsApp;
+            tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "DPC");
             before = complex(tc.App.core.images.CoMX, tc.App.core.images.CoMY);
             s0 = tc.App.ScanDirectionSpinner.Value;
             tc.uiPress(tc.App.ScanDirectionLock);

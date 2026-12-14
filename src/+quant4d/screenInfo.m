@@ -12,7 +12,7 @@ function info = screenInfo()
 %
 % Returns:
 %     info (struct) : fields screen_size, monitor_positions, screen_pixel_scale,
-%         title_height, decor_height, decor_width and screen_avail
+%         title_height, menu_height, decor_height, decor_width and screen_avail
 %         ([left bottom width height] of the main screen excluding the taskbar),
 %         plus source ("java", "dotnet" or "default")
 
@@ -22,6 +22,7 @@ info.monitor_positions = get(groot, 'MonitorPositions');
 % Defaults: typical Windows 10/11 title bar and resize border at 100 % scaling
 info.screen_pixel_scale = 1;
 info.title_height = 31;
+info.menu_height = 22 * ~ismac;
 info.decor_height = 39;
 info.decor_width = 16;
 info.screen_avail = info.screen_size;
@@ -78,6 +79,7 @@ si = System.Windows.Forms.SystemInformation;
 caption = double(si.CaptionHeight);
 border = double(si.FrameBorderSize.Height) + double(si.BorderSize.Height);
 info.title_height = (caption + border) * scale;
+info.menu_height = double(si.MenuHeight) * scale;
 info.decor_height = (caption + 2 * border) * scale;
 info.decor_width = 2 * (double(si.FrameBorderSize.Width) + double(si.BorderSize.Width)) * scale;
 % .NET measures from the top left; MATLAB from the bottom left

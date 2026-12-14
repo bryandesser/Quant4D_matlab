@@ -4,10 +4,246 @@
         <AutoResizeChildren>'off'</AutoResizeChildren>
         <CloseRequestFcn>close_function</CloseRequestFcn>
         <Name>'Quant4D'</Name>
-        <Position>[1 1 262 500]</Position>
+        <Position>[1 1 485 575]</Position>
         <Children>
+            <Menu name='FileMenu'>
+                <Text>'File'</Text>
+                <Children>
+                    <Menu name='ImportDatasetMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Import Data...'</Text>
+                    </Menu>
+                    <Menu name='SwapDatasetMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Swap Dataset...'</Text>
+                        <Tooltip>'Ctrl+Shift+O'</Tooltip>
+                    </Menu>
+                    <Menu name='OpenDataCubeMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Open py4DSTEM DataCube…'</Text>
+                    </Menu>
+                    <Menu name='DatasetOperationsMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Dataset Operations...'</Text>
+                        <Children>
+                            <Menu name='SwapByteOrderMenu'>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Text>'Swap Byte Order'</Text>
+                            </Menu>
+                            <Menu name='SwapDiffractionXYMenu'>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Text>'Swap Diffraction X/Y'</Text>
+                            </Menu>
+                            <Menu name='SwapRealspaceXYMenu'>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Text>'Swap Real-space X/Y'</Text>
+                            </Menu>
+                        </Children>
+                    </Menu>
+                    <Menu name='SaveImagesMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'Save Images...'</Text>
+                    </Menu>
+                    <Menu name='AutoSaveImagesMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Auto Save Images…'</Text>
+                        <Tooltip>'Ctrl+Shift+S'</Tooltip>
+                    </Menu>
+                    <Menu name='QuitMenu'>
+                        <Accelerator>'Q'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'Quit'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='SettingsMenu'>
+                <Text>'Settings'</Text>
+                <Children>
+                    <Menu name='PreferencesMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Preferences'</Text>
+                    </Menu>
+                    <Menu name='DatasetInfoMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Dataset Info'</Text>
+                    </Menu>
+                    <Menu name='ThemeMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Theme'</Text>
+                        <Children>
+                            <Menu name='MatchSystemMenu'>
+                                <MenuSelectedFcn>theme_menu_selected</MenuSelectedFcn>
+                                <Tag>'auto'</Tag>
+                                <Text>'Match System'</Text>
+                            </Menu>
+                            <Menu name='LightMenu'>
+                                <MenuSelectedFcn>theme_menu_selected</MenuSelectedFcn>
+                                <Tag>'light'</Tag>
+                                <Text>'Light'</Text>
+                            </Menu>
+                            <Menu name='DarkMenu'>
+                                <MenuSelectedFcn>theme_menu_selected</MenuSelectedFcn>
+                                <Tag>'dark'</Tag>
+                                <Text>'Dark'</Text>
+                            </Menu>
+                        </Children>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='WindowMenu'>
+                <Text>'Window'</Text>
+                <Children>
+                    <Menu name='DiffractionMenu'>
+                        <Text>'Diffraction'</Text>
+                        <Children>
+                            <Menu name='ShowDiffractionMenu'>
+                                <Accelerator>'1'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'Diffraction'</Tag>
+                                <Text>'Show Diffraction'</Text>
+                            </Menu>
+                            <Menu name='ShowDiffractionMaskMenu'>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'DiffractionMask'</Tag>
+                                <Text>'Show Diffraction Mask'</Text>
+                            </Menu>
+                        </Children>
+                    </Menu>
+                    <Menu name='RealSpaceMenu'>
+                        <Text>'Real Space'</Text>
+                        <Children>
+                            <Menu name='ShowRealSpaceImageMenu'>
+                                <Accelerator>'2'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'Real'</Tag>
+                                <Text>'Show Real Space Image'</Text>
+                            </Menu>
+                            <Menu name='ShowRealSpaceMaskMenu'>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'RealMask'</Tag>
+                                <Text>'Show Real Space Mask'</Text>
+                            </Menu>
+                        </Children>
+                    </Menu>
+                    <Menu name='CenterofMassMenu'>
+                        <Text>'Center of Mass'</Text>
+                        <Children>
+                            <Menu name='ShowPhaseMagnitudeImageCoMMenu'>
+                                <Accelerator>'3'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMPhMag'</Tag>
+                                <Text>'Show Phase Magnitude Image = |CoM| φ'</Text>
+                            </Menu>
+                            <Menu name='ShowPhaseVectorImageCoMMenu'>
+                                <Accelerator>'4'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMPh'</Tag>
+                                <Text>'Show Phase Vector Image = CoM φ'</Text>
+                            </Menu>
+                            <Menu name='ShowCoMMagnitudeMenu'>
+                                <Accelerator>'5'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMMag'</Tag>
+                                <Text>'Show Center of Mass Magnitude - |CoM|'</Text>
+                            </Menu>
+                            <Menu name='ShowCenterofMassXMenu'>
+                                <Accelerator>'6'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMX'</Tag>
+                                <Text>'Show Center of Mass X'</Text>
+                            </Menu>
+                            <Menu name='ShowCenterofMassYMenu'>
+                                <Accelerator>'7'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMY'</Tag>
+                                <Text>'Show Center of Mass Y'</Text>
+                            </Menu>
+                            <Menu name='ShowdCoMMenu'>
+                                <Accelerator>'8'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'dCoM'</Tag>
+                                <Text>'Show Differential Center of Mass (dCoM)'</Text>
+                            </Menu>
+                            <Menu name='ShowiCoMMenu'>
+                                <Accelerator>'9'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'iCoM'</Tag>
+                                <Text>'Show Integrated Center of Mass (iCoM)'</Text>
+                            </Menu>
+                            <Menu name='ShowPhaseColorwheelMenu'>
+                                <Accelerator>'0'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Separator>'on'</Separator>
+                                <Tag>'ColorWheel'</Tag>
+                                <Text>'Show Phase Colorwheel'</Text>
+                            </Menu>
+                        </Children>
+                    </Menu>
+                    <Menu name='CustomApertureMathsMenu'>
+                        <Accelerator>'M'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'Custom Aperture Maths'</Text>
+                    </Menu>
+                    <Menu name='UpdateAllImagesMenu'>
+                        <Accelerator>'R'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'Update All Images'</Text>
+                    </Menu>
+                    <Menu name='ShowAllImagesMenu'>
+                        <Accelerator>'A'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'Show All Images'</Text>
+                    </Menu>
+                    <Menu name='HideAllImagesMenu'>
+                        <Accelerator>'H'</Accelerator>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Hide All Images'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='HelpMenu'>
+                <Text>'Help'</Text>
+                <Children>
+                    <Menu name='Quant4DHelpMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'Quant4D Help'</Text>
+                        <Tooltip>'F1'</Tooltip>
+                    </Menu>
+                    <Menu name='AboutQuant4DMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Separator>'on'</Separator>
+                        <Text>'About Quant4D'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='DebugMenu'>
+                <Text>'Debug'</Text>
+                <Children>
+                    <Menu name='debugImportFileMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'debug: Import File'</Text>
+                    </Menu>
+                    <Menu name='RecoverUIMenu'>
+                        <MenuSelectedFcn>enable_all_UI</MenuSelectedFcn>
+                        <Text>'debug: Enable All UIs'</Text>
+                    </Menu>
+                    <Menu name='debugBreakpointMenu'>
+                        <MenuSelectedFcn>test2</MenuSelectedFcn>
+                        <Text>'debug: Breakpoint'</Text>
+                    </Menu>
+                    <Menu name='debugShowAllVariablesMenu'>
+                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                        <Text>'debug: Show All Variables'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
             <TabGroup name='ModeTabGroup'>
-                <Position>[-266 88 260 353]</Position>
+                <Position>[-266 148 260 353]</Position>
                 <TabLocation>'bottom'</TabLocation>
                 <Children>
                     <Tab name='PreviewTab'>
@@ -28,22 +264,132 @@
                                             <Column>1</Column>
                                             <Row>1</Row>
                                         </Layout>
-                                        <Title>'Preview Frame'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Import preview'</Title>
                                         <Children>
-                                            <GridLayout name='PreviewButtonGrid'>
-                                                <ColumnSpacing>2</ColumnSpacing>
-                                                <ColumnWidth>{'1x', '1x', '1x'}</ColumnWidth>
+                                            <GridLayout name='PreviewFrameControls'>
+                                                <ColumnSpacing>0</ColumnSpacing>
+                                                <ColumnWidth>{'1x', 100, '1x'}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 24, 24, '1x'}</RowHeight>
-                                                <RowSpacing>2</RowSpacing>
+                                                <RowHeight>{24, 100, 28, '1x'}</RowHeight>
+                                                <RowSpacing>4</RowSpacing>
                                                 <Children>
-                                                    <GridLayout name='PreviewFrameGrid'>
-                                                        <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{'0.25x', 'fit', '1x', 'fit', '1x', '0.25x'}</ColumnWidth>
+                                                    <Label name='PreviewFrameHint'>
+                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
                                                         <Layout>
                                                             <Column>[1 3]</Column>
-                                                            <Row>4</Row>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <Text>'Select a scan position to preview its diffraction pattern.'</Text>
+                                                    </Label>
+                                                    <GridLayout name='PreviewButtonGrid'>
+                                                        <ColumnSpacing>2</ColumnSpacing>
+                                                        <ColumnWidth>{32, 32, 32}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{32, 32, 32}</RowHeight>
+                                                        <RowSpacing>2</RowSpacing>
+                                                        <Children>
+                                                            <Image name='PreviewFrame_X_Y'>
+                                                                <AltText>'Bottom right scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-3-3.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Bottom right scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_X2_Y'>
+                                                                <AltText>'Bottom center scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-3-2.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Bottom center scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_1_Y'>
+                                                                <AltText>'Bottom left scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-3-1.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>3</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Bottom left scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_X_Y2'>
+                                                                <AltText>'Middle right scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-2-3.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Middle right scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_X2_Y2'>
+                                                                <AltText>'Center scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-2-2.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Center scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_1_Y2'>
+                                                                <AltText>'Middle left scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-2-1.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>2</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Middle left scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_X_1'>
+                                                                <AltText>'Top right scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-1-3.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Top right scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_X2_1'>
+                                                                <AltText>'Top center scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-1-2.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Top center scan position'</Tooltip>
+                                                            </Image>
+                                                            <Image name='PreviewFrame_1_1'>
+                                                                <AltText>'Top left scan position'</AltText>
+                                                                <ImageClickedFcn>preview_callbacks</ImageClickedFcn>
+                                                                <ImageSource>'preview-1-1.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Top left scan position'</Tooltip>
+                                                            </Image>
+                                                        </Children>
+                                                    </GridLayout>
+                                                    <GridLayout name='PreviewFrameGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x', 12, 51, 12, 51, '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>[1 3]</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 4]</Padding>
                                                         <RowHeight>{24}</RowHeight>
@@ -97,78 +443,6 @@
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
-                                                    <Button name='PreviewFrame_X_Y'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>3</Row>
-                                                        </Layout>
-                                                        <Text>'[X,Y]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_X2_Y'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>3</Row>
-                                                        </Layout>
-                                                        <Text>'[X/2,Y]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_1_Y'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>1</Column>
-                                                            <Row>3</Row>
-                                                        </Layout>
-                                                        <Text>'[1,Y]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_X_Y2'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>2</Row>
-                                                        </Layout>
-                                                        <Text>'[X,Y/2]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_X2_Y2'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>2</Row>
-                                                        </Layout>
-                                                        <Text>'[X/2,Y/2]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_1_Y2'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>1</Column>
-                                                            <Row>2</Row>
-                                                        </Layout>
-                                                        <Text>'[1,Y/2]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_X_1'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>1</Row>
-                                                        </Layout>
-                                                        <Text>'[X,1]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_X2_1'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>1</Row>
-                                                        </Layout>
-                                                        <Text>'[X/2,1]'</Text>
-                                                    </Button>
-                                                    <Button name='PreviewFrame_1_1'>
-                                                        <ButtonPushedFcn>preview_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>1</Column>
-                                                            <Row>1</Row>
-                                                        </Layout>
-                                                        <Text>'[1,1]'</Text>
-                                                    </Button>
                                                 </Children>
                                             </GridLayout>
                                         </Children>
@@ -185,7 +459,7 @@
                                 <ColumnSpacing>4</ColumnSpacing>
                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                 <Padding>[4 4 4 4]</Padding>
-                                <RowHeight>{'fit', 'fit', 18, '1x', 24}</RowHeight>
+                                <RowHeight>{'fit', 'fit', '1x'}</RowHeight>
                                 <RowSpacing>4</RowSpacing>
                                 <Children>
                                     <Panel name='TransBeamAlignPanel'>
@@ -196,20 +470,19 @@
                                             <Column>1</Column>
                                             <Row>2</Row>
                                         </Layout>
-                                        <Title>'Transmitted Beam Position Alignment'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Transmitted beam alignment'</Title>
                                         <Children>
                                             <GridLayout name='TransBeamAlignGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{'1x', 80, 80, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{54, 78, '1x', 76, 22}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 2, 24, 'fit', 2, 24, 'fit', 2, 24, 'fit'}</RowHeight>
+                                                <RowHeight>{27, 25, 25, 25}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
                                                 <Children>
                                                     <Slider name='TransBeamY' label='TBYLabel'>
                                                         <Layout>
-                                                            <Column>[1 4]</Column>
-                                                            <Row>10</Row>
+                                                            <Column>[2 3]</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -218,15 +491,15 @@
                                                     </Slider>
                                                     <Label name='TBY_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>9</Row>
+                                                            <Column>5</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Text>'px'</Text>
                                                     </Label>
                                                     <Spinner name='TransBeamYSpinner' label='TBY_NFLabel'>
                                                         <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>9</Row>
+                                                            <Column>4</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>transmitted_beam_callbacks</ValueChangedFcn>
@@ -236,15 +509,15 @@
                                                     <Label name='TBYLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>9</Row>
+                                                            <Column>1</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Text>'Y'</Text>
                                                     </Label>
                                                     <Slider name='TransBeamX' label='TBXLabel'>
                                                         <Layout>
-                                                            <Column>[1 4]</Column>
-                                                            <Row>7</Row>
+                                                            <Column>[2 3]</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -253,15 +526,15 @@
                                                     </Slider>
                                                     <Label name='TBX_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>6</Row>
+                                                            <Column>5</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'px'</Text>
                                                     </Label>
                                                     <Spinner name='TransBeamXSpinner' label='TBX_NFLabel'>
                                                         <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>6</Row>
+                                                            <Column>4</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>transmitted_beam_callbacks</ValueChangedFcn>
@@ -271,15 +544,15 @@
                                                     <Label name='TBXLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>6</Row>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'X'</Text>
                                                     </Label>
                                                     <Slider name='TransBeamR' label='TBRLabel'>
                                                         <Layout>
-                                                            <Column>[1 4]</Column>
-                                                            <Row>4</Row>
+                                                            <Column>[2 3]</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <MajorTickLabels>{}</MajorTickLabels>
                                                         <MajorTicks>[]</MajorTicks>
@@ -289,15 +562,15 @@
                                                     </Slider>
                                                     <Label name='TBR_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>3</Row>
+                                                            <Column>5</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'px'</Text>
                                                     </Label>
                                                     <Spinner name='TransBeamRSpinner' label='TBR_NFLabel'>
                                                         <Layout>
-                                                            <Column>3</Column>
-                                                            <Row>3</Row>
+                                                            <Column>4</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>transmitted_beam_callbacks</ValueChangedFcn>
@@ -307,40 +580,52 @@
                                                     <Label name='TBRLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>2</Column>
-                                                            <Row>3</Row>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'Radius'</Text>
                                                     </Label>
-                                                    <Button name='TBCrossAlign'>
-                                                        <ButtonPushedFcn>transmitted_beam_callbacks</ButtonPushedFcn>
+                                                    <GridLayout name='AlignmentActionsGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{90, 100, '1x', 22}</ColumnWidth>
                                                         <Layout>
-                                                            <Column>4</Column>
+                                                            <Column>[1 5]</Column>
                                                             <Row>1</Row>
                                                         </Layout>
-                                                        <Text>'X'</Text>
-                                                        <Tooltip>'Align transmitted beam location as the crossing point of two lines'</Tooltip>
-                                                    </Button>
-                                                    <Button name='TBAutoAlign'>
-                                                        <ButtonPushedFcn>transmitted_beam_callbacks</ButtonPushedFcn>
-                                                        <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>1</Row>
-                                                        </Layout>
-                                                        <Text>'Auto Align'</Text>
-                                                    </Button>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{27}</RowHeight>
+                                                        <Children>
+                                                            <Button name='TBAutoAlign'>
+                                                                <ButtonPushedFcn>transmitted_beam_callbacks</ButtonPushedFcn>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Auto Align'</Text>
+                                                            </Button>
+                                                            <Button name='TBCrossAlign'>
+                                                                <ButtonPushedFcn>transmitted_beam_callbacks</ButtonPushedFcn>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Cross Align'</Text>
+                                                                <Tooltip>'Align transmitted beam location as the crossing point of two lines'</Tooltip>
+                                                            </Button>
+                                                            <Image name='AlignmentHelpIcon'>
+                                                                <ImageSource>'help.svg'</ImageSource>
+                                                                <Layout>
+                                                                    <Column>4</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>{'1. Set "Convergence Angle"'; '2. Align the transmitted beam''s X/Y location'; '3. Switch from "Alignment" to another mode'}</Tooltip>
+                                                            </Image>
+                                                        </Children>
+                                                    </GridLayout>
                                                 </Children>
                                             </GridLayout>
                                         </Children>
                                     </Panel>
-                                    <Image name='AlignmentHelpIcon'>
-                                        <ImageSource>'help.svg'</ImageSource>
-                                        <Layout>
-                                            <Column>1</Column>
-                                            <Row>3</Row>
-                                        </Layout>
-                                        <Tooltip>{'1. Set "Convergence Angle"'; '2. Align the transmitted beam''s X/Y location'; '3. Switch from "Alignment" to another mode'}</Tooltip>
-                                    </Image>
                                     <Panel name='DiffractionCalibrationPanel'>
                                         <BorderType>'none'</BorderType>
                                         <FontName>'Arial'</FontName>
@@ -349,16 +634,56 @@
                                             <Column>1</Column>
                                             <Row>1</Row>
                                         </Layout>
-                                        <Title>'Diffraction Calibration'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Diffraction calibration'</Title>
                                         <Children>
                                             <GridLayout name='DiffractionCalibrationGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{'1x', 58, 58, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{'1x', 74, 110, 54}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 24}</RowHeight>
+                                                <RowHeight>{24, 24, 24}</RowHeight>
                                                 <RowSpacing>4</RowSpacing>
                                                 <Children>
+                                                    <GridLayout name='AnnularStepGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{'1x', 110, 54}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>[1 4]</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24}</RowHeight>
+                                                        <RowSpacing>0</RowSpacing>
+                                                        <Children>
+                                                            <NumericEditField name='AnnularStep' label='AnnularStepLabel'>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Limits>[1e-05 Inf]</Limits>
+                                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
+                                                                <Value>0.5</Value>
+                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                                <ValueDisplayFormat>'%.2f'</ValueDisplayFormat>
+                                                            </NumericEditField>
+                                                            <Label name='AnnularStepLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Annular integration step'</Text>
+                                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
+                                                                <WordWrap>'on'</WordWrap>
+                                                            </Label>
+                                                            <Label name='AnnularStepUnitLabel'>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'mrad'</Text>
+                                                            </Label>
+                                                        </Children>
+                                                    </GridLayout>
                                                     <Label name='mradPxLabel'>
                                                         <Layout>
                                                             <Column>4</Column>
@@ -425,42 +750,9 @@
                                 <ColumnSpacing>4</ColumnSpacing>
                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                 <Padding>[4 4 4 4]</Padding>
-                                <RowHeight>{'fit', 'fit', 'fit', '1x', 24}</RowHeight>
+                                <RowHeight>{'fit', 'fit', 'fit', '1x'}</RowHeight>
                                 <RowSpacing>4</RowSpacing>
                                 <Children>
-                                    <GridLayout name='AnnularStepGrid'>
-                                        <ColumnSpacing>0</ColumnSpacing>
-                                        <ColumnWidth>{'1x', '4x', 60, '1x'}</ColumnWidth>
-                                        <Layout>
-                                            <Column>1</Column>
-                                            <Row>5</Row>
-                                        </Layout>
-                                        <Padding>[0 0 0 0]</Padding>
-                                        <RowHeight>{24}</RowHeight>
-                                        <RowSpacing>0</RowSpacing>
-                                        <Children>
-                                            <NumericEditField name='AnnularStep' label='AnnularStepLabel'>
-                                                <Layout>
-                                                    <Column>[3 4]</Column>
-                                                    <Row>1</Row>
-                                                </Layout>
-                                                <Limits>[1e-05 Inf]</Limits>
-                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
-                                                <Value>0.5</Value>
-                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                <ValueDisplayFormat>'%11.2f mrad'</ValueDisplayFormat>
-                                            </NumericEditField>
-                                            <Label name='AnnularStepLabel'>
-                                                <Layout>
-                                                    <Column>[1 2]</Column>
-                                                    <Row>1</Row>
-                                                </Layout>
-                                                <Text>'Annular Integration Step'</Text>
-                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
-                                                <WordWrap>'on'</WordWrap>
-                                            </Label>
-                                        </Children>
-                                    </GridLayout>
                                     <Panel name='SegmentedDetectorPanel'>
                                         <BorderType>'none'</BorderType>
                                         <FontName>'Arial'</FontName>
@@ -469,21 +761,20 @@
                                             <Column>1</Column>
                                             <Row>3</Row>
                                         </Layout>
-                                        <Title>'Segmented Detector Controls'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Segmented detector controls'</Title>
                                         <Visible>'off'</Visible>
                                         <Children>
                                             <GridLayout name='SegmentedDetectorGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{44, 24, '1x', 32, 44, 32, '1x', 24}</ColumnWidth>
+                                                <ColumnWidth>{56, 54, 38, 54, '1x', 76, 24}</ColumnWidth>
                                                 <Padding>[0 4 0 4]</Padding>
-                                                <RowHeight>{24, 1, 24, 'fit', 1}</RowHeight>
+                                                <RowHeight>{24, 25}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
                                                 <Children>
                                                     <Slider name='DetectorRotationSlider' label='DetRotLabel'>
                                                         <Layout>
-                                                            <Column>[1 8]</Column>
-                                                            <Row>[4 5]</Row>
+                                                            <Column>[2 5]</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Limits>[-180 180]</Limits>
                                                         <MajorTicks>[]</MajorTicks>
@@ -495,14 +786,14 @@
                                                     <Label name='DetRot_NFLabel'>
                                                         <Layout>
                                                             <Column>7</Column>
-                                                            <Row>[2 3]</Row>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'°'</Text>
                                                     </Label>
                                                     <Spinner name='DetectorRotationSpinner' label='DetRot_NFLabel'>
                                                         <Layout>
-                                                            <Column>[5 6]</Column>
-                                                            <Row>[2 3]</Row>
+                                                            <Column>6</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Limits>[-180 180]</Limits>
                                                         <Step>4</Step>
@@ -514,14 +805,14 @@
                                                     <Label name='DetRotLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[1 4]</Column>
-                                                            <Row>3</Row>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'Rotation'</Text>
                                                     </Label>
                                                     <Spinner name='NRung' label='RungsLabel'>
                                                         <Layout>
-                                                            <Column>[6 7]</Column>
+                                                            <Column>4</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Limits>[1 16]</Limits>
@@ -534,15 +825,15 @@
                                                     <Label name='RungsLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>5</Column>
+                                                            <Column>3</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Rungs'</Text>
                                                     </Label>
                                                     <Spinner name='NSeg' label='SegmentsLabel'>
                                                         <Layout>
-                                                            <Column>[3 4]</Column>
-                                                            <Row>[1 2]</Row>
+                                                            <Column>2</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Limits>[2 32]</Limits>
                                                         <RoundFractionalValues>'on'</RoundFractionalValues>
@@ -554,8 +845,8 @@
                                                     <Label name='SegmentsLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[1 2]</Column>
-                                                            <Row>[1 2]</Row>
+                                                            <Column>1</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Segments'</Text>
                                                     </Label>
@@ -571,8 +862,7 @@
                                             <Column>1</Column>
                                             <Row>2</Row>
                                         </Layout>
-                                        <Title>'Scanning Direction'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Scanning direction'</Title>
                                         <Visible>'off'</Visible>
                                         <Children>
                                             <GridLayout name='ScanDirectionGrid'>
@@ -662,38 +952,26 @@
                                             <Column>1</Column>
                                             <Row>1</Row>
                                         </Layout>
-                                        <Title>'Annular Detector Radii'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Annular detector'</Title>
                                         <Children>
                                             <GridLayout name='AnnularRadiiGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{24, '1x', 52, 80, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{24, '1x', 63, 35, 12, '1x', 63, 35}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 'fit', 2, 24, 'fit', 2}</RowHeight>
+                                                <RowHeight>{24, 18}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
                                                 <Children>
-                                                    <Slider name='OuterAnnularRadius' label='AnnRoLabel'>
-                                                        <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>5</Row>
-                                                        </Layout>
-                                                        <MajorTicks>[]</MajorTicks>
-                                                        <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
-                                                        <Tag>'AnnDetr RO'</Tag>
-                                                        <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
-                                                        <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
-                                                    </Slider>
                                                     <Label name='AnnRo_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
-                                                            <Row>4</Row>
+                                                            <Column>8</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='OuterAnnularRadiusSpinner' label='AnnRo_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>4</Row>
+                                                            <Column>7</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <Tag>'AnnDetr RO'</Tag>
@@ -704,8 +982,8 @@
                                                     <Label name='AnnRoLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>4</Row>
+                                                            <Column>6</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Outer Radius'</Text>
                                                     </Label>
@@ -713,34 +991,36 @@
                                                         <Icon>'link.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>4</Row>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Tag>'AnnDetr'</Tag>
                                                         <Text>''</Text>
                                                         <Tooltip>'Move inner/outer annular sliders together'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
-                                                    <Slider name='InnerAnnularRadius' label='AnnRiLabel'>
+                                                    <RangeSlider name='AnnularRadiusRange'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
+                                                            <Column>[1 8]</Column>
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
-                                                        <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
-                                                        <Tag>'AnnDetr RI'</Tag>
+                                                        <MinorTicksMode>'manual'</MinorTicksMode>
+                                                        <Tag>'AnnDetr Range'</Tag>
+                                                        <Tooltip>'Set the inner and outer annular radii'</Tooltip>
+                                                        <Value>[0 25]</Value>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
-                                                    </Slider>
+                                                    </RangeSlider>
                                                     <Label name='AnnRi_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
+                                                            <Column>4</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='InnerAnnularRadiusSpinner' label='AnnRi_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
+                                                            <Column>3</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
@@ -752,7 +1032,7 @@
                                                     <Label name='AnnRiLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
+                                                            <Column>2</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Inner Radius'</Text>
@@ -783,8 +1063,7 @@
                                             <Column>1</Column>
                                             <Row>2</Row>
                                         </Layout>
-                                        <Title>'Symmetry Operations'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Symmetry operations'</Title>
                                         <Children>
                                             <GridLayout name='VirtualApertureSymmetryGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -795,19 +1074,19 @@
                                                 <Children>
                                                     <GridLayout name='VirtualApertureMirrorGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{24, 24, 52, '1x', 80, '1x', 24}</ColumnWidth>
+                                                        <ColumnWidth>{24, 90, '1x', 76, 42}</ColumnWidth>
                                                         <Layout>
                                                             <Column>[1 4]</Column>
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
-                                                        <RowHeight>{24, 14}</RowHeight>
+                                                        <RowHeight>{25}</RowHeight>
                                                         <RowSpacing>2</RowSpacing>
                                                         <Children>
                                                             <Slider name='VirtualApertureMirrorRotation' label='VrApMirrRotLabel'>
                                                                 <Layout>
-                                                                    <Column>[1 7]</Column>
-                                                                    <Row>2</Row>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
                                                                 </Layout>
                                                                 <Limits>[-180 180]</Limits>
                                                                 <MajorTicks>[]</MajorTicks>
@@ -817,14 +1096,14 @@
                                                             </Slider>
                                                             <Label name='VrApMirrRot_NFLabel'>
                                                                 <Layout>
-                                                                    <Column>6</Column>
+                                                                    <Column>5</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'°'</Text>
                                                             </Label>
                                                             <Spinner name='VirtualApertureMirrorRotationSpinner' label='VrApMirrRot_NFLabel'>
                                                                 <Layout>
-                                                                    <Column>5</Column>
+                                                                    <Column>4</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Limits>[-180 180]</Limits>
@@ -836,7 +1115,7 @@
                                                             <Label name='VrApMirrRotLabel'>
                                                                 <HorizontalAlignment>'right'</HorizontalAlignment>
                                                                 <Layout>
-                                                                    <Column>[2 4]</Column>
+                                                                    <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Mirror Rotation'</Text>
@@ -883,22 +1162,21 @@
                                             <Column>1</Column>
                                             <Row>1</Row>
                                         </Layout>
-                                        <Title>'Aperture Coordinates'</Title>
-                                        <TitlePosition>'centertop'</TitlePosition>
+                                        <Title>'Aperture coordinates'</Title>
                                         <Children>
                                             <GridLayout name='VirtualApertureCoordinatesGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{'1x', 52, 24, 80, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{54, '1x', 76, 42}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{24, 'fit', 2, 24, 'fit', 2, 24, 'fit', 2, 24}</RowHeight>
-                                                <RowSpacing>2</RowSpacing>
+                                                <RowHeight>{25, 25, 25, 24}</RowHeight>
+                                                <RowSpacing>4</RowSpacing>
                                                 <Children>
                                                     <GridLayout name='VirtualApertureRotationGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
                                                         <ColumnWidth>{24, '1x', 24, 'fit', 24, '1x', 24}</ColumnWidth>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>10</Row>
+                                                            <Column>[1 4]</Column>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{24}</RowHeight>
@@ -956,8 +1234,8 @@
                                                     </GridLayout>
                                                     <Slider name='VirtualApertureY' label='VrApYLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>8</Row>
+                                                            <Column>2</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -966,15 +1244,15 @@
                                                     </Slider>
                                                     <Label name='VrApY_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
-                                                            <Row>7</Row>
+                                                            <Column>4</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureYSpinner' label='VrApY_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>7</Row>
+                                                            <Column>3</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
@@ -984,15 +1262,15 @@
                                                     <Label name='VrApYLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>7</Row>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'Y'</Text>
                                                     </Label>
                                                     <Slider name='VirtualApertureX' label='VrApXLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>5</Row>
+                                                            <Column>2</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -1001,15 +1279,15 @@
                                                     </Slider>
                                                     <Label name='VrApX_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
-                                                            <Row>4</Row>
+                                                            <Column>4</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureXSpinner' label='VrApX_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
-                                                            <Row>4</Row>
+                                                            <Column>3</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
                                                         <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
@@ -1019,15 +1297,15 @@
                                                     <Label name='VrApXLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
-                                                            <Row>4</Row>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Text>'X'</Text>
                                                     </Label>
                                                     <Slider name='VirtualApertureR' label='VrApRLabel'>
                                                         <Layout>
-                                                            <Column>[1 5]</Column>
-                                                            <Row>2</Row>
+                                                            <Column>2</Column>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
@@ -1036,14 +1314,14 @@
                                                     </Slider>
                                                     <Label name='VrApR_NFLabel'>
                                                         <Layout>
-                                                            <Column>5</Column>
+                                                            <Column>4</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'mrad'</Text>
                                                     </Label>
                                                     <Spinner name='VirtualApertureRSpinner' label='VrApR_NFLabel'>
                                                         <Layout>
-                                                            <Column>4</Column>
+                                                            <Column>3</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Step>0.25</Step>
@@ -1054,7 +1332,7 @@
                                                     <Label name='VrApRLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
                                                         <Layout>
-                                                            <Column>[2 3]</Column>
+                                                            <Column>1</Column>
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Radius'</Text>
@@ -1074,7 +1352,7 @@
                                 <ColumnSpacing>4</ColumnSpacing>
                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                 <Padding>[0 0 0 0]</Padding>
-                                <RowHeight>{'fit', 'fit', '1x', '0.8x'}</RowHeight>
+                                <RowHeight>{'fit', 'fit', '0.88x', '1x'}</RowHeight>
                                 <RowSpacing>0</RowSpacing>
                                 <Children>
                                     <Panel name='CustomDetectorDetailsPanel'>
@@ -1091,14 +1369,53 @@
                                                 <ColumnSpacing>1</ColumnSpacing>
                                                 <ColumnWidth>{24, '1x', 24}</ColumnWidth>
                                                 <Padding>[1 1 1 1]</Padding>
-                                                <RowHeight>{24, 24, 24, 24, 24, '1x'}</RowHeight>
+                                                <RowHeight>{24, 24, 24, 24, 24, 24, '1x'}</RowHeight>
                                                 <RowSpacing>1</RowSpacing>
                                                 <Children>
+                                                    <GridLayout name='CustomDetectorCoordinatesGrid'>
+                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                        <ColumnWidth>{68, 100, 100, '1x'}</ColumnWidth>
+                                                        <Layout>
+                                                            <Column>[1 3]</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Padding>[0 0 0 0]</Padding>
+                                                        <RowHeight>{24}</RowHeight>
+                                                        <Children>
+                                                            <Label name='CustomDetectorCoordinatesLabel'>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Coordinates'</Text>
+                                                            </Label>
+                                                            <DropDown name='DetectorCoordinateSystem'>
+                                                                <Items>{'Polar', 'Cartesian'}</Items>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Display diffraction coordinates with a Cartesian or polar system'</Tooltip>
+                                                                <Value>'Polar'</Value>
+                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                            </DropDown>
+                                                            <DropDown name='DetectorCoordinatePosition'>
+                                                                <Items>{'Relative', 'Absolute'}</Items>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Tooltip>'Display diffraction coordinates as absolute positions or relative to the transmitted beam'</Tooltip>
+                                                                <Value>'Relative'</Value>
+                                                                <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
+                                                            </DropDown>
+                                                        </Children>
+                                                    </GridLayout>
                                                     <StateButton name='CustomDetectorAxis'>
                                                         <Icon>'centreAxis.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>2</Row>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Free the centre axis: drag the point that appears to move the mask''s centre (mirror centre, grid origin, band-pass centre, wedge apex) off the beam centre; right-click the point to reset it to the beam centre. Press again to lock it there.'</Tooltip>
@@ -1108,7 +1425,7 @@
                                                         <Icon>'transpose.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
-                                                            <Row>4</Row>
+                                                            <Row>5</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
@@ -1117,7 +1434,7 @@
                                                         <Icon>'mirrorVert.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
-                                                            <Row>3</Row>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
@@ -1126,7 +1443,7 @@
                                                         <Icon>'mirrorHorz.svg'</Icon>
                                                         <Layout>
                                                             <Column>3</Column>
-                                                            <Row>2</Row>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
@@ -1136,7 +1453,7 @@
                                                         <Icon>'colorPicker.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>5</Row>
+                                                            <Row>6</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Change color of current mask display'</Tooltip>
@@ -1145,7 +1462,7 @@
                                                         <Icon>'invertColors.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>4</Row>
+                                                            <Row>5</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Invert mask'</Tooltip>
@@ -1158,7 +1475,7 @@
                                                         <ColumnSortable>true</ColumnSortable>
                                                         <Layout>
                                                             <Column>2</Column>
-                                                            <Row>[2 6]</Row>
+                                                            <Row>[3 7]</Row>
                                                         </Layout>
                                                         <RowName>{}</RowName>
                                                     </Table>
@@ -1166,7 +1483,7 @@
                                                         <Icon>'mirrored.svg'</Icon>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>3</Row>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                         <Text>''</Text>
                                                         <Tooltip>'Mirrored'</Tooltip>
@@ -1254,7 +1571,7 @@
                                     </Table>
                                     <GridLayout name='CustomDetectorInterMaskGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{24, '1x', 'fit', 'fit', '1x', 24}</ColumnWidth>
+                                        <ColumnWidth>{24, 2, 'fit', 125, '1x'}</ColumnWidth>
                                         <Layout>
                                             <Column>1</Column>
                                             <Row>2</Row>
@@ -1263,17 +1580,6 @@
                                         <RowHeight>{24}</RowHeight>
                                         <RowSpacing>6</RowSpacing>
                                         <Children>
-                                            <Button name='CustomDetectorDeleteMask'>
-                                                <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                <ContextMenu>CDDelContext</ContextMenu>
-                                                <Icon>'delete.svg'</Icon>
-                                                <Layout>
-                                                    <Column>6</Column>
-                                                    <Row>1</Row>
-                                                </Layout>
-                                                <Text>''</Text>
-                                                <Tooltip>'Delete seleced mask'</Tooltip>
-                                            </Button>
                                             <DropDown name='CustomDetectorInterMask' label='IntermaskLabel'>
                                                 <Items>{'Color Mix', 'Union', 'Intersection', 'Additive', 'Current-only'}</Items>
                                                 <Layout>
@@ -1292,8 +1598,7 @@
                                                 </Layout>
                                                 <Text>'Inter-mask'</Text>
                                             </Label>
-                                            <Button name='ShowDiffractionMaskWindow'>
-                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                            <StateButton name='ShowDiffractionMaskWindow'>
                                                 <Icon>'Aperture.svg'</Icon>
                                                 <Layout>
                                                     <Column>1</Column>
@@ -1302,12 +1607,13 @@
                                                 <Tag>'DiffractionMask'</Tag>
                                                 <Text>''</Text>
                                                 <Tooltip>'Show Diffraction Mask Image'</Tooltip>
-                                            </Button>
+                                                <ValueChangedFcn>show_window</ValueChangedFcn>
+                                            </StateButton>
                                         </Children>
                                     </GridLayout>
                                     <GridLayout name='CustomDetectorNewMaskGrid'>
                                         <ColumnSpacing>2</ColumnSpacing>
-                                        <ColumnWidth>{'1x', 28, 28, 28, 28, 28, 28, 28, 28, '1x'}</ColumnWidth>
+                                        <ColumnWidth>{0, 28, 28, 28, 28, 28, 28, 28, 28, '1x', 28, 28}</ColumnWidth>
                                         <ContextMenu>CDDelContext</ContextMenu>
                                         <Layout>
                                             <Column>1</Column>
@@ -1397,6 +1703,27 @@
                                                 <Text>''</Text>
                                                 <Tooltip>'Add circular mask'</Tooltip>
                                             </Button>
+                                            <Button name='CustomDetectorDuplicateMask'>
+                                                <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
+                                                <Icon>'copy.svg'</Icon>
+                                                <Layout>
+                                                    <Column>11</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>''</Text>
+                                                <Tooltip>'Duplicate selected mask'</Tooltip>
+                                            </Button>
+                                            <Button name='CustomDetectorDeleteMask'>
+                                                <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
+                                                <ContextMenu>CDDelContext</ContextMenu>
+                                                <Icon>'delete.svg'</Icon>
+                                                <Layout>
+                                                    <Column>12</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>''</Text>
+                                                <Tooltip>'Delete selected mask'</Tooltip>
+                                            </Button>
                                         </Children>
                                     </GridLayout>
                                 </Children>
@@ -1409,7 +1736,7 @@
                 <ColumnSpacing>0</ColumnSpacing>
                 <ColumnWidth>{'1x'}</ColumnWidth>
                 <Padding>[0 0 0 0]</Padding>
-                <RowHeight>{'fit', 'fit', '1x', 'fit'}</RowHeight>
+                <RowHeight>{35, '1x', 0, 26}</RowHeight>
                 <RowSpacing>0</RowSpacing>
                 <Children>
                     <GridLayout name='RealPanelGrid'>
@@ -1417,7 +1744,7 @@
                         <ColumnWidth>{'1x'}</ColumnWidth>
                         <Layout>
                             <Column>1</Column>
-                            <Row>4</Row>
+                            <Row>3</Row>
                         </Layout>
                         <Padding>[4 4 4 0]</Padding>
                         <RowHeight>{'fit'}</RowHeight>
@@ -1433,18 +1760,25 @@
                                     <Column>1</Column>
                                     <Row>1</Row>
                                 </Layout>
-                                <Title>'Real-space ROI'</Title>
-                                <TitlePosition>'centertop'</TitlePosition>
+                                <Title>'Real-space controls'</Title>
                                 <Tooltip>'Real-space region of interest (ROI)'</Tooltip>
                                 <Visible>'off'</Visible>
                                 <Children>
                                     <GridLayout name='RealGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{24, '1x', 24}</ColumnWidth>
+                                        <ColumnWidth>{24, '1x', 228, 24, 24}</ColumnWidth>
                                         <Padding>[0 0 0 4]</Padding>
-                                        <RowHeight>{24, 24}</RowHeight>
+                                        <RowHeight>{24}</RowHeight>
                                         <RowSpacing>4</RowSpacing>
                                         <Children>
+                                            <Label name='RealROIShapeLabel'>
+                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                <Layout>
+                                                    <Column>1</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'ROI'</Text>
+                                            </Label>
                                             <DropDown name='RealROIShape'>
                                                 <Items>{'Full Image', 'Point', 'Ellipse', 'Rectangle', 'Draw Polygon', 'From File'}</Items>
                                                 <ItemsData>{'full', 'point', 'ellipse', 'rectangle', 'poly', 'file'}</ItemsData>
@@ -1457,10 +1791,10 @@
                                             </DropDown>
                                             <GridLayout name='RealROIGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{'fit', 'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                <ColumnWidth>{8, 57, '1x', 13, '1x'}</ColumnWidth>
                                                 <Layout>
-                                                    <Column>[1 3]</Column>
-                                                    <Row>2</Row>
+                                                    <Column>3</Column>
+                                                    <Row>1</Row>
                                                 </Layout>
                                                 <Padding>[0 0 0 0]</Padding>
                                                 <RowHeight>{24}</RowHeight>
@@ -1472,7 +1806,7 @@
                                                             <Column>1</Column>
                                                             <Row>1</Row>
                                                         </Layout>
-                                                        <Text>'Frame'</Text>
+                                                        <Text>''</Text>
                                                     </Label>
                                                     <Spinner name='RealROIFrameX' label='RealXLabel'>
                                                         <Layout>
@@ -1490,7 +1824,7 @@
                                                             <Column>2</Column>
                                                             <Row>1</Row>
                                                         </Layout>
-                                                        <Text>'X'</Text>
+                                                        <Text>'Frame X'</Text>
                                                     </Label>
                                                     <Spinner name='RealROIFrameY' label='RealYLabel'>
                                                         <Layout>
@@ -1512,21 +1846,21 @@
                                                     </Label>
                                                 </Children>
                                             </GridLayout>
-                                            <Button name='ShowRealMaskWindow'>
-                                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                                            <StateButton name='ShowRealMaskWindow'>
                                                 <Icon>'Aperture.svg'</Icon>
                                                 <Layout>
-                                                    <Column>1</Column>
+                                                    <Column>5</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Tag>'RealMask'</Tag>
                                                 <Text>''</Text>
                                                 <Tooltip>'Show Real-space Mask'</Tooltip>
-                                            </Button>
+                                                <ValueChangedFcn>show_window</ValueChangedFcn>
+                                            </StateButton>
                                             <StateButton name='RealROIInvert'>
                                                 <Icon>'invertColors.svg'</Icon>
                                                 <Layout>
-                                                    <Column>3</Column>
+                                                    <Column>4</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
@@ -1539,65 +1873,87 @@
                             </Panel>
                         </Children>
                     </GridLayout>
-                    <Panel name='ModePanel'>
-                        <BorderType>'none'</BorderType>
-                        <Layout>
-                            <Column>1</Column>
-                            <Row>3</Row>
-                        </Layout>
-                        <TitlePosition>'centertop'</TitlePosition>
-                    </Panel>
-                    <GridLayout name='ModeGrid'>
-                        <ColumnSpacing>4</ColumnSpacing>
-                        <ColumnWidth>{'1x', 'fit', '1x'}</ColumnWidth>
+                    <GridLayout name='EmptyDatasetGrid'>
+                        <ColumnWidth>{'1x', 205, '1x'}</ColumnWidth>
                         <Layout>
                             <Column>1</Column>
                             <Row>2</Row>
                         </Layout>
                         <Padding>[0 0 0 0]</Padding>
-                        <RowHeight>{24}</RowHeight>
-                        <RowSpacing>4</RowSpacing>
+                        <RowHeight>{'1x', 22, 22, 30, '1.2x'}</RowHeight>
+                        <RowSpacing>8</RowSpacing>
                         <Children>
-                            <DropDown name='Mode'>
-                                <Items>{'Import', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
-                                <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
+                            <Label name='EmptyDatasetLabel'>
+                                <FontWeight>'bold'</FontWeight>
+                                <HorizontalAlignment>'center'</HorizontalAlignment>
                                 <Layout>
                                     <Column>2</Column>
-                                    <Row>1</Row>
+                                    <Row>2</Row>
                                 </Layout>
-                                <Tooltip>'Diffraction Detector Mode'</Tooltip>
-                                <Value>'Preview'</Value>
-                                <ValueChangedFcn>detector_mode_callbacks</ValueChangedFcn>
-                            </DropDown>
+                                <Text>'No dataset loaded'</Text>
+                            </Label>
+                            <Label name='EmptyDatasetHint'>
+                                <HorizontalAlignment>'center'</HorizontalAlignment>
+                                <Layout>
+                                    <Column>[1 3]</Column>
+                                    <Row>3</Row>
+                                </Layout>
+                                <Text>'Import a 4D-STEM dataset to start.'</Text>
+                            </Label>
+                            <Button name='EmptyDatasetImport'>
+                                <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
+                                <ButtonPushedFcn>open_empty_dataset_import</ButtonPushedFcn>
+                                <Layout>
+                                    <Column>2</Column>
+                                    <Row>4</Row>
+                                </Layout>
+                                <Text>'Import Data…'</Text>
+                            </Button>
                         </Children>
                     </GridLayout>
+                    <Label name='DatasetStatus'>
+                        <Layout>
+                            <Column>1</Column>
+                            <Row>4</Row>
+                        </Layout>
+                        <Text>''</Text>
+                    </Label>
+                    <Panel name='ModePanel'>
+                        <BorderType>'none'</BorderType>
+                        <Layout>
+                            <Column>1</Column>
+                            <Row>2</Row>
+                        </Layout>
+                        <TitlePosition>'centertop'</TitlePosition>
+                        <Visible>'off'</Visible>
+                    </Panel>
                     <GridLayout name='ShortcutButtonGrid'>
-                        <ColumnSpacing>4</ColumnSpacing>
-                        <ColumnWidth>{'1x', 24, 24, 24, 24, 24, 24}</ColumnWidth>
+                        <ColumnSpacing>1</ColumnSpacing>
+                        <ColumnWidth>{28, 7, 28, 28, 7, 28, 107, 7, 28, 28, 7, '1x'}</ColumnWidth>
                         <Layout>
                             <Column>1</Column>
                             <Row>1</Row>
                         </Layout>
                         <Padding>[4 4 4 4]</Padding>
-                        <RowHeight>{24}</RowHeight>
+                        <RowHeight>{27}</RowHeight>
                         <RowSpacing>4</RowSpacing>
                         <Children>
-                            <Button name='ShowSettingsWindow'>
-                                <ButtonPushedFcn>show_window</ButtonPushedFcn>
+                            <StateButton name='ShowSettingsWindow'>
                                 <Icon>'settings.svg'</Icon>
                                 <Layout>
-                                    <Column>7</Column>
+                                    <Column>10</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Tag>'Settings'</Tag>
                                 <Text>''</Text>
                                 <Tooltip>'Show Detector Controls'</Tooltip>
-                            </Button>
+                                <ValueChangedFcn>show_window</ValueChangedFcn>
+                            </StateButton>
                             <Button name='UpdateImages'>
                                 <ButtonPushedFcn>update_images</ButtonPushedFcn>
                                 <Icon>'refresh.svg'</Icon>
                                 <Layout>
-                                    <Column>4</Column>
+                                    <Column>6</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
@@ -1608,18 +1964,18 @@
                                 <Icon>'autoSave.svg'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
-                                    <Column>3</Column>
+                                    <Column>4</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Repeat Previous Image Saving Operation'</Tooltip>
+                                <Tooltip>'Auto-save images (Ctrl+Shift+S)'</Tooltip>
                             </Button>
                             <Button name='ShowSaveWindow'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
                                 <Icon>'save.svg'</Icon>
                                 <IconAlignment>'center'</IconAlignment>
                                 <Layout>
-                                    <Column>2</Column>
+                                    <Column>3</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
@@ -1634,13 +1990,98 @@
                                     <Column>1</Column>
                                     <Row>1</Row>
                                 </Layout>
-                                <Text>'Import'</Text>
+                                <Text>''</Text>
                                 <Tooltip>'Import Data'</Tooltip>
+                            </Button>
+                            <DropDown name='ToolbarCalculationPolicy'>
+                                <Items>{'Active', 'Reduced', 'Passive'}</Items>
+                                <ItemsData>[2 1 0]</ItemsData>
+                                <Layout>
+                                    <Column>7</Column>
+                                    <Row>1</Row>
+                                </Layout>
+                                <Tooltip>'Calculation policy: Active updates during interaction, Reduced when it finishes, and Passive on demand.'</Tooltip>
+                                <Value>2</Value>
+                                <ValueChangedFcn>update_images</ValueChangedFcn>
+                            </DropDown>
+                            <DropDown name='Mode'>
+                                <Items>{'Import', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
+                                <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
+                                <Layout>
+                                    <Column>12</Column>
+                                    <Row>1</Row>
+                                </Layout>
+                                <Tooltip>'Diffraction Detector Mode'</Tooltip>
+                                <Value>'Preview'</Value>
+                                <ValueChangedFcn>detector_mode_callbacks</ValueChangedFcn>
+                                <Visible>'off'</Visible>
+                            </DropDown>
+                            <Button name='ModeMenuButton'>
+                                <ButtonPushedFcn>open_header_menu</ButtonPushedFcn>
+                                <ContextMenu>detector_menu</ContextMenu>
+                                <FontWeight>'bold'</FontWeight>
+                                <HorizontalAlignment>'left'</HorizontalAlignment>
+                                <Layout>
+                                    <Column>12</Column>
+                                    <Row>1</Row>
+                                </Layout>
+                                <Text>'Import ▾'</Text>
+                                <Tooltip>'Select the diffraction detector mode'</Tooltip>
+                            </Button>
+                            <Button name='BrightnessButton'>
+                                <ButtonPushedFcn>open_display_settings</ButtonPushedFcn>
+                                <Icon>'brightnessContrast.svg'</Icon>
+                                <Layout>
+                                    <Column>9</Column>
+                                    <Row>1</Row>
+                                </Layout>
+                                <Text>''</Text>
+                                <Tooltip>'Brightness and contrast'</Tooltip>
                             </Button>
                         </Children>
                     </GridLayout>
                 </Children>
             </GridLayout>
+            <ContextMenu name='detector_menu'>
+                <Tag>'DetectorSelector'</Tag>
+                <Children>
+                    <Menu name='DetectorPreviewMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModePreview'</Tag>
+                        <Text>'Import'</Text>
+                    </Menu>
+                    <Menu name='DetectorAlignmentMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeAlignment'</Tag>
+                        <Text>'Alignment'</Text>
+                    </Menu>
+                    <Menu name='DetectorAnnularMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeAnnular'</Tag>
+                        <Text>'Annular/Round'</Text>
+                    </Menu>
+                    <Menu name='DetectorCoMMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeCoM'</Tag>
+                        <Text>'Center of Mass'</Text>
+                    </Menu>
+                    <Menu name='DetectorDPCMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeDPC'</Tag>
+                        <Text>'Segmented (DPC)'</Text>
+                    </Menu>
+                    <Menu name='DetectorVirtualMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeVirtual'</Tag>
+                        <Text>'Virtual Aperture'</Text>
+                    </Menu>
+                    <Menu name='DetectorCustomMenu'>
+                        <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
+                        <Tag>'DetectorModeCustom'</Tag>
+                        <Text>'Custom Detectors'</Text>
+                    </Menu>
+                </Children>
+            </ContextMenu>
             <ContextMenu name='DebugContextMenu'>
                 <Children>
                     <Menu name='Test1Menu'>
@@ -1680,6 +2121,7 @@
         </Children>
     </UIFigure>
     <RunConfiguration>
+        <SingleRunningInstance>true</SingleRunningInstance>
         <StartupFcn>startup_function</StartupFcn>
     </RunConfiguration>
     <AppDetails>
@@ -1687,7 +2129,7 @@
         <Description>Features include: round, annular, segmented, center-of-mass, and virtual aperture detectors. Images can be formed very rapidly for quickly analyzing 4DSTEM datasets. Data can be loaded into physical memory, or as a memory-mapped file for systems with limited memory, or especially large datasets.</Description>
         <Name>Quant4D</Name>
         <Summary>This app is designed to allow for rapid manipulation of large experimental or simulated 4DSTEM datasets.</Summary>
-        <Version>3.3</Version>
+        <Version>3.4</Version>
     </AppDetails>
     <InternalData>
         <AppId>d57b8273-b982-4380-9360-c98aec3aa166</AppId>

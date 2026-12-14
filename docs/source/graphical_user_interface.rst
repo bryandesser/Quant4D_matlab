@@ -98,8 +98,9 @@ Main Window
     :align: center
     :target: http://quant4d-matlab.readthedocs.io/en/latest/_images/main_window.png
 
-The main window of the GUI has several different pages with mode-specific
-controls. The pages are as follows:
+Use the **Detector** menu in the main window to select a mode. The
+**Dataset** menu opens Import and, once data is loaded, offers dataset
+information and dataset swapping.
  
 * **Import Preview**: for previewing individual diffraction frames before
   importing the entire dataset.
@@ -150,8 +151,8 @@ Windows Tab
     :align: right
     :scale: 50%
 
-* **Show image windows**: Show image window or bring to front (i.e. if closed or 
-  hidden).
+* **Show image windows** toggles each window. A highlighted button means the
+  window is open.
 * **Vector sampling**: Add vector arrows to real-space images in DPC or CoM
   modes. Modify vector density/sampling and color. Show vector colorwheel.
 * **Window size and orientation**: Set the size of the image display area

@@ -49,22 +49,26 @@ classdef Quant4DSettings < matlab.apps.App
         BandpassUnits                   matlab.ui.control.DropDown
         ShowImageWindowsPanel           matlab.ui.container.Panel
         ShowImageWindowsGrid            matlab.ui.container.GridLayout
-        ShowDiffractionWindow           matlab.ui.control.Button
-        ShowDiffractionMaskWindow2      matlab.ui.control.Button
-        ShowRealWindow                  matlab.ui.control.Button
-        ShowRealMaskWindow2             matlab.ui.control.Button
-        ShowColorWheelWindow            matlab.ui.control.Button
-        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.Button
-        ShowCoMPhaseWindow              matlab.ui.control.Button
-        ShowCoMMagnitudeWindow          matlab.ui.control.Button
-        ShowCoMXWindow                  matlab.ui.control.Button
-        ShowCoMYWindow                  matlab.ui.control.Button
-        ShowdCoMWindow                  matlab.ui.control.Button
-        ShowiCoMWindow                  matlab.ui.control.Button
+        ShowDiffractionWindow           matlab.ui.control.StateButton
+        ShowDiffractionMaskWindow2      matlab.ui.control.StateButton
+        ShowRealWindow                  matlab.ui.control.StateButton
+        ShowRealMaskWindow2             matlab.ui.control.StateButton
         VectorSamplingGrid              matlab.ui.container.GridLayout
         DispVecFieldLabel               matlab.ui.control.Label
         DisplayVectorField              matlab.ui.control.DropDown
         DisplayVectorColor              matlab.ui.control.Button
+        MomentWindowsGrid               matlab.ui.container.GridLayout
+        ShowiCoMWindow                  matlab.ui.control.StateButton
+        ShowdCoMWindow                  matlab.ui.control.StateButton
+        ShowColorWheelWindow            matlab.ui.control.StateButton
+        ShowCoMPhaseMagnitudeWindow     matlab.ui.control.StateButton
+        ShowCoMPhaseWindow              matlab.ui.control.StateButton
+        ShowCoMMagnitudeWindow          matlab.ui.control.StateButton
+        ShowCoMYWindow                  matlab.ui.control.StateButton
+        ShowCoMXWindow                  matlab.ui.control.StateButton
+        MomentWindowsLabel              matlab.ui.control.Label
+        RealSpaceWindowsLabel           matlab.ui.control.Label
+        DiffractionWindowsLabel         matlab.ui.control.Label
         WindowResizePanel               matlab.ui.container.Panel
         WindowResizeGrid                matlab.ui.container.GridLayout
         WindowResizeTabGroup            matlab.ui.container.TabGroup
@@ -106,26 +110,10 @@ classdef Quant4DSettings < matlab.apps.App
         RealScanStepLabel               matlab.ui.control.Label
         RealScanStep                    matlab.ui.control.NumericEditField
         RealScanUnits                   matlab.ui.control.DropDown
-        MiscTab                         matlab.ui.container.Tab
-        MiscGrid                        matlab.ui.container.GridLayout
-        LiveUpdateImagesGrid            matlab.ui.container.GridLayout
-        CalculationPolicyDropDownLabel  matlab.ui.control.Label
-        CalculationPolicy               matlab.ui.control.DropDown
-        DetectorCoordinatePanel         matlab.ui.container.Panel
-        DetectorCoordinateGrid          matlab.ui.container.GridLayout
-        DetectorCoordinateSystem        matlab.ui.control.DropDown
-        DetectorCoordinatePosition      matlab.ui.control.DropDown
-        DetectorCoordinateUnit          matlab.ui.control.DropDown
-        DatasetOptionPanel              matlab.ui.container.Panel
-        DatasetOptionGrid               matlab.ui.container.GridLayout
-        SwapByteOrder                   matlab.ui.control.Button
-        SwapDiffractionXY               matlab.ui.control.Button
-        SwapRealXY                      matlab.ui.control.Button
         InfoTab                         matlab.ui.container.Tab
         InfoGrid                        matlab.ui.container.GridLayout
         DatasetInfoTextAreaLabel        matlab.ui.control.Label
         DatasetInfo                     matlab.ui.control.TextArea
-        ShowVariables                   matlab.ui.control.StateButton
         MathTab                         matlab.ui.container.Tab
         MathGrid                        matlab.ui.container.GridLayout
         MathExampleGrid                 matlab.ui.container.GridLayout
@@ -237,15 +225,17 @@ classdef Quant4DSettings < matlab.apps.App
                 app.DiffractionScaleUnits.Value = 'mrad';      % no voltage yet: 1/Å needs one
             end
             show_diffraction_scale(app)
-            want = 'mrad';
-            if app.DiffractionScaleUnits.Value == "px"
-                want = 'px';
-            end
-            if ~strcmp(app.DetectorCoordinateUnit.Value, want)
-                app.DetectorCoordinateUnit.Value = want;                    % recalculates the detectors
-                detector_coordinates_callbacks(app, struct("Source", app.DetectorCoordinateUnit, "Value", want, "EventName", "ValueChanged"));
-            end
+            detector_coordinates_callbacks(app, struct("Source", app.DiffractionScaleUnits, ...
+                "EventName", "ValueChanged"));
             app.core.MainApp.refresh_scale_bars("Diffraction")
+        end
+
+        function unit = detector_coordinate_unit(app)
+            if app.DiffractionScaleUnits.Value == "px"
+                unit = "px";
+            else
+                unit = "mrad";
+            end
         end
 
         function plot_image(app, event, id, reuseGraphics)
@@ -681,8 +671,8 @@ classdef Quant4DSettings < matlab.apps.App
 
         function to_update = to_update_image(app, event)
             % Function to determine whether to update images. Return
-            % true if any: 1) `app.CalculationPolicy.Value` is 2
-            % (active update) OR 2) `app.CalculationPolicy.Value` is 1
+            % true if any: 1) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 2
+            % (active update) OR 2) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 1
             % (reduced) and not when changing OR 3) is a manual update
             % (from update buttons or detector mode change)
             %
@@ -691,9 +681,9 @@ classdef Quant4DSettings < matlab.apps.App
             %    event (event.EventData)
             %
             % Returns:
-            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on app.CalculationPolicy and current user interactions
+            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on the toolbar policy and current user interactions
 
-            calc = app.CalculationPolicy.Value;
+            calc = app.core.MainApp.ToolbarCalculationPolicy.Value;
             to_update = calc == 2 || ...
                         (calc && app.core.MainApp.is_static_event(event)) || ...
                         event.Source == app.core.MainApp.UpdateImages || ...
@@ -1139,8 +1129,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
-        % Value changed function: DetectorCoordinatePosition, 
-        % ...and 2 other components
+        % Callback function
         function detector_coordinates_callbacks(app, event)
             % Function called when the users selects a different coordinate
             % system ("Polar" or "Cartesian"), positioning system
@@ -1157,19 +1146,19 @@ classdef Quant4DSettings < matlab.apps.App
 
             % "Polar" necessitates "Relative"
             switch event.Source
-                case app.DetectorCoordinateSystem
-                    if app.DetectorCoordinateSystem.Value == "Polar"
-                        app.DetectorCoordinatePosition.Value = "Relative";
+                case app.core.MainApp.DetectorCoordinateSystem
+                    if app.core.MainApp.DetectorCoordinateSystem.Value == "Polar"
+                        app.core.MainApp.DetectorCoordinatePosition.Value = "Relative";
                     end
                 
-                case app.DetectorCoordinatePosition
-                    if app.DetectorCoordinatePosition.Value == "Absolute"
-                        app.DetectorCoordinateSystem.Value = "Cartesian";
+                case app.core.MainApp.DetectorCoordinatePosition
+                    if app.core.MainApp.DetectorCoordinatePosition.Value == "Absolute"
+                        app.core.MainApp.DetectorCoordinateSystem.Value = "Cartesian";
                     end
             end
 
             % Set diffraction scale based on coordinates used
-            if app.DetectorCoordinateUnit.Value == "mrad"
+            if detector_coordinate_unit(app) == "mrad"
                 app.core.diff_scale = app.core.MainApp.mradPx.Value;
             else
                 % "pixels" are 1:1
@@ -1177,7 +1166,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
             
             % Set relative center of the diffraction pattern
-            if app.DetectorCoordinatePosition.Value == "Relative"
+            if app.core.MainApp.DetectorCoordinatePosition.Value == "Relative"
                 app.core.center_rel = app.core.center;
             else
                 % "Absolute" is relative to 
@@ -1189,7 +1178,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
 
             % Update UI
-            mock_event = struct("Source", app.DetectorCoordinateSystem, ...
+            mock_event = struct("Source", app.core.MainApp.DetectorCoordinateSystem, ...
                                 "EventName", "UpdateCoord");
 
             switch app.core.MainApp.Mode.Value
@@ -1203,20 +1192,9 @@ classdef Quant4DSettings < matlab.apps.App
                     app.core.MainApp.custom_detector_callbacks(mock_event)
             end
 
-            % Detector units set elsewhere (a reset): the Scale unit follows
-            if (app.DetectorCoordinateUnit.Value == "px") ~= (app.DiffractionScaleUnits.Value == "px")
-                if app.DetectorCoordinateUnit.Value == "px"
-                    app.DiffractionScaleUnits.Value = 'px';
-                else
-                    app.DiffractionScaleUnits.Value = 'mrad';
-                end
-                show_diffraction_scale(app)
-                app.core.MainApp.refresh_scale_bars("Diffraction")
-            end
         end
 
-        % Button pushed function: SwapByteOrder, SwapDiffractionXY, 
-        % ...and 1 other component
+        % Callback function
         function dataset_options_callbacks(app, event)
             % Function called when the user request a swap of data byte
             % ordering (i.e. big endian -> little endian), real space x,y
@@ -1231,7 +1209,7 @@ classdef Quant4DSettings < matlab.apps.App
             %    None
 
             switch event.Source
-                case app.SwapByteOrder % Swap byte-order
+                case app.core.MainApp.SwapByteOrderMenu % Swap byte-order
                     message = "Swapping byte order ...";
                     app.core.tmp_variables.progress_dialog = app.core.MainApp.progress_dialog(sprintf("\n%s\n",message), "Byte Order Swap");
 
@@ -1264,12 +1242,12 @@ classdef Quant4DSettings < matlab.apps.App
                     
                     % Run the process again if selected "No ....."
                     if startsWith(selection, "No")
-                        dataset_options_callbacks(app,struct("Source",app.SwapByteOrder,"EventName", ""))
+                        dataset_options_callbacks(app,struct("Source",app.core.MainApp.SwapByteOrderMenu,"EventName", ""))
                     end
 
-                case {app.SwapDiffractionXY app.SwapRealXY}
+                case {app.core.MainApp.SwapDiffractionXYMenu app.core.MainApp.SwapRealspaceXYMenu}
                     % Diffraction or real-space
-                    if event.Source.Tag == "Diffraction"
+                    if event.Source == app.core.MainApp.SwapDiffractionXYMenu
                         unit = "pixels";
                     else
                         % Delete all Real-space ROIs;
@@ -1364,7 +1342,7 @@ classdef Quant4DSettings < matlab.apps.App
             app.core.MainApp.mock_UI_callbacks(app.core.MainApp.UpdateImages)
         end
 
-        % Button pushed function: ShowCoMMagnitudeWindow, 
+        % Callback function: ShowCoMMagnitudeWindow, 
         % ...and 13 other components
         function show_window(app, event)
             % Function called when the user presses any of the Show*Window
@@ -1396,16 +1374,18 @@ classdef Quant4DSettings < matlab.apps.App
                                                   "PreviousValue", app.DisplayMaskOpacitySpinner.Value))
                 
                 otherwise
-                    % All other `app.Show***Window`
-                    id = event.Source.Tag;
-                    figure(app.core.figures.(id))
-                    %movegui(app.figures.(id))
-
-                    % If `id` is one of the available images, select it
-                    if ~app.DisplayLock.Value && ...
-                       ~strcmp(app.DisplayImage.Value, id) && ...
-                       ismember(id, app.DisplayImage.ItemsData)
-                        app.core.MainApp.mock_UI_callbacks(app.DisplayImage, id)
+                    id = string(event.Source.Tag);
+                    window = app.core.figures.(id);
+                    if event.Source.Value
+                        app.core.MainApp.keep_window_on_screen(window)
+                        window.Visible = "on";
+                        figure(window)
+                        if ~app.DisplayLock.Value && app.DisplayImage.Value ~= id && ...
+                                ismember(id, app.DisplayImage.ItemsData)
+                            app.core.MainApp.mock_UI_callbacks(app.DisplayImage, id)
+                        end
+                    else
+                        window.Visible = "off";
                     end
             end
 
@@ -1496,7 +1476,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
-        % Callback function: ShowVariables, VariablesTree
+        % Selection changed function: VariablesTree
         function variable_viewer(app, event)
             % Function used to display or hide the variable viewer treenode
             % in the Settings UI. 
@@ -1508,21 +1488,12 @@ classdef Quant4DSettings < matlab.apps.App
             % Returns:
             %    None
 
-            switch app.ShowVariables.Value
-                case true
-                    quant4d.setTabEnabled(app.VariablesTab, true)
-                    app.ShowVariables.Text = "Hide all variables";
-                    app.SettingsTabGroup.SelectedTab = app.VariablesTab;
-                case false
-                    quant4d.setTabEnabled(app.VariablesTab, false)
-                    app.ShowVariables.Text = "Show all variables";
-            end
-            % Only build/refresh the tree while it is shown. Nodes created while the tab is disabled and the
-            % window has never been drawn (Quant4D's startup call) are never drawn, and once they are reused the
-            % whole tree stops drawing, so the tree is filled on the first "Show all variables" instead.
-            if ~app.ShowVariables.Value
+            showing = logical(app.core.MainApp.debugShowAllVariablesMenu.Checked);
+            quant4d.setTabEnabled(app.VariablesTab, showing)
+            if ~showing
                 return
             end
+            app.SettingsTabGroup.SelectedTab = app.VariablesTab;
 
             % Get currently selected node
             selectedNode = app.VariablesTree.SelectedNodes;
@@ -1713,11 +1684,6 @@ classdef Quant4DSettings < matlab.apps.App
         % Button pushed function: Evaluate
         function custom_detector_callbacks(app, event)
             app.core.MainApp.custom_detector_callbacks(event)
-        end
-
-        % Value changed function: CalculationPolicy
-        function update_images(app, event)
-            app.core.MainApp.update_images(event)
         end
     end
 

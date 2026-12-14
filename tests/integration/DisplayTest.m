@@ -101,11 +101,33 @@ classdef DisplayTest < q4dtest.AppTestCase
         end
 
         function shortcutsWorkInImageWindows(tc)
-            % F5, Ctrl+O, Ctrl+S: the same in every window
-            f = tc.App.core.figures.Real;
-            f.KeyPressFcn(f, struct("Key", "o", "Character", char(15), "Modifier", {{'control'}}));
+            app = tc.App;
+            f = app.core.figures.Real;
+            send = @(key, modifiers) f.KeyPressFcn(f, struct("Key", key, "Character", '', "Modifier", {modifiers}));
+
+            exporter = app.core.ExportApp;
+            exporter.SaveDirectoryPath.Value = char(tc.TempDir);
+            exporter.SaveImageList.Value = {'Real'};
+            exporter.SaveImagePNG.Value = true;
+            exporter.SaveImageTIFF.Value = false;
+            send('s', {'control','shift'});
+            tc.verifyNotEmpty(dir(fullfile(tc.TempDir, '*.png')));
+            tc.verifyEqual(string(app.core.figures.Save.Visible), "off");
+
+            send('o', {'control'});
             drawnow
-            tc.verifyEqual(string(tc.App.core.figures.Import.Visible), "on");
+            importer = app.core.ImportApp;
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
+            tc.verifyFalse(importer.SwapDataset.Value);
+            tc.uiPress(importer.CancelImport);
+            send('o', {'control','shift'});
+            drawnow
+            tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
+            % The swap option is armed by the shortcut and checked once a compatible file is selected.
+            replacement = q4dtest.writeHDF5(fullfile(tc.TempDir, "replacement.h5"), tc.Data);
+            tc.uiType(importer.ImportFilePath, char(replacement));
+            tc.verifyTrue(logical(importer.SwapDataset.Enable));
+            tc.verifyTrue(importer.SwapDataset.Value);
         end
 
         function scrollWheelZoomInEveryWindow(tc)
