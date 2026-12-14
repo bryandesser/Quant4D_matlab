@@ -7,7 +7,7 @@
 .. |push-actions-badge| image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg
   :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml
 
-|zenodo-badge||matlab-badge||gh-badge||push-actions-badge|
+|zenodo-badge| |matlab-badge| |gh-badge| |push-actions-badge|
 
 .. _index:
 
