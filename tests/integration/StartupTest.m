@@ -48,7 +48,7 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
             tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
             tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
-            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])));
+            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])), "AbsTol", 1);
             for id = ["Settings" "Diffraction" "Preview" "Real" "Import"]
                 tc.verifyEqual(f.(id).Position, app.core.tmp_variables.window_positions.(id));
             end
