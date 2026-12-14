@@ -8,32 +8,28 @@ on:
 jobs:
   run-push-actions:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      
       - name: Checkout repo
         uses: actions/checkout@v4
-      
-      - name: run auto_readme.py
-        run: python ./.github/workflows/auto_readme.py
-      
-      - name: commit files
-        id: commit
+
+      - name: Set up Pandoc
+        uses: pandoc/actions/setup@v1
+        with:
+          version: '3.8'
+
+      - name: Generate README.md
+        run: python .github/workflows/auto_readme.py
+
+      - name: Commit and push README.md if changed
         run: |
+          git add -- README.md
+          if git diff --cached --quiet -- README.md; then
+            exit 0
+          fi
           git config --local user.email "action@github.com"
           git config --local user.name "github-actions"
-          git add --all
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "push=false" >> $GITHUB_OUTPUT
-          elif [ "$(git diff --quiet) -ne 0" ]; then
-            git commit -m "Update README.rst" -a
-            echo "push=true" >> $GITHUB_OUTPUT
-          else
-            echo "push=false" >> $GITHUB_OUTPUT
-          fi
+          git commit -m "Update README.md" -- README.md
+          git push
         shell: bash
-
-      - name: Push changes
-        if: steps.commit.outputs.push == 'true'
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
