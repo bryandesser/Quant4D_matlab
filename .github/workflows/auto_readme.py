@@ -10,7 +10,7 @@ with open(file = "./README.rst", mode = "w") as outfile:
     outfile.write("  :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml\n")
     outfile.write(".. |push-actions-badge| image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg\n")
     outfile.write("  :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml\n\n")
-    outfile.write("|zenodo-badge||matlab-badge||gh-badge||push-actions-badge|\n\n")
+    outfile.write("|zenodo-badge| |matlab-badge| |gh-badge| |push-actions-badge|\n\n")
 
     # start with index page, make sure the Table of Contents toc tree is not
     # included
