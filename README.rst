@@ -1,12 +1,13 @@
-.. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.25180360.svg
+.. |zenodo-badge|:: https://zenodo.org/badge/DOI/10.5281/zenodo.25180360.svg
   :target: https://doi.org/10.5281/zenodo.25180360
-
-.. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg
+.. |matlab-badge|:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg
   :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml
-.. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg
+.. |gh-badge|:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg
   :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml
-.. image:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg
+.. |push-action-badge|:: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg
   :target: https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml
+
+|zenodo-badge||matlab-badge||gh-badge||push-action-badge|
 
 .. _index:
 
