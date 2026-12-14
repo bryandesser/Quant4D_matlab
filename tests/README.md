@@ -2,10 +2,14 @@
 
 Same layout as the Python repo's `tests/`, built on `matlab.unittest` / `matlab.uitest`.
 
+The GUI integration tests require MATLAB R2026b or later. Keep the main app's
+code in `src/Quant4D.m` alongside its layout in `src/Quant4D.xml`. Settings,
+Import, and Export use the same paired plain-text format.
+
 ```
 buildfile.m                     buildtool tasks: check, testUnit, test, testGPU
 .github/workflows/matlab-tests.yml
-src/+quant4d/                   pure maths extracted from the .mlapp: readRaw, readHDF5,
+src/+quant4d/                   file readers and numerical functions: readRaw, readHDF5,
                                 radialBins/binRange, centerOfMass, segmentMasks/Centroids,
                                 dpcCoM, integrateCoM, minimizeCurl, guessScanShape, ...
 src/+quant4d/+internal/         helpers for those (not API)

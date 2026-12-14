@@ -1,6 +1,6 @@
 classdef PhysicsTest < matlab.unittest.TestCase
     %PHYSICSTEST  Pure maths, no GUI (Python equivalent: tests/unit/test_compute.py).
-    %   Covers the functions extracted from the .mlapp into src/+quant4d.
+    %   Covers numerical functions in src/+quant4d.
 
     methods (TestClassSetup)
         function addSrc(tc)

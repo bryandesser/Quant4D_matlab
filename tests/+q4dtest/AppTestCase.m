@@ -269,8 +269,8 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
         end
 
         function app = newApp()
-            % Launch the app under test: Quant4D (the .mlapp) by default, or another class
-            % named in the QUANT4D_APP environment variable, e.g. to test an exported copy:
+            % Launch Quant4D from the paired Quant4D.m and Quant4D.xml files by default.
+            % Set QUANT4D_APP to test another app class on the MATLAB path:
             %     setenv("QUANT4D_APP", "Quant4D_exported"); runtests("tests")
             name = string(getenv("QUANT4D_APP"));
             if name == ""
