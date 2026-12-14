@@ -1,6 +1,7 @@
-[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15493503.svg)](https://doi.org/10.5281/zenodo.15493503) [![MATLAB tests](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml) [![GitHub Pages](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml) [![Automatic push actions](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)
-
 # Welcome to the Quant4D documentation
+<img src="src/icons/windows/app.png" alt="Quant4D MATLAB app icon" width="112" align="right">
+
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15493503.svg)](https://doi.org/10.5281/zenodo.15493503) [![MATLAB tests](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml) [![GitHub Pages](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml) [![Automatic push actions](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)
 
 Quant4D is an open source graphical interface for quickly and intuitively
 opening, interacting with, and performing basic analysis of 4D-STEM data.

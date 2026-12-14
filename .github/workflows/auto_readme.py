@@ -32,7 +32,10 @@ def main():
     installation = (DOCS_SOURCE / "installation.rst").read_text(encoding="utf-8")
     acknowledgement = (DOCS_SOURCE / "acknowledgement.rst").read_text(encoding="utf-8")
 
+    title, _, overview = to_markdown(introduction).partition("\n\n")
     sections = [
+        f'{title}\n<img src="src/icons/windows/app.png" alt="Quant4D MATLAB app icon" '
+        'width="112" align="right">',
         "[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15493503.svg)]"
         "(https://doi.org/10.5281/zenodo.15493503)"
         " [![MATLAB tests](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg)]"
@@ -41,7 +44,7 @@ def main():
         "(https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml)"
         " [![Automatic push actions](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)]"
         "(https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)",
-        to_markdown(introduction),
+        overview,
         "## Documentation\n\n"
         "Quant4D documentation is available at "
         "[quant4d-matlab.readthedocs.io](https://quant4d-matlab.readthedocs.io/en/latest).",
