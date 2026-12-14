@@ -1,4 +1,4 @@
-name: Automatic push actions
+name: Push actions
 
 on:
   push:
