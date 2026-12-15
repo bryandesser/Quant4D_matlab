@@ -149,6 +149,11 @@ classdef Quant4DSettings < matlab.apps.App
                 end
             end
             if tab.Parent ~= parent
+                if show
+                    % Let the renderer initialise the tab in its current group.
+                    app.BlankTabGroup.SelectedTab = tab;
+                    drawnow nocallbacks
+                end
                 tab.Parent = parent;
             end
         end

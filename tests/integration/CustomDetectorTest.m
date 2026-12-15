@@ -83,7 +83,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             settings = app.core.SettingsApp;
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
             tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
-            tc.verifyEqual(string(settings.BlankTabGroup.Visible), "off");
+            tc.verifyGreaterThan(settings.BlankTabGroup.Position(1), settings.Settings_Fig.Position(3));
 
             tc.uiPress(app.debugShowAllVariablesMenu);
             tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);

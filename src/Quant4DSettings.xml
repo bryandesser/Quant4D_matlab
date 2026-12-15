@@ -1078,7 +1078,6 @@
             <TabGroup name='BlankTabGroup'>
                 <AutoResizeChildren>'off'</AutoResizeChildren>
                 <Position>[437 0 376 601]</Position>
-                <Visible>'off'</Visible>
                 <Children>
                     <Tab name='BlankTab'>
                         <AutoResizeChildren>'off'</AutoResizeChildren>

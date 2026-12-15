@@ -6642,6 +6642,7 @@ classdef Quant4D < matlab.apps.App
                         end
                         settings = app.core.SettingsApp;
                         settings.MathFormula.Value = user_data.Math;
+                        settings.Settings_Fig.Visible = "on";
                         settings.set_optional_tab(settings.MathTab, true)
                         open_settings_tab(app, settings.MathTab)
                 end
@@ -7378,6 +7379,9 @@ classdef Quant4D < matlab.apps.App
                         "About Quant4D", "Icon", "info");
                 case app.debugShowAllVariablesMenu
                     showing = ~logical(event.Source.Checked);
+                    if showing
+                        settings.Settings_Fig.Visible = "on";
+                    end
                     settings.set_optional_tab(settings.VariablesTab, showing)
                     event.Source.Checked = showing;
                     if showing
