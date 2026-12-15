@@ -125,11 +125,23 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(app.TransBeamR.Layout.Row, app.TransBeamRSpinner.Layout.Row);
             tc.verifyEqual(app.RealXLabel.Text, 'Frame X');
 
+            tc.verifyEqual(app.Quant4D_Fig.Position(3), 378);
+            tc.verifyGreaterThan(app.ModeMenuButton.Position(3), 120);
+            tc.verifyGreaterThan(app.TransBeamR.Position(3), 30);
             tc.verifyFalse(any(string({settings.SettingsTabGroup.Children.Title}) == "Misc"));
-            tc.uiChoose(app.ToolbarCalculationPolicy, "Passive");
-            tc.verifyFalse(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
-            tc.uiChoose(app.ToolbarCalculationPolicy, "Reduced");
-            tc.verifyTrue(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
+            tc.verifyEqual(app.CalculationPolicyMenu.Parent, app.SettingsMenu);
+            tc.verifyEqual(string(app.CalculationActiveMenu.Checked), "on");
+            moving = struct("Source", app.TransBeamX, "EventName", "ValueChanging");
+            finished = struct("Source", app.TransBeamX, "EventName", "ValueChanged");
+            tc.uiPress(app.CalculationPassiveMenu);
+            tc.verifyFalse(settings.to_update_image(finished));
+            tc.uiPress(app.CalculationReducedMenu);
+            tc.verifyFalse(settings.to_update_image(moving));
+            tc.verifyTrue(settings.to_update_image(finished));
+            tc.verifyEqual(string(app.CalculationPassiveMenu.Checked), "off");
+            tc.verifyEqual(string(app.CalculationReducedMenu.Checked), "on");
+            tc.uiPress(app.CalculationActiveMenu);
+            tc.verifyTrue(settings.to_update_image(moving));
 
             tc.uiPress(app.debugShowAllVariablesMenu);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.VariablesTab);

@@ -101,6 +101,10 @@ Main Window
 Use the **Detector** menu in the main window to select a mode. The
 **Dataset** menu opens Import and, once data is loaded, offers dataset
 information and dataset swapping.
+
+Use **Settings > Calculation Policy** to choose when images update. **Active**
+updates during interaction, **Reduced** updates when the interaction ends, and
+**Passive** updates on demand with Refresh (F5) or when changing detector mode.
  
 * **Import Preview**: for previewing individual diffraction frames before
   importing the entire dataset.
@@ -174,10 +178,6 @@ Misc Tab
     :align: left
     :scale: 50%
 
-* **Calculation Policy**: Active automatically updates all image displays as the
-  user interacts with the GUI; Reduced updates all image displays after the user
-  is finished interacting with the GUI; Passive only updates image displays when
-  the user clicks the Refresh button on the Main Window.
 * **Detector coordinate options**: Polar or cartesian coordinates; locations
   displayed in absolute or relative to transmitted beam center; pixel or angular
   units.

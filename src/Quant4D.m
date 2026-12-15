@@ -22,6 +22,10 @@ classdef Quant4D < matlab.apps.App
         SettingsMenu                    matlab.ui.container.Menu
         PreferencesMenu                 matlab.ui.container.Menu
         DatasetInfoMenu                 matlab.ui.container.Menu
+        CalculationPolicyMenu           matlab.ui.container.Menu
+        CalculationActiveMenu           matlab.ui.container.Menu
+        CalculationReducedMenu          matlab.ui.container.Menu
+        CalculationPassiveMenu          matlab.ui.container.Menu
         ThemeMenu                       matlab.ui.container.Menu
         MatchSystemMenu                 matlab.ui.container.Menu
         LightMenu                       matlab.ui.container.Menu
@@ -59,7 +63,6 @@ classdef Quant4D < matlab.apps.App
         BrightnessButton                matlab.ui.control.Button
         ModeMenuButton                  matlab.ui.control.Button
         Mode                            matlab.ui.control.DropDown
-        ToolbarCalculationPolicy        matlab.ui.control.DropDown
         ShowImportWindow                matlab.ui.control.Button
         ShowSaveWindow                  matlab.ui.control.Button
         AutoSaveImage                   matlab.ui.control.Button
@@ -263,6 +266,10 @@ classdef Quant4D < matlab.apps.App
         core                            quant4d.Session
         custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
+    end
+
+    properties (SetAccess = private)
+        CalculationPolicy (1,1) double = 2
     end
 
     properties (Access = private)
@@ -1284,6 +1291,7 @@ classdef Quant4D < matlab.apps.App
                 child.Enable = app.core.enabled && (hasData || mode == "Preview");
             end
             ready = app.core.enabled;
+            app.CalculationPolicyMenu.Enable = ready;
             set([app.ImportDatasetMenu, app.OpenDataCubeMenu, app.SaveImagesMenu, ...
                  app.PreferencesMenu, app.debugImportFileMenu, app.debugShowAllVariablesMenu], "Enable", ready)
             set([app.DatasetInfoMenu, app.SwapDatasetMenu, app.DatasetOperationsMenu, ...
@@ -3289,7 +3297,7 @@ classdef Quant4D < matlab.apps.App
             % Other UIs can be enabled in Import Preview Mode
             set([app.ShowImportWindow; app.ShowSaveWindow; app.AutoSaveImage; ...
                  app.UpdateImages; app.BrightnessButton; app.ShowSettingsWindow; ...
-                 app.ToolbarCalculationPolicy; app.ModePanel], "Enable", logical(state))
+                 app.ModePanel], "Enable", logical(state))
 
             % The Settings, Save/Export and Import apps follow through the core's event
             app.core.set_enabled(state)
@@ -6808,7 +6816,7 @@ classdef Quant4D < matlab.apps.App
                 end
 
                 % Update Detail Table with coordinate options, with maybe reduced calculation policy
-                if is_static_event(app, event) || app.ToolbarCalculationPolicy.Value == 2
+                if is_static_event(app, event) || app.CalculationPolicy == 2
                     if ~isempty(p1)
                         p1t = p1(:, 1:2);
                     end
@@ -7240,50 +7248,23 @@ classdef Quant4D < matlab.apps.App
 
         end
 
-        % Callback function: ToolbarCalculationPolicy, UpdateImages
+        % Button pushed function: UpdateImages
         function update_images(app, event)
-            % Function called when the user changes the CalculationPolicy
-            % (`Active`, `Reduced` or `Passive`) or explicitly refreshes
-            % the images (can also be called programmatically). 
-            % 
-            % Parameters:
-            %    app (Quant4D)
-            %    event (event.EventData)
-            %
-            % Returns:
-            %    None
+            switch app.Mode.Value
+                case "Preview"
+                    preview_callbacks(app, event)
+                case "Alignment"
+                    transmitted_beam_callbacks(app, event)
+                case {"Annular", "CoM", "DPC"}
+                    annular_detector_callbacks(app, event)
+                case "Virtual"
+                    virtual_aperture_callbacks(app, event)
+                case "Custom"
+                    custom_detector_callbacks(app, event)
+            end
 
-            switch event.Source
-                case app.ToolbarCalculationPolicy
-                    % Update once if not passive
-                    if event.Value
-                        mock_UI_callbacks(app, app.UpdateImages);
-                    end
-
-                case app.UpdateImages
-                    % Calculate and update all images by triggering
-                    % detector callbacks
-                    switch app.Mode.Value
-                        case "Preview"
-                            preview_callbacks(app, event)
-
-                        case "Alignment"
-                            transmitted_beam_callbacks(app, event)
-                        
-                        case {'Annular' 'CoM' 'DPC'}
-                            annular_detector_callbacks(app, event)
-                        
-                        case "Virtual"
-                            virtual_aperture_callbacks(app, event)
-                        
-                        case "Custom"
-                            custom_detector_callbacks(app, event)
-                    end
-
-                    % Trigger real-space ROI callbacks
-                    if app.Mode.Value ~= "Preview"
-                        realspace_ROI_callbacks(app, event)
-                    end
+            if app.Mode.Value ~= "Preview"
+                realspace_ROI_callbacks(app, event)
             end
         end
 
@@ -7357,6 +7338,17 @@ classdef Quant4D < matlab.apps.App
                     open_settings_tab(app, settings.SettingsTabGroup.SelectedTab)
                 case app.DatasetInfoMenu
                     open_settings_info(app)
+                case {app.CalculationActiveMenu, app.CalculationReducedMenu, app.CalculationPassiveMenu}
+                    if event.Source.Checked
+                        return
+                    end
+                    app.CalculationPolicy = str2double(event.Source.Tag);
+                    for item = reshape(app.CalculationPolicyMenu.Children, 1, [])
+                        item.Checked = item == event.Source;
+                    end
+                    if app.CalculationPolicy > 0
+                        mock_UI_callbacks(app, app.UpdateImages)
+                    end
                 case app.CustomApertureMathsMenu
                     if ~app.CustomApertureMathsMenu.Enable || app.Mode.Value ~= "Custom"
                         return

@@ -15,6 +15,13 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
             tool = app.core.analysis.Diffraction.LineProfile;
             tc.verifyEqual(tool.Mode, "Line Profile")
             tc.verifyEqual(string(tool.ROI.Tag), "LineProfileROI")
+            arrow = findobj(app.core.image_axes.Diffraction, Tag="LineProfileArrow");
+            tc.verifyEqual([arrow.XData(1), arrow.YData(1)], tool.ROI.Position(2,:))
+            tc.verifyLessThan(mean(arrow.XData(2:3)), arrow.XData(1))
+            tool.ROI.Position = flipud(tool.ROI.Position);
+            app.refresh_image_analysis("Diffraction", true)
+            tc.verifyEqual([arrow.XData(1), arrow.YData(1)], tool.ROI.Position(2,:))
+            tc.verifyGreaterThan(mean(arrow.XData(2:3)), arrow.XData(1))
             line = findobj(tool.Figure, "Type", "line");
             oldValues = line.YData;
             app.core.images.Diffraction = app.core.images.Diffraction + 10;
@@ -31,6 +38,7 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
             tc.verifyTrue(isvalid(tool))
             app.unload_data()
             tc.verifyFalse(isvalid(tool))
+            tc.verifyFalse(isgraphics(arrow))
             tc.verifyFalse(isvalid(transform))
         end
 

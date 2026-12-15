@@ -671,8 +671,8 @@ classdef Quant4DSettings < matlab.apps.App
 
         function to_update = to_update_image(app, event)
             % Function to determine whether to update images. Return
-            % true if any: 1) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 2
-            % (active update) OR 2) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 1
+            % true if any: 1) `app.core.MainApp.CalculationPolicy` is 2
+            % (active update) OR 2) `app.core.MainApp.CalculationPolicy` is 1
             % (reduced) and not when changing OR 3) is a manual update
             % (from update buttons or detector mode change)
             %
@@ -681,9 +681,9 @@ classdef Quant4DSettings < matlab.apps.App
             %    event (event.EventData)
             %
             % Returns:
-            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on the toolbar policy and current user interactions
+            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on the calculation policy and current user interactions
 
-            calc = app.core.MainApp.ToolbarCalculationPolicy.Value;
+            calc = app.core.MainApp.CalculationPolicy;
             to_update = calc == 2 || ...
                         (calc && app.core.MainApp.is_static_event(event)) || ...
                         event.Source == app.core.MainApp.UpdateImages || ...

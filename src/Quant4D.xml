@@ -4,7 +4,7 @@
         <AutoResizeChildren>'off'</AutoResizeChildren>
         <CloseRequestFcn>close_function</CloseRequestFcn>
         <Name>'Quant4D'</Name>
-        <Position>[1 1 485 575]</Position>
+        <Position>[1 1 378 575]</Position>
         <Children>
             <Menu name='FileMenu'>
                 <Text>'File'</Text>
@@ -68,6 +68,28 @@
                     <Menu name='DatasetInfoMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Dataset Info'</Text>
+                    </Menu>
+                    <Menu name='CalculationPolicyMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Calculation Policy'</Text>
+                        <Children>
+                            <Menu name='CalculationActiveMenu'>
+                                <Checked>'on'</Checked>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Tag>'2'</Tag>
+                                <Text>'Active'</Text>
+                            </Menu>
+                            <Menu name='CalculationReducedMenu'>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Tag>'1'</Tag>
+                                <Text>'Reduced'</Text>
+                            </Menu>
+                            <Menu name='CalculationPassiveMenu'>
+                                <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
+                                <Tag>'0'</Tag>
+                                <Text>'Passive'</Text>
+                            </Menu>
+                        </Children>
                     </Menu>
                     <Menu name='ThemeMenu'>
                         <Separator>'on'</Separator>
@@ -984,7 +1006,7 @@
                                                             <Column>6</Column>
                                                             <Row>1</Row>
                                                         </Layout>
-                                                        <Text>'Outer Radius'</Text>
+                                                        <Text>'Outer'</Text>
                                                     </Label>
                                                     <StateButton name='AnnularRadiusLink'>
                                                         <Icon>'link.svg'</Icon>
@@ -1034,7 +1056,7 @@
                                                             <Column>2</Column>
                                                             <Row>1</Row>
                                                         </Layout>
-                                                        <Text>'Inner Radius'</Text>
+                                                        <Text>'Inner'</Text>
                                                     </Label>
                                                 </Children>
                                             </GridLayout>
@@ -1765,7 +1787,7 @@
                                 <Children>
                                     <GridLayout name='RealGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{24, '1x', 228, 24, 24}</ColumnWidth>
+                                        <ColumnWidth>{24, '1x', 188, 24, 24}</ColumnWidth>
                                         <Padding>[0 0 0 4]</Padding>
                                         <RowHeight>{24}</RowHeight>
                                         <RowSpacing>4</RowSpacing>
@@ -1790,7 +1812,7 @@
                                             </DropDown>
                                             <GridLayout name='RealROIGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{8, 57, '1x', 13, '1x'}</ColumnWidth>
+                                                <ColumnWidth>{0, 51, '1x', 13, '1x'}</ColumnWidth>
                                                 <Layout>
                                                     <Column>3</Column>
                                                     <Row>1</Row>
@@ -1928,7 +1950,7 @@
                     </Panel>
                     <GridLayout name='ShortcutButtonGrid'>
                         <ColumnSpacing>1</ColumnSpacing>
-                        <ColumnWidth>{28, 7, 28, 28, 7, 28, 107, 7, 28, 28, 7, '1x'}</ColumnWidth>
+                        <ColumnWidth>{28, 7, 28, 28, 7, 28, 7, 28, 28, 7, '1x'}</ColumnWidth>
                         <Layout>
                             <Column>1</Column>
                             <Row>1</Row>
@@ -1940,7 +1962,7 @@
                             <StateButton name='ShowSettingsWindow'>
                                 <Icon>'settings.svg'</Icon>
                                 <Layout>
-                                    <Column>10</Column>
+                                    <Column>9</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Tag>'Settings'</Tag>
@@ -1992,22 +2014,11 @@
                                 <Text>''</Text>
                                 <Tooltip>'Import Data'</Tooltip>
                             </Button>
-                            <DropDown name='ToolbarCalculationPolicy'>
-                                <Items>{'Active', 'Reduced', 'Passive'}</Items>
-                                <ItemsData>[2 1 0]</ItemsData>
-                                <Layout>
-                                    <Column>7</Column>
-                                    <Row>1</Row>
-                                </Layout>
-                                <Tooltip>'Calculation policy: Active updates during interaction, Reduced when it finishes, and Passive on demand.'</Tooltip>
-                                <Value>2</Value>
-                                <ValueChangedFcn>update_images</ValueChangedFcn>
-                            </DropDown>
                             <DropDown name='Mode'>
                                 <Items>{'Import', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
                                 <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
                                 <Layout>
-                                    <Column>12</Column>
+                                    <Column>11</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Tooltip>'Diffraction Detector Mode'</Tooltip>
@@ -2021,7 +2032,7 @@
                                 <FontWeight>'bold'</FontWeight>
                                 <HorizontalAlignment>'left'</HorizontalAlignment>
                                 <Layout>
-                                    <Column>12</Column>
+                                    <Column>11</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>'Import ▾'</Text>
@@ -2031,7 +2042,7 @@
                                 <ButtonPushedFcn>open_display_settings</ButtonPushedFcn>
                                 <Icon>'brightnessContrast.svg'</Icon>
                                 <Layout>
-                                    <Column>9</Column>
+                                    <Column>8</Column>
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
