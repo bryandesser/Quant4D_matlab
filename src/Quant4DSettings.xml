@@ -817,8 +817,8 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMMagnitudeWindow'>
                                                                                         <Layout>
-                                                                                            <Column>3</Column>
-                                                                                            <Row>1</Row>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMMag'</Tag>
                                                                                         <Text>'|CoM|'</Text>
@@ -827,11 +827,11 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseWindow'>
                                                                                         <Layout>
-                                                                                            <Column>4</Column>
-                                                                                            <Row>1</Row>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMPh'</Tag>
-                                                                                        <Text>'CoM φ'</Text>
+                                                                                        <Text>'CoM ψ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
@@ -841,25 +841,25 @@
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMPhMag'</Tag>
-                                                                                        <Text>'|CoM| φ'</Text>
+                                                                                        <Text>'|CoM| ψ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowColorWheelWindow'>
                                                                                         <Icon>'colorwheel.png'</Icon>
                                                                                         <Layout>
-                                                                                            <Column>2</Column>
+                                                                                            <Column>4</Column>
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'ColorWheel'</Tag>
-                                                                                        <Text>'φ'</Text>
+                                                                                        <Text>'Colorwheel'</Text>
                                                                                         <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowdCoMWindow'>
                                                                                         <Layout>
-                                                                                            <Column>3</Column>
-                                                                                            <Row>2</Row>
+                                                                                            <Column>4</Column>
+                                                                                            <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Tag>'dCoM'</Tag>
                                                                                         <Text>'dCoM'</Text>
@@ -868,8 +868,8 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowiCoMWindow'>
                                                                                         <Layout>
-                                                                                            <Column>4</Column>
-                                                                                            <Row>2</Row>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Tag>'iCoM'</Tag>
                                                                                         <Text>'iCoM'</Text>

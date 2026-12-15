@@ -1173,8 +1173,13 @@ classdef Quant4DSettings < matlab.apps.App
                 app.core.center_rel = [0 0];
             end
             
-            if event.Source == app.core.MainApp.AnnularStep && ~strcmp(app.core.MainApp.Mode.Value,'Alignment')
-                app.core.MainApp.annular_detector_callbacks(event)
+            main = app.core.MainApp;
+            if event.Source == main.AnnularStep
+                app.core.previous_values.annular_step_manual = true;
+            end
+            if any(event.Source == [main.AnnularStep, main.mradPx]) && ...
+                    ismember(main.Mode.Value, ["Annular", "CoM", "DPC"])
+                main.annular_detector_callbacks(event)
             end
 
             % Update UI
@@ -1290,7 +1295,13 @@ classdef Quant4DSettings < matlab.apps.App
                 otherwise
                     app.DatasetInfo.Value = app.core.MainApp.get_import_info();
                     
-                    % Check data NaN/Inf, ask whether to sway byte-order
+                    % A preview/import choice also applies to the alignment image
+                    % of the dataset just read from this file.
+                    importer = app.core.ImportApp;
+                    if importer.NonfiniteChoice ~= "" && ...
+                            strcmp(importer.ImportFilePath.Value, app.core.dataset_parameters.file_path)
+                        return
+                    end
                     selection = app.core.MainApp.check_NaN(app.core.images.Diffraction, false);
                     if strcmp(selection,'Set NaNs to 0')
                         app.core.MainApp.clean_dataset_nonfinite()

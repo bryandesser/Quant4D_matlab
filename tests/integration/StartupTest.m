@@ -48,7 +48,10 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
             tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
             tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
-            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])), "AbsTol", 1);
+            importPosition = f.Import.Position;
+            importCenter = importPosition(1:2) + importPosition(3:4)/2;
+            importCenter(2) = importCenter(2) + app.window_top_inset(f.Import)/2;
+            tc.verifyEqual(importCenter, screen(1:2) + screen(3:4)/2, "AbsTol", 2);
             if ispc
                 % OuterPosition can omit the native frame at fractional display scaling.
                 for window = [app.Quant4D_Fig f.Settings f.Diffraction f.Real f.Preview f.Import]
@@ -181,7 +184,7 @@ classdef StartupTest < q4dtest.AppTestCase
 
         function f5KeyDoesNotErrorBeforeImport(tc)
             fig = tc.App.Quant4D_Fig;
-            tc.verifyWarningFree(@() fig.KeyPressFcn(fig, struct("Key", "f5", "Modifier", {{}})));
+            tc.verifyWarningFree(@() fig.WindowKeyPressFcn(fig, struct("Key", "f5", "Modifier", {{}})));
         end
     end
 end

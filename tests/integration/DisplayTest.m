@@ -103,7 +103,7 @@ classdef DisplayTest < q4dtest.AppTestCase
         function shortcutsWorkInImageWindows(tc)
             app = tc.App;
             f = app.core.figures.Real;
-            send = @(key, modifiers) f.KeyPressFcn(f, struct("Key", key, "Character", '', "Modifier", {modifiers}));
+            send = @(key, modifiers) f.WindowKeyPressFcn(f, struct("Key", key, "Character", '', "Modifier", {modifiers}));
 
             exporter = app.core.ExportApp;
             exporter.SaveDirectoryPath.Value = char(tc.TempDir);
@@ -128,6 +128,46 @@ classdef DisplayTest < q4dtest.AppTestCase
             tc.uiType(importer.ImportFilePath, char(replacement));
             tc.verifyTrue(logical(importer.SwapDataset.Enable));
             tc.verifyTrue(importer.SwapDataset.Value);
+        end
+
+        function sharedWindowShortcutsMatchMomentButtonOrder(tc)
+            app = tc.App;
+            tc.chooseMode("Center of Mass");
+            windows = app.core.figures;
+            settings = app.core.SettingsApp;
+            tc.uiPress(app.ShowSettingsWindow);
+            settingsButtons = [settings.ShowCoMXWindow, settings.ShowCoMYWindow, ...
+                settings.ShowiCoMWindow, settings.ShowdCoMWindow, settings.ShowCoMPhaseMagnitudeWindow, ...
+                settings.ShowCoMMagnitudeWindow, settings.ShowCoMPhaseWindow, settings.ShowColorWheelWindow];
+            shortcuts = ["3" "4" "5" "6" "7" "8" "9" "0"];
+            menus = flipud(app.CenterofMassMenu.Children);
+            tc.verifyEqual(string({menus.Accelerator}), shortcuts);
+            tc.verifyEqual(arrayfun(@(b) b.Layout.Row, settingsButtons), [1 1 1 1 2 2 2 2]);
+            tc.verifyEqual(arrayfun(@(b) b.Layout.Column, settingsButtons), repmat(1:4, 1, 2));
+
+            for source = [windows.Settings, windows.Real]
+                for k = 1:numel(shortcuts)
+                    before = settingsButtons(k).Value;
+                    press(source, shortcuts(k))
+                    tc.verifyEqual(settingsButtons(k).Value, ~before);
+                end
+                press(source, "h")
+                tc.verifyEqual(string(windows.Diffraction.Visible), "off");
+                tc.verifyEqual(string(windows.Real.Visible), "off");
+                press(source, "a")
+                tc.verifyEqual(string(windows.Diffraction.Visible), "on");
+                tc.verifyEqual(string(windows.Real.Visible), "on");
+            end
+            press(windows.Settings, "s")
+            tc.verifyEqual(string(windows.Save.Visible), "on");
+            press(windows.Save, "o")
+            tc.verifyEqual(string(windows.Import.Visible), "on");
+            press(windows.Import, "s")
+            tc.verifyEqual(string(windows.Save.Visible), "on");
+
+            function press(source, key)
+                source.WindowKeyPressFcn(source, struct("Key", char(key), "Character", '', "Modifier", {{'control'}}));
+            end
         end
 
         function scrollWheelZoomInEveryWindow(tc)

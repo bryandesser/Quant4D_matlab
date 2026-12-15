@@ -45,6 +45,9 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             realWindow = app.core.figures.Real;
             button = settings.ShowRealWindow;
             realWindow.Visible = "on";
+            sendKey(profile.Figure, "2", {"control"});
+            tc.verifyFalse(button.Value);
+            sendKey(fft.Figure, "2", {"control"});
             tc.verifyTrue(button.Value);
             onColor = button.BackgroundColor;
             tc.uiPress(button);

@@ -737,6 +737,11 @@ classdef Quant4DImport < matlab.apps.App
     end
 
 
+    properties (SetAccess = private)
+        PreviewRequested (1,1) logical = false
+        NonfiniteChoice (1,1) string = ""
+    end
+
     properties (Access = private)
         swapRequested (1,1) logical = false
         firstShow (1,1) logical = true
@@ -744,8 +749,14 @@ classdef Quant4DImport < matlab.apps.App
 
     methods (Access = public)
         function openImport(app, swap)
-            app.swapRequested = swap;
             app.core.closeAnalysis()
+            if app.Import_Fig.Visible == "on" && ~swap
+                figure(app.Import_Fig)
+                return
+            end
+            app.PreviewRequested = false;
+            app.NonfiniteChoice = "";
+            app.swapRequested = swap;
             main = app.core.MainApp;
             if main.Mode.Value ~= "Preview"
                 main.mock_UI_callbacks(main.Mode, "Preview");
@@ -754,20 +765,56 @@ classdef Quant4DImport < matlab.apps.App
                 app.SwapDataset.Value = true;
                 app.swapRequested = false;
             end
-            main.keep_window_on_screen(app.Import_Fig)
+            main.show_preview_windows()
+            main.update_parity_menus()
+            app.update_import_buttons()
+            app.core.tmp_variables.window_positions.Import = main.center_import_window();
             app.Import_Fig.Visible = "on";
             if app.firstShow
                 app.firstShow = false;
                 % Let App Designer draw the importer before restoring its
                 % position and refreshing the controls' interaction state.
                 drawnow nocallbacks
-                app.Import_Fig.Position = app.core.tmp_variables.window_positions.Import;
+                app.core.tmp_variables.window_positions.Import = main.center_import_window();
                 app.ImportPanel.Enable = "off";
                 drawnow nocallbacks
                 enabled_changed(app)
                 drawnow nocallbacks
             end
             figure(app.Import_Fig)
+        end
+
+        function showPreview(app)
+            if ~app.PreviewRequested
+                app.PreviewRequested = true;
+                app.core.MainApp.update_parity_menus()
+            end
+            app.core.MainApp.show_preview_windows()
+        end
+
+        function selection = confirm_nonfinite(app, message, titleText)
+            if app.NonfiniteChoice == ""
+                fig = app.Import_Fig;
+                previousVisibility = fig.Visible;
+                restore = onCleanup(@() set(fig, "Visible", previousVisibility));
+                fig.Visible = "on";
+                figure(fig)
+                app.NonfiniteChoice = string(uiconfirm(fig, splitlines(replace(message, "\n", newline)), titleText, ...
+                    Options=["Continue", "Set NaNs to 0"], DefaultOption=1, CancelOption=1, Icon="warning"));
+            end
+            selection = app.NonfiniteChoice;
+        end
+
+        function update_import_buttons(app)
+            neutral = min(1, app.Import_Fig.Color + 0.02);
+            highlight = app.core.sys_constants.highlight_color;
+            if isfile(app.ImportFilePath.Value)
+                app.ImportFileSelect.BackgroundColor = neutral;
+                app.ImportData.BackgroundColor = highlight;
+            else
+                app.ImportFileSelect.BackgroundColor = highlight;
+                app.ImportData.BackgroundColor = neutral;
+            end
         end
 
         function select_dataset_file(app, event, filters)
@@ -799,12 +846,13 @@ classdef Quant4DImport < matlab.apps.App
                 end
                 [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
 
-                % The picker leaves the app windows behind the MATLAB desktop (Windows)
-                app.core.MainApp.raise_windows(app.core.figures.Import);
-
-                if fileName
-                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
+                if app.Import_Fig.Visible == "on"
+                    figure(app.Import_Fig)
                 end
+                if isequal(fileName, 0)
+                    return
+                end
+                app.ImportFilePath.Value = fullfile(fileDir, fileName);
             end
 
             % A new file starts uncalibrated; a calibrated file fills the scan step and
@@ -814,6 +862,9 @@ classdef Quant4DImport < matlab.apps.App
             app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
             app.core.tmp_variables.adopt_calibration = new_file;
             if new_file
+                app.PreviewRequested = false;
+                app.NonfiniteChoice = "";
+                app.core.images.Preview = [];
                 app.core.MainApp.set_import_scan_step()
             end
 
@@ -865,11 +916,10 @@ classdef Quant4DImport < matlab.apps.App
             % Further file info
             import_file_type(app, event)
 
-            % In Import/Preview mode the preview panel, preview image and Settings window
-            % appear once a file is chosen; the importer stays on top of them
+            app.update_import_buttons()
             if app.core.MainApp.Mode.Value == "Preview"
                 app.core.MainApp.show_preview_windows()
-                app.core.MainApp.raise_windows(app.core.figures.Import)
+                app.core.MainApp.update_parity_menus()
             end
         end
     end
@@ -909,6 +959,8 @@ classdef Quant4DImport < matlab.apps.App
         function import_key_pressed(app, event)
             if strcmp(event.Key, "escape")
                 close_request(app, event)
+            else
+                app.core.MainApp.shortcut_key(app.Import_Fig, event);
             end
         end
 
@@ -941,8 +993,13 @@ classdef Quant4DImport < matlab.apps.App
 
                 case app.CancelImport
                     app.swapRequested = false;
-                    % Hide window when closing
+                    app.PreviewRequested = false;
+                    app.NonfiniteChoice = "";
                     app.core.figures.Import.Visible = "off";
+                    if app.core.MainApp.Mode.Value == "Preview"
+                        app.core.MainApp.show_preview_windows()
+                        app.core.MainApp.update_parity_menus()
+                    end
                     
                     % Try to re-enter previous detector mode from Import Preview Mode
                     if app.core.MainApp.Mode.Value == "Preview" && isfield(app.core.common_parameters,'detector_mode')
@@ -1485,6 +1542,11 @@ classdef Quant4DImport < matlab.apps.App
             end
 
             app.ImportSummary.Value = sprintf(notes);
+
+            if event.Source == app.ImportByteOrder && app.PreviewRequested && ...
+                    app.core.MainApp.Mode.Value == "Preview"
+                app.core.MainApp.mock_UI_callbacks(app.core.MainApp.PreviewButton)
+            end
 
             app.core.MainApp.debug_toc(event, "", debug_time)
         end

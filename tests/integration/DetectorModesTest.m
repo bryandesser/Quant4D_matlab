@@ -85,6 +85,37 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
+        function annularCacheIsSharedAndInvalidatedByCalibration(tc)
+            app = tc.App;
+            tc.chooseMode("Annular/Round");
+            cache = app.core.images.annular_images;
+            key = app.core.previous_values.annular_key;
+            tc.verifyNotEmpty(cache.x);
+            for mode = ["Center of Mass", "Segmented (DPC)", "Annular/Round"]
+                tc.chooseMode(mode);
+                tc.verifyEqual(app.core.previous_values.annular_key, key);
+                tc.verifyEqual(app.core.images.annular_images, cache);
+            end
+            tc.chooseMode("Alignment");
+            step = app.AnnularStep.Value/2;
+            tc.uiType(app.AnnularStep, step);
+            tc.uiType(app.Alpha, app.Alpha.Value*1.25);
+            tc.chooseMode("Annular/Round");
+            tc.verifyNotEqual(app.core.previous_values.annular_key, key);
+            tc.verifyEqual(app.AnnularStep.Value, step);
+            tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function customMathsIsAvailableOnlyInCustomMode(tc)
+            app = tc.App;
+            tc.verifyEqual(string(app.CustomApertureMathsMenu.Enable), "off");
+            app.CustomApertureMathsMenu.MenuSelectedFcn(app.CustomApertureMathsMenu, ...
+                struct("Source", app.CustomApertureMathsMenu));
+            tc.verifyEqual(string(app.Mode.Value), "Alignment");
+            tc.chooseMode("Custom Detectors");
+            tc.verifyEqual(string(app.CustomApertureMathsMenu.Enable), "on");
+        end
+
         function radiusEditKeepsAlphaConsistent(tc)
             % move_transmitted_beam computed mrad/px from the OLD radius
             tc.uiType(tc.App.Alpha, 20);

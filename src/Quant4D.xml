@@ -130,54 +130,53 @@
                     <Menu name='CenterofMassMenu'>
                         <Text>'Center of Mass'</Text>
                         <Children>
-                            <Menu name='ShowPhaseMagnitudeImageCoMMenu'>
+                            <Menu name='ShowCenterofMassXMenu'>
                                 <Accelerator>'3'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Tag>'CoMPhMag'</Tag>
-                                <Text>'Show Phase Magnitude Image = |CoM| φ'</Text>
-                            </Menu>
-                            <Menu name='ShowPhaseVectorImageCoMMenu'>
-                                <Accelerator>'4'</Accelerator>
-                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Tag>'CoMPh'</Tag>
-                                <Text>'Show Phase Vector Image = CoM φ'</Text>
-                            </Menu>
-                            <Menu name='ShowCoMMagnitudeMenu'>
-                                <Accelerator>'5'</Accelerator>
-                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Tag>'CoMMag'</Tag>
-                                <Text>'Show Center of Mass Magnitude - |CoM|'</Text>
-                            </Menu>
-                            <Menu name='ShowCenterofMassXMenu'>
-                                <Accelerator>'6'</Accelerator>
-                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMX'</Tag>
-                                <Text>'Show Center of Mass X'</Text>
+                                <Text>'CoM X'</Text>
                             </Menu>
                             <Menu name='ShowCenterofMassYMenu'>
-                                <Accelerator>'7'</Accelerator>
+                                <Accelerator>'4'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMY'</Tag>
-                                <Text>'Show Center of Mass Y'</Text>
-                            </Menu>
-                            <Menu name='ShowdCoMMenu'>
-                                <Accelerator>'8'</Accelerator>
-                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Tag>'dCoM'</Tag>
-                                <Text>'Show Differential Center of Mass (dCoM)'</Text>
+                                <Text>'CoM Y'</Text>
                             </Menu>
                             <Menu name='ShowiCoMMenu'>
-                                <Accelerator>'9'</Accelerator>
+                                <Accelerator>'5'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'iCoM'</Tag>
-                                <Text>'Show Integrated Center of Mass (iCoM)'</Text>
+                                <Text>'iCoM'</Text>
+                            </Menu>
+                            <Menu name='ShowdCoMMenu'>
+                                <Accelerator>'6'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'dCoM'</Tag>
+                                <Text>'dCoM'</Text>
+                            </Menu>
+                            <Menu name='ShowPhaseMagnitudeImageCoMMenu'>
+                                <Accelerator>'7'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMPhMag'</Tag>
+                                <Text>'|CoM| ψ'</Text>
+                            </Menu>
+                            <Menu name='ShowCoMMagnitudeMenu'>
+                                <Accelerator>'8'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMMag'</Tag>
+                                <Text>'|CoM|'</Text>
+                            </Menu>
+                            <Menu name='ShowPhaseVectorImageCoMMenu'>
+                                <Accelerator>'9'</Accelerator>
+                                <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
+                                <Tag>'CoMPh'</Tag>
+                                <Text>'CoM ψ'</Text>
                             </Menu>
                             <Menu name='ShowPhaseColorwheelMenu'>
                                 <Accelerator>'0'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
-                                <Separator>'on'</Separator>
                                 <Tag>'ColorWheel'</Tag>
-                                <Text>'Show Phase Colorwheel'</Text>
+                                <Text>'Colorwheel'</Text>
                             </Menu>
                         </Children>
                     </Menu>
