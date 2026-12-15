@@ -196,8 +196,7 @@ Info and Variables Tabs
 
 * **Dataset info**: All information and parameters used for the currently loaded 
   dataset. 
-* **Show all variables**: Display all important variables, constants, and UI
-  elements on **Variables Tab**. 
+* **Debug > Show All Variables** toggles the **Variables** tab.
 * **Variables Tab**: Variables tree view allowing the user to view the value of
   and relative path to all of the important and relevant variables. Top level
   tree nodes are first level children of the ``app``. For example, the

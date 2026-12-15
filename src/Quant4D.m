@@ -4879,8 +4879,9 @@ classdef Quant4D < matlab.apps.App
             % Diffraction detector UI
             set(app.core.ui_groups.detector_ui, "Visible", "off");
             
-            % Hide Math Tab
-            quant4d.setTabEnabled(app.core.SettingsApp.MathTab, false)
+            settings = app.core.SettingsApp;
+            settings.set_optional_tab(settings.MathTab, ...
+                dmod == "Custom" && any(app.CustomDetectorTable.Data.Type == "Math"))
             app.RealPanel.Visible = "on";
             
             switch dmod
@@ -4946,10 +4947,6 @@ classdef Quant4D < matlab.apps.App
                 case "Custom"
                     % Show custom detector panel
                     app.CustomDetectorGrid.Visible = "on";
-
-                    % Math is available while there are formula masks.
-                    quant4d.setTabEnabled(app.core.SettingsApp.MathTab, ...
-                        any(app.CustomDetectorTable.Data.Type == "Math"))
 
                     custom_detector_callbacks(app, event)
                     
@@ -6340,8 +6337,9 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorTable.Data(end,:)=[];
                 end
                 
-                hasMath = any(app.CustomDetectorTable.Data.Type == "Math");
-                quant4d.setTabEnabled(app.core.SettingsApp.MathTab, hasMath)
+                settings = app.core.SettingsApp;
+                settings.set_optional_tab(settings.MathTab, ...
+                    any(app.CustomDetectorTable.Data.Type == "Math"))
                 app.custom_detector_duplicate.Enable = ~isempty(app.CustomDetectorTable.Selection);
 
                 % Coordinate options apply to the whole page, even before the first mask.
@@ -6642,10 +6640,10 @@ classdef Quant4D < matlab.apps.App
                         if ~isfield(user_data, "Math")
                             user_data.Math = "1";
                         end
-                        app.core.SettingsApp.MathFormula.Value = user_data.Math;
-                        quant4d.setTabEnabled(app.core.SettingsApp.MathTab, true)
-                        figure(app.core.figures.Settings);
-                        app.core.SettingsApp.SettingsTabGroup.SelectedTab = app.core.SettingsApp.MathTab;
+                        settings = app.core.SettingsApp;
+                        settings.MathFormula.Value = user_data.Math;
+                        settings.set_optional_tab(settings.MathTab, true)
+                        open_settings_tab(app, settings.MathTab)
                 end
                 
                 % Try to set common properties for all ROI objects
@@ -7379,9 +7377,11 @@ classdef Quant4D < matlab.apps.App
                         "Quant4D " + string(version{1}) + newline + "4D-STEM analysis by Bryan D Esser", ...
                         "About Quant4D", "Icon", "info");
                 case app.debugShowAllVariablesMenu
-                    event.Source.Checked = ~logical(event.Source.Checked);
-                    settings.variable_viewer(event)
-                    if event.Source.Checked
+                    showing = ~logical(event.Source.Checked);
+                    settings.set_optional_tab(settings.VariablesTab, showing)
+                    event.Source.Checked = showing;
+                    if showing
+                        settings.variable_viewer(event)
                         open_settings_tab(app, settings.VariablesTab)
                     end
             end

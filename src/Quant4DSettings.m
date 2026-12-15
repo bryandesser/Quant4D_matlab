@@ -8,6 +8,21 @@ classdef Quant4DSettings < matlab.apps.App
     % Properties that correspond to app components
     properties (Access = public)
         Settings_Fig                    matlab.ui.Figure
+        BlankTabGroup                   matlab.ui.container.TabGroup
+        BlankTab                        matlab.ui.container.Tab
+        MathTab                         matlab.ui.container.Tab
+        MathGrid                        matlab.ui.container.GridLayout
+        MathExampleGrid                 matlab.ui.container.GridLayout
+        MathExample                     matlab.ui.control.Label
+        MathHelpIcon                    matlab.ui.control.Image
+        FormulaLabel                    matlab.ui.control.Label
+        MathFormula                     matlab.ui.control.TextArea
+        EvaluateGrid                    matlab.ui.container.GridLayout
+        Evaluate                        matlab.ui.control.Button
+        VariablesTab                    matlab.ui.container.Tab
+        VariablesGrid                   matlab.ui.container.GridLayout
+        VariablesTable                  matlab.ui.control.Table
+        VariablesTree                   matlab.ui.container.Tree
         Settings_FigGrid                matlab.ui.container.GridLayout
         SettingsPanel                   matlab.ui.container.Panel
         SettingsGrid                    matlab.ui.container.GridLayout
@@ -114,19 +129,6 @@ classdef Quant4DSettings < matlab.apps.App
         InfoGrid                        matlab.ui.container.GridLayout
         DatasetInfoTextAreaLabel        matlab.ui.control.Label
         DatasetInfo                     matlab.ui.control.TextArea
-        MathTab                         matlab.ui.container.Tab
-        MathGrid                        matlab.ui.container.GridLayout
-        MathExampleGrid                 matlab.ui.container.GridLayout
-        MathExample                     matlab.ui.control.Label
-        MathHelpIcon                    matlab.ui.control.Image
-        FormulaLabel                    matlab.ui.control.Label
-        MathFormula                     matlab.ui.control.TextArea
-        EvaluateGrid                    matlab.ui.container.GridLayout
-        Evaluate                        matlab.ui.control.Button
-        VariablesTab                    matlab.ui.container.Tab
-        VariablesGrid                   matlab.ui.container.GridLayout
-        VariablesTable                  matlab.ui.control.Table
-        VariablesTree                   matlab.ui.container.Tree
     end
 
     % Shared state (see `quant4d.Session`) and the listener that follows its enabled state
@@ -136,6 +138,20 @@ classdef Quant4DSettings < matlab.apps.App
     end
 
     methods (Access = public)
+
+        function set_optional_tab(app, tab, show)
+            if show
+                parent = app.SettingsTabGroup;
+            else
+                parent = app.BlankTabGroup;
+                if app.SettingsTabGroup.SelectedTab == tab
+                    app.SettingsTabGroup.SelectedTab = app.DisplayTab;
+                end
+            end
+            if tab.Parent ~= parent
+                tab.Parent = parent;
+            end
+        end
 
         function enabled_changed(app)
             % Enable/disable this window like the main window does
@@ -1489,8 +1505,7 @@ classdef Quant4DSettings < matlab.apps.App
 
         % Selection changed function: VariablesTree
         function variable_viewer(app, event)
-            % Function used to display or hide the variable viewer treenode
-            % in the Settings UI. 
+            % Refresh the visible variable tree and show the selected value.
             % 
             % Parameters:
             %    app (Quant4DSettings)
@@ -1499,12 +1514,9 @@ classdef Quant4DSettings < matlab.apps.App
             % Returns:
             %    None
 
-            showing = logical(app.core.MainApp.debugShowAllVariablesMenu.Checked);
-            quant4d.setTabEnabled(app.VariablesTab, showing)
-            if ~showing
+            if app.VariablesTab.Parent ~= app.SettingsTabGroup
                 return
             end
-            app.SettingsTabGroup.SelectedTab = app.VariablesTab;
 
             % Get currently selected node
             selectedNode = app.VariablesTree.SelectedNodes;

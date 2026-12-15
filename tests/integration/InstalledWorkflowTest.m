@@ -143,10 +143,17 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.uiPress(app.CalculationActiveMenu);
             tc.verifyTrue(settings.to_update_image(moving));
 
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
             tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.VariablesTab);
             tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "on");
+            settings.VariablesTree.SelectedNodes = app.core.variable_nodes.dataset_parameters;
+            hgfeval(settings.VariablesTree.SelectionChangedFcn, settings.VariablesTree, []);
+            tc.verifyNotEmpty(settings.VariablesTable.Data);
             tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.DisplayTab);
             tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "off");
 
             tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "on");
