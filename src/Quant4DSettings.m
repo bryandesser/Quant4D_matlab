@@ -140,21 +140,93 @@ classdef Quant4DSettings < matlab.apps.App
     methods (Access = public)
 
         function set_optional_tab(app, tab, show)
+            parent = app.BlankTabGroup;
             if show
                 parent = app.SettingsTabGroup;
+            end
+            if tab.Parent == parent
+                return
+            end
+            if ~show && app.SettingsTabGroup.SelectedTab == tab
+                app.SettingsTabGroup.SelectedTab = app.DisplayTab;
+            end
+
+            if tab == app.MathTab
+                names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
+                    "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
             else
-                parent = app.BlankTabGroup;
-                if app.SettingsTabGroup.SelectedTab == tab
-                    app.SettingsTabGroup.SelectedTab = app.DisplayTab;
+                names = {"VariablesTab", "VariablesGrid", "VariablesTree", "VariablesTable"};
+            end
+            source = cellfun(@(name) app.(name), names, "UniformOutput", false);
+
+            % Make the page in its destination group. The App Designer peer
+            % keeps the old header when an existing tab changes parent.
+            page = uitab(parent, Title=tab.Title);
+            destination = cell(size(source));
+            destination{1} = page;
+            for k = 2:numel(source)
+                control = source{k};
+                owner = find(cellfun(@(item) isequal(item, control.Parent), source), 1);
+                destination{k} = rebuild_control(control, destination{owner});
+            end
+            for k = 1:numel(names)
+                app.(names{k}) = destination{k};
+            end
+            if page == app.VariablesTab
+                for rootNode = reshape(app.VariablesTree.Children, 1, [])
+                    app.core.variable_nodes.(rootNode.Text) = rootNode;
                 end
             end
-            if tab.Parent ~= parent
-                if show
-                    % Let the renderer initialise the tab in its current group.
-                    app.BlankTabGroup.SelectedTab = tab;
-                    drawnow nocallbacks
+            delete(tab)
+            drawnow nocallbacks
+
+            function copy = rebuild_control(control, owner)
+                switch class(control)
+                    case 'matlab.ui.container.GridLayout'
+                        copy = uigridlayout(owner, [numel(control.RowHeight), numel(control.ColumnWidth)]);
+                        attributes = {'RowHeight', 'ColumnWidth', 'Padding', 'RowSpacing', 'ColumnSpacing'};
+                    case 'matlab.ui.control.Label'
+                        copy = uilabel(owner);
+                        attributes = {'Text', 'Interpreter', 'HorizontalAlignment'};
+                    case 'matlab.ui.control.Image'
+                        copy = uiimage(owner);
+                        attributes = {'ImageSource', 'Tooltip'};
+                    case 'matlab.ui.control.TextArea'
+                        copy = uitextarea(owner);
+                        attributes = {'Value'};
+                    case 'matlab.ui.control.Button'
+                        copy = uibutton(owner);
+                        attributes = {'Text', 'ButtonPushedFcn'};
+                    case 'matlab.ui.container.Tree'
+                        copy = uitree(owner);
+                        selected = rebuild_nodes(control, copy, control.SelectedNodes);
+                        if ~isempty(selected)
+                            copy.SelectedNodes = selected;
+                        end
+                        attributes = {'SelectionChangedFcn'};
+                    case 'matlab.ui.control.Table'
+                        copy = uitable(owner);
+                        attributes = {'Data', 'RowName', 'ColumnName', 'ColumnWidth'};
                 end
-                tab.Parent = parent;
+                set(copy, attributes, get(control, attributes))
+                if isa(owner, "matlab.ui.container.GridLayout")
+                    copy.Layout.Row = control.Layout.Row;
+                    copy.Layout.Column = control.Layout.Column;
+                end
+            end
+
+            function selected = rebuild_nodes(sourceParent, targetParent, selection)
+                selected = [];
+                for child = reshape(sourceParent.Children, 1, [])
+                    node = uitreenode(targetParent, Text=child.Text, NodeData=child.NodeData, Icon=child.Icon);
+                    if isequal(child, selection)
+                        selected = node;
+                    end
+                    selectedChild = rebuild_nodes(child, node, selection);
+                    if ~isempty(selectedChild)
+                        selected = selectedChild;
+                    end
+                end
             end
         end
 

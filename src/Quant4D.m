@@ -7385,8 +7385,9 @@ classdef Quant4D < matlab.apps.App
                     settings.set_optional_tab(settings.VariablesTab, showing)
                     event.Source.Checked = showing;
                     if showing
-                        settings.variable_viewer(event)
                         open_settings_tab(app, settings.VariablesTab)
+                        drawnow nocallbacks
+                        settings.variable_viewer(event)
                     end
             end
         end
