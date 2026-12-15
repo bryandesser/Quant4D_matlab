@@ -324,8 +324,9 @@ classdef Quant4D < matlab.apps.App
             fit = @(area) quant4d.fitWindowToWorkArea(position, area, ...
                 screen.title_height, screen.decor_height, screen.decor_width, top);
             % Keep windows the user has already moved to another monitor.
-            for k = 2:size(screen.monitor_positions, 1)
-                if isequal(position, fit(screen.monitor_positions(k,:)))
+            for k = 1:size(screen.monitor_positions, 1)
+                area = screen.monitor_positions(k,:);
+                if ~isequal(area(1:2), screen.screen_size(1:2)) && isequal(position, fit(area))
                     return
                 end
             end
@@ -3142,10 +3143,17 @@ classdef Quant4D < matlab.apps.App
             inner = fig.Position;
             outer = fig.OuterPosition;
             inset = sum(outer([2 4])) - sum(inner([2 4]));
-            if inset <= 0 && fig ~= app.core.SettingsApp.Settings_Fig
-                screen = app.core.sys_constants;
-                % App Designer can report identical rectangles before a native frame is drawn.
-                inset = screen.title_height + (fig == app.Quant4D_Fig) * screen.menu_height;
+            screen = app.core.sys_constants;
+            hasMenu = fig == app.Quant4D_Fig;
+            if ispc
+                % Position-driven UI figures can report an OuterPosition that omits the
+                % native caption and menu. Fractional DPI then shows a rounding difference
+                % even when no frame is reported. Reserve room in MATLAB's logical pixels.
+                titleInset = max(32, screen.decor_height);
+                menuInset = max(22, screen.menu_height);
+                inset = max(inset, titleInset + hasMenu * menuInset);
+            elseif inset <= 0 && fig ~= app.core.SettingsApp.Settings_Fig
+                inset = screen.title_height + hasMenu * screen.menu_height;
             end
             inset = max(0, ceil(inset));
         end
