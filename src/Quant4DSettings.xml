@@ -370,7 +370,7 @@
                                                                                                         <Children>
                                                                                                             <GridLayout name='DiffractionWindowGrid'>
                                                                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 44, 60}</ColumnWidth>
                                                                                                                 <Padding>[0 0 0 4]</Padding>
                                                                                                                 <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                                 <RowSpacing>4</RowSpacing>
@@ -564,7 +564,7 @@
                                                                                                         <Children>
                                                                                                             <GridLayout name='RealWindowGrid'>
                                                                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 44, 60}</ColumnWidth>
                                                                                                                 <Padding>[0 0 0 4]</Padding>
                                                                                                                 <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                                 <RowSpacing>4</RowSpacing>
@@ -852,7 +852,7 @@
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'ColorWheel'</Tag>
-                                                                                        <Text>'Colorwheel'</Text>
+                                                                                        <Text>'Wheel'</Text>
                                                                                         <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
@@ -916,7 +916,7 @@
                                                                                             <Column>1</Column>
                                                                                             <Row>1</Row>
                                                                                         </Layout>
-                                                                                        <Text>'Vector sampling:'</Text>
+                                                                                        <Text>'Vector field'</Text>
                                                                                     </Label>
                                                                                 </Children>
                                                                             </GridLayout>

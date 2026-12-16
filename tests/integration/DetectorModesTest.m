@@ -157,13 +157,38 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function firstCoMVisitRunsAutoCurl(tc)
             % as the Python version: the first CoM/DPC visit aligns the scan direction, starts the
-            % detector at the centre and shows the phase/magnitude, iCoM and dCoM windows
+            % detector at the centre and shows the real-space, iCoM and dCoM windows
             tc.chooseMode("Center of Mass");
             tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
             tc.verifyEqual(tc.App.AnnularRadiusRange.Value(1), 0);
-            for id = ["CoMPhMag" "iCoM" "dCoM" "Real"]
+            for id = ["iCoM" "dCoM" "Real"]
                 tc.verifyEqual(string(tc.App.core.figures.(id).Visible), "on", id);
             end
+            tc.verifyEqual(string(tc.App.core.figures.CoMPhMag.Visible), "off");
+        end
+
+        function modeWindowsFollowTheUsersChoice(tc)
+            % iCoM/dCoM and (in Custom Detectors) the diffraction and real-space images come up
+            % by default; a window the user showed or hid by hand stays that way
+            app = tc.App;
+            settings = app.core.SettingsApp;
+            tc.chooseMode("Center of Mass");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "Center of Mass");
+            close(app.core.figures.iCoM);                       % hidden by the user
+            tc.uiPress(settings.ShowCoMXWindow);                % shown by the user
+            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Segmented (DPC)");
+            tc.verifyEqual(string(app.core.figures.iCoM.Visible), "off");
+            tc.verifyEqual(string(app.core.figures.CoMX.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.dCoM.Visible), "on");
+            tc.verifyTrue(contains(string(app.core.figures.CoMX.Name), "DPC"));
+            tc.chooseMode("Custom Detectors");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "Center of Mass");
+            tc.verifyFalse(contains(string(app.core.figures.CoMX.Name), "DPC"));
+            tc.verifyFalse(any(contains(string(get(app.core.ui_groups.CoM_buttons, "Text")), "DPC")));
+            tc.verifyEqual(string(app.core.figures.Diffraction.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.Real.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.DiffractionMask.Visible), "off");
         end
 
         function autoCurlToleratesZeroCountFrames(tc)

@@ -1469,6 +1469,7 @@ classdef Quant4DSettings < matlab.apps.App
             switch event.Source
                 case app.ShowImageWindow
                     % Show selected image
+                    app.core.MainApp.note_window_choice(id, true)
                     figure(app.core.figures.(id));
                     %movegui(app.figures.(id))
                 
@@ -1484,6 +1485,7 @@ classdef Quant4DSettings < matlab.apps.App
                 otherwise
                     id = string(event.Source.Tag);
                     window = app.core.figures.(id);
+                    app.core.MainApp.note_window_choice(id, event.Source.Value)
                     if event.Source.Value
                         app.core.MainApp.keep_window_on_screen(window)
                         window.Visible = "on";

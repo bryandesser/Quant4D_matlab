@@ -103,7 +103,8 @@ classdef StartupTest < q4dtest.AppTestCase
 
             figure(app.Quant4D_Fig);
             drawnow
-            tc.uiPress(app.DetectorPreviewMenu);
+            tc.verifyFalse(isprop(app, "DetectorPreviewMenu"), "Import is not a detector mode");
+            tc.uiPress(app.ShowImportWindow);
             drawnow
             tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
         end

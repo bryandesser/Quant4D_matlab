@@ -29,7 +29,31 @@ Unreleased
   * Sentence case in labels. Settings > Windows reads **Image windows** and
     **Center of Mass**.
   * Zooming needs Ctrl with +, =, - or _. Without Ctrl these keys change the
-    line profile width.
+    line profile width. The arrow keys no longer pan: drag to pan.
+  * **Import** is no longer in the detector mode menu (use the Import button or
+    File > Import Data).
+  * Scanning direction controls sit on one line, without the orange highlight;
+    the DPC rungs box is on the right; degrees and mrad are shown inside the
+    numeric boxes (scan direction, detector rotation, mirror rotation).
+  * Virtual aperture: **Rotational symmetry** label on the left, its choice on
+    the right with the width of the mirror rotation box.
+  * Custom detectors: the intra-mask choice is narrower and shares a line with
+    the rotate buttons and step; the seven mask tools sit on one line; the mask
+    controls are no longer coloured. **Evaluate** works on the selected Math
+    mask, or the last one if another mask is selected.
+  * Settings > Windows: **Wheel** (with the colour wheel icon), **Vector field**,
+    and fixed-width **Set** / **Set all** buttons.
+  * Export window: **Browse...** on the right of the folder box (no shading);
+    **Export summary**; **Cancel** beside the green **Export Dataset** /
+    **Save Images** button.
+  * A new dataset shows the mean diffraction pattern (not the sum).
+  * CoM/DPC opens the real-space, iCoM and dCoM windows; Custom Detectors the
+    diffraction and real-space images. A window you showed or closed by hand
+    stays that way when the mode changes. Outside DPC mode the windows,
+    buttons and labels say CoM / Center of Mass.
+  * The Apps gallery shows the Quant4D icon (``resources/extensions.json``).
+  * Fixed: an error from the zoom keys in an image window before a dataset was
+    loaded.
 
 * Window shortcuts Ctrl+Shift+1 and Ctrl+Shift+2 show the diffraction and
   real-space mask windows, as in the Python version.

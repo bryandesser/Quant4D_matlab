@@ -30,7 +30,7 @@
                                 <Children>
                                     <GridLayout name='SaveExportButtonGrid'>
                                         <ColumnSpacing>8</ColumnSpacing>
-                                        <ColumnWidth>{120, '1x', 120}</ColumnWidth>
+                                        <ColumnWidth>{'1x', 120, 120}</ColumnWidth>
                                         <Layout>
                                             <Column>1</Column>
                                             <Row>3</Row>
@@ -44,12 +44,13 @@
                                                     <Column>3</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Text>'Close'</Text>
+                                                <Text>'Cancel'</Text>
                                             </Button>
                                             <Button name='SaveExport'>
+                                                <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
                                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
                                                 <Layout>
-                                                    <Column>1</Column>
+                                                    <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>'Save Images'</Text>
@@ -120,7 +121,7 @@
                                                                                     <Column>2</Column>
                                                                                     <Row>1</Row>
                                                                                 </Layout>
-                                                                                <Text>'with annotations, e.g. ROIs,'</Text>
+                                                                                <Text>'with annotations (e.g. ROIs)'</Text>
                                                                                 <Value>true</Value>
                                                                                 <ValueChangedFcn>save_callbacks</ValueChangedFcn>
                                                                             </CheckBox>
@@ -129,7 +130,7 @@
                                                                                     <Column>1</Column>
                                                                                     <Row>1</Row>
                                                                                 </Layout>
-                                                                                <Text>'As-displayed, PNG; '</Text>
+                                                                                <Text>'As-displayed, PNG'</Text>
                                                                                 <Value>true</Value>
                                                                                 <ValueChangedFcn>save_callbacks</ValueChangedFcn>
                                                                             </CheckBox>
@@ -172,7 +173,7 @@
                                                                             <Column>2</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Select All'</Text>
+                                                                        <Text>'Select all'</Text>
                                                                         <ValueChangedFcn>save_callbacks</ValueChangedFcn>
                                                                     </CheckBox>
                                                                     <Label name='ImagestoSaveMultiselectwithCtrlShiftLabel'>
@@ -181,7 +182,7 @@
                                                                             <Column>1</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Images to Save (Multi-select with Ctrl/Shift)'</Text>
+                                                                        <Text>'Images to save (multi-select with Ctrl/Shift)'</Text>
                                                                         <VerticalAlignment>'bottom'</VerticalAlignment>
                                                                     </Label>
                                                                 </Children>
@@ -218,7 +219,7 @@
                                                                             <Column>1</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Include Annular Detector Angles in Filename'</Text>
+                                                                        <Text>'Include annular detector angles in file name'</Text>
                                                                     </Label>
                                                                 </Children>
                                                             </GridLayout>
@@ -246,7 +247,7 @@
                                                                             <Column>1</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Filename Prefix'</Text>
+                                                                        <Text>'File name prefix'</Text>
                                                                     </Label>
                                                                 </Children>
                                                             </GridLayout>
@@ -270,7 +271,7 @@
                                                                     <Row>3</Row>
                                                                 </Layout>
                                                                 <Tag>'Export Real'</Tag>
-                                                                <Text>'    Real-space Partial Export'</Text>
+                                                                <Text>'    Real-space partial export'</Text>
                                                                 <ValueChangedFcn>export_callbacks</ValueChangedFcn>
                                                             </CheckBox>
                                                             <TextArea name='ExportNotes' label='SummaryLabel'>
@@ -286,7 +287,7 @@
                                                                     <Column>[1 2]</Column>
                                                                     <Row>5</Row>
                                                                 </Layout>
-                                                                <Text>'Summary'</Text>
+                                                                <Text>'Export summary'</Text>
                                                                 <VerticalAlignment>'bottom'</VerticalAlignment>
                                                             </Label>
                                                             <GridLayout name='RealPartialExportGrid'>
@@ -318,7 +319,7 @@
                                                                             <Column>[1 3]</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Sampling Interval'</Text>
+                                                                        <Text>'Sampling interval'</Text>
                                                                     </Label>
                                                                     <Spinner name='RealPartialExportY' label='ENFrYl'>
                                                                         <Layout>
@@ -515,7 +516,7 @@
                                                                             <Column>[1 3]</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Text>'Binning Distance'</Text>
+                                                                        <Text>'Binning distance'</Text>
                                                                     </Label>
                                                                 </Children>
                                                             </GridLayout>
@@ -525,7 +526,7 @@
                                                                     <Row>3</Row>
                                                                 </Layout>
                                                                 <Tag>'Export Diffraction'</Tag>
-                                                                <Text>'    Diffraction Partial Export'</Text>
+                                                                <Text>'    Diffraction partial export'</Text>
                                                                 <ValueChangedFcn>export_callbacks</ValueChangedFcn>
                                                             </CheckBox>
                                                             <DropDown name='ExportByteOrder'>
@@ -593,7 +594,7 @@
                                     </TabGroup>
                                     <GridLayout name='SaveDirectoryGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                        <ColumnWidth>{'1x', 'fit'}</ColumnWidth>
                                         <Layout>
                                             <Column>1</Column>
                                             <Row>1</Row>
@@ -604,21 +605,21 @@
                                         <Children>
                                             <EditField name='SaveDirectoryPath'>
                                                 <Layout>
-                                                    <Column>2</Column>
+                                                    <Column>1</Column>
                                                     <Row>1</Row>
                                                 </Layout>
+                                                <Placeholder>'/path/to/folder'</Placeholder>
                                                 <Tooltip>'Saving/Export directory'</Tooltip>
                                                 <ValueChangedFcn>save_callbacks</ValueChangedFcn>
                                             </EditField>
                                             <Button name='SaveDirectoryButton'>
-                                                <BackgroundColor>[0.702 1 0.702]</BackgroundColor>
                                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
                                                 <Layout>
-                                                    <Column>1</Column>
+                                                    <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Text>'Directory'</Text>
-                                                <Tooltip>'Select saving/export directory'</Tooltip>
+                                                <Text>'Browse...'</Text>
+                                                <Tooltip>'Select the folder to save or export to'</Tooltip>
                                             </Button>
                                         </Children>
                                     </GridLayout>

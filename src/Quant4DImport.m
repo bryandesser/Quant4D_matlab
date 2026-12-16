@@ -58,6 +58,7 @@ classdef Quant4DImport < matlab.apps.App
         MemoryGrid                      matlab.ui.container.GridLayout
         MemoryType                      matlab.ui.control.DropDown
         GPU                             matlab.ui.control.DropDown
+        SwapDataset                     matlab.ui.control.CheckBox
         ImportPartialPixels             matlab.ui.control.CheckBox
         ImportPartialFrames             matlab.ui.control.CheckBox
         DiffractionPartialImportGrid    matlab.ui.container.GridLayout
@@ -86,7 +87,6 @@ classdef Quant4DImport < matlab.apps.App
         ImportSummary                   matlab.ui.control.TextArea
         ImportButtonGrid                matlab.ui.container.GridLayout
         ImportData                      matlab.ui.control.Button
-        SwapDataset                     matlab.ui.control.CheckBox
         CancelImport                    matlab.ui.control.Button
     end
 
@@ -1064,7 +1064,7 @@ classdef Quant4DImport < matlab.apps.App
             select_dataset_file(app, event)
         end
 
-        % Callback function: SubDataset
+        % Value changed function: SubDataset
         function import_file_type(app, event)
             % Function called when the user selects a new file type
             % category (`FileKind`, inferred from the file name and size) or selects a new `SubDataset`

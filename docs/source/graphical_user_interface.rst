@@ -157,7 +157,7 @@ Windows Tab
 
 * **Show image windows** toggles each window. A highlighted button means the
   window is open.
-* **Vector sampling**: Add vector arrows to real-space images in DPC or CoM
+* **Vector field**: Add vector arrows to real-space images in DPC or CoM
   modes. Modify vector density/sampling and color. Show vector colorwheel.
 * **Window size and orientation**: Set the size of the image display area
   (W/H) in real or diffraction space; define x,y orientation (i.e. origin
@@ -221,7 +221,7 @@ same space respond simultaneously to any changes in zoom and pan to unify their
 field of view. All image windows come with a toolbar |image_toolbar| in the
 upper righthand corner that allows the user to export (save, copy, or copy as
 vector graphic), query pixel intensities, pan, zoom in/out, and reset the field
-of view. Zoom and pan also work from the keyboard (see :ref:`shortcuts`).
+of view. Zoom also works from the keyboard (see :ref:`shortcuts`); pan by dragging.
 
 When the windows first open, they are placed beside the **Settings** window at
 the top of the screen: the diffraction windows in one column and the real-space

@@ -54,7 +54,8 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             importer = app.core.ImportApp;
             windows = app.core.figures;
             highlight = app.core.sys_constants.highlight_color;
-            tc.verifyEqual(app.ShowImportWindow.BackgroundColor, highlight);
+            tc.verifyNotEqual(app.ShowImportWindow.BackgroundColor, highlight, "the toolbar icon is not highlighted");
+            tc.verifyEqual(app.EmptyDatasetImport.BackgroundColor, highlight);
             tc.fillImportForm(p);
             tc.verifyEqual(string(windows.Settings.Visible), "off");
             tc.verifyEqual(string(windows.Preview.Visible), "off");

@@ -43,8 +43,8 @@ focused image. **Delete** removes the selected annotation. Deleting a real-space
 selection returns the ROI to **Full Image**. In Custom Detectors mode, Delete
 also removes the selected mask when the detector table has focus.
 
-The keys below zoom and pan the view. All windows that show the same space
-follow.
+The keys below zoom the view; drag with the mouse to pan. All windows that show
+the same space follow.
 
 =================  ===========================================
 Key                Action
@@ -52,8 +52,6 @@ Key                Action
 Ctrl+\+ or Ctrl+=  Zoom in
 Ctrl+\- or Ctrl+_  Zoom out
 Home               Show the whole image
-Arrow keys         Pan by 5 % of the image
-Ctrl+arrow keys    Pan by 15 % of the image
 =================  ===========================================
 
 The zoom keys need **Ctrl** (**Command** on macOS). When a line profile is
