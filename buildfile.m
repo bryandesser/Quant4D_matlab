@@ -53,6 +53,17 @@ end
 plan("testGPU") = TestTask("tests/gpu", ...
     TestResults = "results/gpu-results.xml");
 
+% Code coverage (Cobertura XML for Codecov), only when QUANT4D_COVERAGE is set, as CI does:
+% it slows the tests down and local runs do not need it.
+if strlength(getenv("QUANT4D_COVERAGE")) > 0
+    plan("testUnit").SourceFiles = "src";
+    plan("testUnit").CodeCoverageResults = "results/coverage-unit.xml";
+    if ~isempty(guiShard)   % the testGui task exists only when a shard is selected
+        plan("testGui").SourceFiles = "src";
+        plan("testGui").CodeCoverageResults = "results/coverage-gui-" + guiShard + ".xml";
+    end
+end
+
 plan("check").Dependencies = "iconPaths";
 plan("package").Dependencies = "iconPaths";
 

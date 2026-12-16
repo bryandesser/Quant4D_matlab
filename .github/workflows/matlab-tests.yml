@@ -57,8 +57,20 @@ jobs:
         env:
           QUANT4D_GUI_SHARD: ${{ matrix.shard }}
           QUANT4D_GUI_SHARD_COUNT: '4'
+          # coverage is measured on R2026b / Ubuntu only (the GUI shards and the unit tests)
+          QUANT4D_COVERAGE: ${{ matrix.os == 'ubuntu-24.04' && matrix.release == 'R2026b' && '1' || '' }}
         with:
           tasks: ${{ matrix.task }}
+
+      # Codecov merges the reports of the shards into one figure
+      - name: Upload coverage to Codecov
+        if: always() && matrix.os == 'ubuntu-24.04' && matrix.release == 'R2026b'
+        uses: codecov/codecov-action@v5
+        with:
+          files: results/coverage-*.xml
+          flags: matlab
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
 
       - name: Upload results
         if: always()
