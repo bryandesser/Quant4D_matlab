@@ -3,6 +3,18 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Window shortcuts Ctrl+Shift+1 and Ctrl+Shift+2 show the diffraction and
+  real-space mask windows, as in the Python version.
+* The Debug menu, including the UI recovery command, is only shown when Quant4D
+  is launched with ``Quant4D(true)``.
+* Menu wording follows the Python version: no trailing ellipses, major words
+  capitalised, and the phase symbol φ in the CoM phase menus and buttons.
+* The File menu no longer has **Open py4DSTEM DataCube**: EMD and HDF5 files open
+  through **Import Data**.
+
 3.4 (December 2026)
 -------------------
 

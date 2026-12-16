@@ -80,6 +80,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
 
         function mathMaskCombinesOthers(tc)
             app = tc.App;
+            tc.showDebugMenu();
             settings = app.core.SettingsApp;
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
             tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);

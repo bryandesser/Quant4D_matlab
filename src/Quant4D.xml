@@ -11,20 +11,16 @@
                 <Children>
                     <Menu name='ImportDatasetMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
-                        <Text>'Import Data...'</Text>
+                        <Text>'Import Data'</Text>
                     </Menu>
                     <Menu name='SwapDatasetMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
-                        <Text>'Swap Dataset...'</Text>
+                        <Text>'Swap Dataset'</Text>
                         <Tooltip>'Ctrl+Shift+O'</Tooltip>
-                    </Menu>
-                    <Menu name='OpenDataCubeMenu'>
-                        <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
-                        <Text>'Open py4DSTEM DataCube…'</Text>
                     </Menu>
                     <Menu name='DatasetOperationsMenu'>
                         <Separator>'on'</Separator>
-                        <Text>'Dataset Operations...'</Text>
+                        <Text>'Dataset Operations'</Text>
                         <Children>
                             <Menu name='SwapByteOrderMenu'>
                                 <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -43,11 +39,11 @@
                     <Menu name='SaveImagesMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
-                        <Text>'Save Images...'</Text>
+                        <Text>'Save Images'</Text>
                     </Menu>
                     <Menu name='AutoSaveImagesMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
-                        <Text>'Auto Save Images…'</Text>
+                        <Text>'Auto Save Images'</Text>
                         <Tooltip>'Ctrl+Shift+S'</Tooltip>
                     </Menu>
                     <Menu name='QuitMenu'>
@@ -130,6 +126,7 @@
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'DiffractionMask'</Tag>
                                 <Text>'Show Diffraction Mask'</Text>
+                                <Tooltip>'Ctrl+Shift+1'</Tooltip>
                             </Menu>
                         </Children>
                     </Menu>
@@ -146,6 +143,7 @@
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'RealMask'</Tag>
                                 <Text>'Show Real Space Mask'</Text>
+                                <Tooltip>'Ctrl+Shift+2'</Tooltip>
                             </Menu>
                         </Children>
                     </Menu>
@@ -180,7 +178,7 @@
                                 <Accelerator>'7'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMPhMag'</Tag>
-                                <Text>'|CoM| ψ'</Text>
+                                <Text>'|CoM| φ'</Text>
                             </Menu>
                             <Menu name='ShowCoMMagnitudeMenu'>
                                 <Accelerator>'8'</Accelerator>
@@ -192,7 +190,7 @@
                                 <Accelerator>'9'</Accelerator>
                                 <MenuSelectedFcn>image_menu_selected</MenuSelectedFcn>
                                 <Tag>'CoMPh'</Tag>
-                                <Text>'CoM ψ'</Text>
+                                <Text>'CoM φ'</Text>
                             </Menu>
                             <Menu name='ShowPhaseColorwheelMenu'>
                                 <Accelerator>'0'</Accelerator>

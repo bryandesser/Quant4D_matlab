@@ -11,7 +11,6 @@ classdef Quant4D < matlab.apps.App
         FileMenu                        matlab.ui.container.Menu
         ImportDatasetMenu               matlab.ui.container.Menu
         SwapDatasetMenu                 matlab.ui.container.Menu
-        OpenDataCubeMenu                matlab.ui.container.Menu
         DatasetOperationsMenu           matlab.ui.container.Menu
         SwapByteOrderMenu               matlab.ui.container.Menu
         SwapDiffractionXYMenu           matlab.ui.container.Menu
@@ -1292,7 +1291,7 @@ classdef Quant4D < matlab.apps.App
             end
             ready = app.core.enabled;
             app.CalculationPolicyMenu.Enable = ready;
-            set([app.ImportDatasetMenu, app.OpenDataCubeMenu, app.SaveImagesMenu, ...
+            set([app.ImportDatasetMenu, app.SaveImagesMenu, ...
                  app.PreferencesMenu, app.debugImportFileMenu, app.debugShowAllVariablesMenu], "Enable", ready)
             set([app.DatasetInfoMenu, app.SwapDatasetMenu, app.DatasetOperationsMenu, ...
                  app.AutoSaveImagesMenu], "Enable", ready && hasData)
@@ -2916,29 +2915,39 @@ classdef Quant4D < matlab.apps.App
             elseif isempty(modifiers) && key == "f5" && app.UpdateImages.Enable
                 mock_UI_callbacks(app, app.UpdateImages)
             elseif control && ~any(modifiers == "alt")
-                switch key
-                    case "o"
-                        if shifted
-                            menu = app.SwapDatasetMenu;
-                        else
-                            menu = app.ImportDatasetMenu;
-                        end
-                    case "s"
-                        if shifted
-                            menu = app.AutoSaveImagesMenu;
-                        else
-                            menu = app.SaveImagesMenu;
-                        end
-                    otherwise
-                        if shifted || source == app.Quant4D_Fig || ...
-                                (key == "a" && can_select_text(source.CurrentObject))
-                            handled = false;
-                            return
-                        end
-                        imageMenus = reshape(app.core.ui_groups.image_window_menus, 1, []);
-                        menus = [imageMenus, app.ShowAllImagesMenu, app.HideAllImagesMenu, ...
-                            app.UpdateAllImagesMenu, app.CustomApertureMathsMenu, app.QuitMenu];
-                        menu = menus(strcmpi(key, {menus.Accelerator}));
+                if shifted && any(key == ["1" "2"])
+                    % Menu accelerators cannot include Shift: Ctrl+Shift+1 and Ctrl+Shift+2 show
+                    % the mask windows, handled here for every window (the main window included)
+                    if key == "1"
+                        menu = app.ShowDiffractionMaskMenu;
+                    else
+                        menu = app.ShowRealSpaceMaskMenu;
+                    end
+                else
+                    switch key
+                        case "o"
+                            if shifted
+                                menu = app.SwapDatasetMenu;
+                            else
+                                menu = app.ImportDatasetMenu;
+                            end
+                        case "s"
+                            if shifted
+                                menu = app.AutoSaveImagesMenu;
+                            else
+                                menu = app.SaveImagesMenu;
+                            end
+                        otherwise
+                            if shifted || source == app.Quant4D_Fig || ...
+                                    (key == "a" && can_select_text(source.CurrentObject))
+                                handled = false;
+                                return
+                            end
+                            imageMenus = reshape(app.core.ui_groups.image_window_menus, 1, []);
+                            menus = [imageMenus, app.ShowAllImagesMenu, app.HideAllImagesMenu, ...
+                                app.UpdateAllImagesMenu, app.CustomApertureMathsMenu, app.QuitMenu];
+                            menu = menus(strcmpi(key, {menus.Accelerator}));
+                    end
                 end
                 if isempty(menu) || ~menu.Enable
                     handled = false;
@@ -3339,7 +3348,7 @@ classdef Quant4D < matlab.apps.App
 
             app.CustomDetectorTable.ContextMenu = app.CDDelContext;
             app.custom_detector_duplicate = uimenu(app.CDDelContext, ...
-                Text="Duplicate selected mask", Tag="DuplicateCustomDetector", ...
+                Text="Duplicate Selected Mask", Tag="DuplicateCustomDetector", ...
                 MenuSelectedFcn=@app.custom_detector_callbacks);
 
             % Create other UI Windows
@@ -3640,16 +3649,16 @@ classdef Quant4D < matlab.apps.App
 
                 if ismember(space, ["Real", "Diffraction"]) && ismember(ax_type, ["Primary", "Mask", "CoM"])
                     menu = uicontextmenu(fig);
-                    uimenu(menu, Text="Line Profile…", Tag="LineProfile", ...
+                    uimenu(menu, Text="Line Profile", Tag="LineProfile", ...
                         MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "Line Profile"));
-                    uimenu(menu, Text="FFT of Region…", Tag="RegionFFT", ...
+                    uimenu(menu, Text="FFT of Region", Tag="RegionFFT", ...
                         MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "FFT of Region"));
                     if space == "Real"
-                        uimenu(menu, Text="Delete real-space ROI", Tag="DeleteRealROI", ...
+                        uimenu(menu, Text="Delete Real-space ROI", Tag="DeleteRealROI", ...
                             MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.RealROIShape, "full"));
                     end
                     menu.ContextMenuOpeningFcn = @(~,~) update_image_menu(app, id, menu);
-                    uimenu(menu, Text="Reset view", Tag="ResetImageView", ...
+                    uimenu(menu, Text="Reset View", Tag="ResetImageView", ...
                         MenuSelectedFcn=@(~,~) reset_image_view(app, id));
                     ax.ContextMenu = menu;
                 end
@@ -4554,6 +4563,8 @@ classdef Quant4D < matlab.apps.App
             % Non-0 values if debugging
             debug_time2 = tic;
             app.core.debug = debug;
+            % The Debug menu (recovery and diagnostic commands) is only there when Quant4D(true) is launched
+            app.DebugMenu.Visible = logical(debug);
             debug_toc(app, [], "debug finished", debug_time2)
 
             % make sure slider ticks are off
@@ -6703,7 +6714,7 @@ classdef Quant4D < matlab.apps.App
                                    "Deletable", false, ...
                                    "Tag", tag);
                     menu = uicontextmenu(app.core.figures.Diffraction);
-                    uimenu(menu, "Text", "Reset to beam centre", "Tag", "ResetAxis", ...
+                    uimenu(menu, "Text", "Reset to Beam Centre", "Tag", "ResetAxis", ...
                            "MenuSelectedFcn", @(~,~) reset_axis(id));
                     pt.ContextMenu = menu;
                     addlistener(pt, "MovingROI", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
@@ -7309,7 +7320,7 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Menu selected function: AboutQuant4DMenu, AutoSaveImagesMenu, 
-        % ...and 17 other components
+        % ...and 19 other components
         function main_menu_selected(app, event)
             settings = app.core.SettingsApp;
             switch event.Source
@@ -7318,11 +7329,6 @@ classdef Quant4D < matlab.apps.App
                     if event.Source == app.debugImportFileMenu
                         mock_UI_callbacks(app, app.core.ImportApp.ImportFileSelect)
                     end
-                case app.OpenDataCubeMenu
-                    mock_UI_callbacks(app, app.ShowImportWindow)
-                    importer = app.core.ImportApp;
-                    importer.select_dataset_file(struct("Source", importer.ImportFileSelect, ...
-                        "EventName", "ButtonPushed"), {'*.emd;*.h5;*.hdf5', 'py4DSTEM DataCube files'});
                 case app.SwapDatasetMenu
                     open_swap_import(app)
                 case {app.SwapByteOrderMenu, app.SwapDiffractionXYMenu, app.SwapRealspaceXYMenu}

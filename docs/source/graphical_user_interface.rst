@@ -196,7 +196,9 @@ Info and Variables Tabs
 
 * **Dataset info**: All information and parameters used for the currently loaded 
   dataset. 
-* **Debug > Show All Variables** toggles the **Variables** tab.
+* **Debug > Show All Variables** toggles the **Variables** tab. The Debug menu
+  (with the UI recovery command) is only shown when Quant4D is launched with
+  ``Quant4D(true)``.
 * **Variables Tab**: Variables tree view allowing the user to view the value of
   and relative path to all of the important and relevant variables. Top level
   tree nodes are first level children of the ``app``. For example, the

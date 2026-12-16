@@ -170,6 +170,30 @@ classdef DisplayTest < q4dtest.AppTestCase
             end
         end
 
+        function shiftShortcutsToggleTheMaskWindows(tc)
+            % Menu accelerators cannot include Shift: Ctrl+Shift+1 and Ctrl+Shift+2 are key listeners
+            app = tc.App;
+            tc.importSynthetic();
+            windows = app.core.figures;
+            ids = ["DiffractionMask" "RealMask"];
+            keys = ["1" "2"];
+            for source = [app.Quant4D_Fig, windows.Settings]
+                for k = 1:2
+                    before = string(windows.(ids(k)).Visible);
+                    press(source, keys(k))
+                    tc.verifyNotEqual(string(windows.(ids(k)).Visible), before, ids(k));
+                    press(source, keys(k))
+                    tc.verifyEqual(string(windows.(ids(k)).Visible), before, ids(k));
+                end
+            end
+            tc.verifyEqual(string(app.ShowDiffractionMaskMenu.Tooltip), "Ctrl+Shift+1");
+            tc.verifyEqual(string(app.ShowRealSpaceMaskMenu.Tooltip), "Ctrl+Shift+2");
+
+            function press(source, key)
+                source.WindowKeyPressFcn(source, struct("Key", char(key), "Character", '', "Modifier", {{'control', 'shift'}}));
+            end
+        end
+
         function scrollWheelZoomInEveryWindow(tc)
             % scroll_figure had no limits for the Preview/ColorWheel windows ('lim' undefined)
             for id = ["Diffraction" "Real" "Preview"]

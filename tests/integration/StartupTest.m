@@ -182,6 +182,14 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyFalse(any(isvalid(figs)));
         end
 
+        function debugMenuIsOnlyShownWhenRequested(tc)
+            tc.verifyEqual(string(tc.App.DebugMenu.Visible), "off");
+            q4dtest.AppTestCase.closeApp(tc.App);
+            app = Quant4D(true);
+            tc.addTeardown(@q4dtest.AppTestCase.closeApp, app);
+            tc.verifyEqual(string(app.DebugMenu.Visible), "on");
+        end
+
         function f5KeyDoesNotErrorBeforeImport(tc)
             fig = tc.App.Quant4D_Fig;
             tc.verifyWarningFree(@() fig.WindowKeyPressFcn(fig, struct("Key", "f5", "Modifier", {{}})));

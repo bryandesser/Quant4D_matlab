@@ -13,6 +13,30 @@ Ctrl+O (⌘O)        Open the **Import Window**
 Ctrl+S (⌘S)        Open the **Save/Export** window
 =================  ===========================================
 
+The **Window** menu shortcuts also work from every window. Add **Shift** to
+show the mask window instead of the image (menu accelerators cannot include
+Shift, so these two are key listeners).
+
+=====================  ===========================================
+Key                    Window
+=====================  ===========================================
+Ctrl+1                 Diffraction pattern
+Ctrl+Shift+1           Diffraction mask
+Ctrl+2                 Real-space image
+Ctrl+Shift+2           Real-space mask
+Ctrl+3                 CoM X
+Ctrl+4                 CoM Y
+Ctrl+5                 iCoM
+Ctrl+6                 dCoM
+Ctrl+7                 \|CoM\| φ
+Ctrl+8                 \|CoM\|
+Ctrl+9                 CoM φ
+Ctrl+0                 Colorwheel
+Ctrl+M                 Custom Aperture Maths
+Ctrl+R                 Update all images
+Ctrl+A / Ctrl+H        Show all / hide all images
+=====================  ===========================================
+
 In an image window, **Ctrl+F (⌘F)** opens or raises **FFT of Region** for the
 focused image. **Delete** removes the selected annotation. Deleting a real-space
 selection returns the ROI to **Full Image**. In Custom Detectors mode, Delete

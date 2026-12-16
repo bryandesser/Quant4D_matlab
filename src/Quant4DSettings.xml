@@ -831,7 +831,7 @@
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMPh'</Tag>
-                                                                                        <Text>'CoM ψ'</Text>
+                                                                                        <Text>'CoM φ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
@@ -841,7 +841,7 @@
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMPhMag'</Tag>
-                                                                                        <Text>'|CoM| ψ'</Text>
+                                                                                        <Text>'|CoM| φ'</Text>
                                                                                         <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>

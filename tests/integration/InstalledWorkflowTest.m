@@ -85,6 +85,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
 
         function recoveryEnablesWindowsAndKeepsTheDataset(tc)
             app = tc.App;
+            tc.showDebugMenu();
             tc.importSynthetic();
             tc.uiPress(app.DetectorCustomMenu);
             dataset = app.core.data;
@@ -117,6 +118,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
 
         function toolbarAndMainMenusOperateOnTheCurrentDataset(tc)
             app = tc.App;
+            tc.showDebugMenu();
             settings = app.core.SettingsApp;
             tc.importSynthetic();
             tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "off");
@@ -193,13 +195,11 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(app.InnerAnnularRadiusSpinner.Layout.Row, app.OuterAnnularRadiusSpinner.Layout.Row);
         end
 
-        function dataCubeMenuUsesTheNativeHdf5Importer(tc)
-            app = tc.App;
-            file = q4dtest.writeHDF5(fullfile(tc.TempDir, "cube.h5"), q4dtest.makeDataset());
-            q4dtest.dialogs("queue", "file", file);
-            tc.uiPress(app.OpenDataCubeMenu);
-            tc.verifyEqual(string(app.core.ImportApp.ImportFilePath.Value), string(file));
-            tc.verifyEqual(string(app.PreviewGrid.Visible), "on");
+        function fileMenuHasNoSeparateDataCubeEntry(tc)
+            % HDF5 and EMD files open through Import Data; File has no second entry for them
+            items = string({tc.App.FileMenu.Children.Text});
+            tc.verifyFalse(any(contains(items, "py4DSTEM")));
+            tc.verifyFalse(any(endsWith(items, "...") | endsWith(items, "…")));
         end
 
         function iCoMButtonFollowsWindowVisibility(tc)
