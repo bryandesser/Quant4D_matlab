@@ -3,7 +3,7 @@ function info = screenInfo()
 %
 % Replaces the Java (java.awt / javax.swing) calls in the app's get_screen_info,
 % which fail in MATLAB releases that ship without a Java runtime (R2026b by
-% default). Uses Java when it is available, .NET on Windows otherwise, and fixed
+% default). Prefers .NET on Windows, then Java where available, and fixed
 % defaults as a last resort. All sizes are in MATLAB pixels.
 %
 % Usage::
@@ -28,16 +28,16 @@ info.decor_width = 16;
 info.screen_avail = info.screen_size;
 info.source = "default";
 
-if usejava('awt')
+if ispc
     try
-        info = fromJava(info);
+        info = fromDotNet(info);
         return
     catch
     end
 end
-if ispc
+if usejava('awt')
     try
-        info = fromDotNet(info);
+        info = fromJava(info);
         return
     catch
     end
