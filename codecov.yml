@@ -1,0 +1,27 @@
+# Codecov settings. Overall coverage is ~79 % (Ubuntu / R2026b only); the aim is not to let it fall and to
+# make sure new code is tested. The MATLAB figure is lower and noisier than the Python one (GUI code), so the
+# thresholds are a little looser.
+coverage:
+  precision: 1
+  round: down
+  range: "70...90"        # badge scale: red at 70 %, green at 90 %
+  status:
+    project:
+      default:
+        target: auto      # compare with the base commit
+        threshold: 2%     # allow a drop of up to 2 points before the check fails
+    patch:
+      default:
+        target: 75%       # lines added or changed in a PR
+        threshold: 5%
+
+ignore:
+  - "tests/"
+  - "docs/"
+  - "app_installer/"
+  - "results/"
+  - "previous_releases/"
+
+comment:
+  layout: "condensed_header, diff, files"
+  require_changes: true   # only comment when coverage changes
