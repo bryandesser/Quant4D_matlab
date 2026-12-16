@@ -236,7 +236,7 @@
                                                             </TextArea>
                                                             <GridLayout name='DisplayDropDownGrid'>
                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                <ColumnWidth>{24, 'fit', '1x', 24}</ColumnWidth>
+                                                                <ColumnWidth>{24, 'fit', 150, '1x', 24}</ColumnWidth>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -248,7 +248,7 @@
                                                                     <StateButton name='DispColorMapInvert'>
                                                                         <Icon>'invertColors.svg'</Icon>
                                                                         <Layout>
-                                                                            <Column>4</Column>
+                                                                            <Column>5</Column>
                                                                             <Row>2</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
@@ -275,7 +275,7 @@
                                                                     <StateButton name='DisplayLock'>
                                                                         <Icon>'pin.svg'</Icon>
                                                                         <Layout>
-                                                                            <Column>4</Column>
+                                                                            <Column>5</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
@@ -422,7 +422,7 @@
                                                                                                                             <Row>2</Row>
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Diffraction'</Tag>
-                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                        <Text>'Set all'</Text>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetDiffractionWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -597,7 +597,7 @@
                                                                                                                             <Column>[1 2]</Column>
                                                                                                                             <Row>4</Row>
                                                                                                                         </Layout>
-                                                                                                                        <Text>'Scan Step'</Text>
+                                                                                                                        <Text>'Scan step'</Text>
                                                                                                                     </Label>
                                                                                                                     <CheckBox name='RealScaleBar'>
                                                                                                                         <Layout>
@@ -637,7 +637,7 @@
                                                                                                                             <Row>2</Row>
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Real'</Tag>
-                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                        <Text>'Set all'</Text>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetRealWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -751,7 +751,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Title>'Show image windows'</Title>
+                                                                <Title>'Image windows'</Title>
                                                                 <Children>
                                                                     <GridLayout name='ShowImageWindowsGrid'>
                                                                         <ColumnSpacing>4</ColumnSpacing>
@@ -782,7 +782,7 @@
                                                                                     <Column>[1 4]</Column>
                                                                                     <Row>3</Row>
                                                                                 </Layout>
-                                                                                <Text>'CoM / DPC'</Text>
+                                                                                <Text>'Center of Mass'</Text>
                                                                             </Label>
                                                                             <GridLayout name='MomentWindowsGrid'>
                                                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -916,7 +916,7 @@
                                                                                             <Column>1</Column>
                                                                                             <Row>1</Row>
                                                                                         </Layout>
-                                                                                        <Text>'Vector Sampling:'</Text>
+                                                                                        <Text>'Vector sampling:'</Text>
                                                                                     </Label>
                                                                                 </Children>
                                                                             </GridLayout>
@@ -1060,7 +1060,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Text>'Dataset Info'</Text>
+                                                                <Text>'Dataset info'</Text>
                                                                 <VerticalAlignment>'bottom'</VerticalAlignment>
                                                             </Label>
                                                         </Children>

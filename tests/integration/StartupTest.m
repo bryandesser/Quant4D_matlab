@@ -178,8 +178,41 @@ classdef StartupTest < q4dtest.AppTestCase
         function closingMainWindowClosesEverything(tc)
             figs = [tc.App.core.ui_groups.image_figures; tc.App.core.figures.Settings; ...
                     tc.App.core.figures.Import; tc.App.core.figures.Save];
+            q4dtest.dialogs("queue", "quest", "Quit");
             close(tc.App.Quant4D_Fig);
             tc.verifyFalse(any(isvalid(figs)));
+        end
+
+        function menusFollowTheDatasetState(tc)
+            app = tc.App;
+            tc.verifyEqual(string(app.ModeMenuButton.Visible), "off", "no mode choice before a dataset is loaded");
+            tc.verifyNotEqual(app.ShowImportWindow.BackgroundColor, app.core.sys_constants.highlight_color, ...
+                "only the Import data button is highlighted, not the toolbar icon");
+            tc.verifyEqual(string(app.DatasetOperationsMenu.Enable), "on", "the menu opens; its entries need a dataset");
+            for menu = [app.SwapByteOrderMenu app.SwapDiffractionXYMenu app.SwapRealspaceXYMenu ...
+                        app.PreferencesMenu app.DatasetInfoMenu app.SwapDatasetMenu]
+                tc.verifyEqual(string(menu.Enable), "off", string(menu.Text));
+            end
+            tc.verifyEqual(string(app.ImportDatasetMenu.Accelerator), "O");
+            tc.verifyEqual(string(app.SaveImagesMenu.Accelerator), "S");
+            tc.verifyFalse(isprop(app, "debugImportFileMenu") || isprop(app, "debugBreakpointMenu"));
+            tc.importSynthetic();
+            tc.verifyEqual(string(app.ModeMenuButton.Visible), "on");
+            for menu = [app.PreferencesMenu app.SwapByteOrderMenu app.SwapDatasetMenu]
+                tc.verifyEqual(string(menu.Enable), "on", string(menu.Text));
+            end
+        end
+
+        function quitAsksFirst(tc)
+            app = tc.App;
+            q4dtest.dialogs("reset")
+            q4dtest.dialogs("queue", "quest", "Cancel");
+            close(app.Quant4D_Fig);
+            tc.verifyTrue(isvalid(app) && isvalid(app.Quant4D_Fig), "Cancel keeps the app open");
+            tc.verifyEqual(q4dtest.dialogs("shown").kind, "quest");
+            q4dtest.dialogs("queue", "quest", "Quit");
+            close(app.Quant4D_Fig);
+            tc.verifyFalse(isvalid(app));
         end
 
         function debugMenuIsOnlyShownWhenRequested(tc)

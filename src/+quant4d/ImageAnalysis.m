@@ -65,10 +65,10 @@ classdef ImageAnalysis < handle
             elseif tool.Mode == "Line Profile" && ...
                     (isempty(event.Modifier) || all(ismember(string(event.Modifier), "shift")))
                 switch string(event.Character)
-                    case "+"
+                    case {"+", "="}
                         tool.Controls.Width.Value = min(tool.Controls.Width.Value + 1, tool.Controls.Width.Limits(2));
                         tool.update(true)
-                    case "-"
+                    case {"-", "_"}
                         tool.Controls.Width.Value = max(1, tool.Controls.Width.Value - 1);
                         tool.update(true)
                     otherwise

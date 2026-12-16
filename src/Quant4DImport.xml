@@ -31,7 +31,7 @@
                                 <Children>
                                     <GridLayout name='ImportButtonGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{'1x', '1x', '1x'}</ColumnWidth>
+                                        <ColumnWidth>{'1x', '1x'}</ColumnWidth>
                                         <Layout>
                                             <Column>2</Column>
                                             <Row>3</Row>
@@ -43,27 +43,18 @@
                                             <Button name='CancelImport'>
                                                 <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
                                                 <Layout>
-                                                    <Column>3</Column>
+                                                    <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>'Cancel'</Text>
                                             </Button>
-                                            <CheckBox name='SwapDataset'>
-                                                <Layout>
-                                                    <Column>2</Column>
-                                                    <Row>1</Row>
-                                                </Layout>
-                                                <Text>'Swap Dataset'</Text>
-                                                <Tooltip>'Keep all current parameters/alignments/setups, and swap the already-imported dataset with another with exact (import) dimensions/datatype'</Tooltip>
-                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
-                                            </CheckBox>
                                             <Button name='ImportData'>
                                                 <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
                                                 <Layout>
                                                     <Column>1</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Text>'Import Data'</Text>
+                                                <Text>'Import data'</Text>
                                             </Button>
                                         </Children>
                                     </GridLayout>
@@ -98,7 +89,7 @@
                                                             <Column>[1 2]</Column>
                                                             <Row>4</Row>
                                                         </Layout>
-                                                        <Text>'Import Summary'</Text>
+                                                        <Text>'Import summary'</Text>
                                                         <VerticalAlignment>'bottom'</VerticalAlignment>
                                                     </Label>
                                                     <GridLayout name='RealPartialImportGrid'>
@@ -222,7 +213,7 @@
                                                                     <Column>[1 3]</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Text>'Sampling Interval'</Text>
+                                                                <Text>'Sampling interval'</Text>
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
@@ -347,7 +338,7 @@
                                                                     <Column>[1 3]</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Text>'Binning Distance'</Text>
+                                                                <Text>'Binning distance'</Text>
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
@@ -357,7 +348,7 @@
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <Tag>'Import Real'</Tag>
-                                                        <Text>'    Real-space Partial Import'</Text>
+                                                        <Text>'    Real-space partial import'</Text>
                                                         <ValueChangedFcn>import_box_input</ValueChangedFcn>
                                                     </CheckBox>
                                                     <CheckBox name='ImportPartialPixels'>
@@ -366,12 +357,12 @@
                                                             <Row>2</Row>
                                                         </Layout>
                                                         <Tag>'Import Diffraction'</Tag>
-                                                        <Text>'    Diffraction Partial Import'</Text>
+                                                        <Text>'    Diffraction partial import'</Text>
                                                         <ValueChangedFcn>import_box_input</ValueChangedFcn>
                                                     </CheckBox>
                                                     <GridLayout name='MemoryGrid'>
                                                         <ColumnSpacing>8</ColumnSpacing>
-                                                        <ColumnWidth>{'fit', '1x'}</ColumnWidth>
+                                                        <ColumnWidth>{'fit', '1x', 'fit'}</ColumnWidth>
                                                         <Layout>
                                                             <Column>[1 2]</Column>
                                                             <Row>1</Row>
@@ -380,6 +371,15 @@
                                                         <RowHeight>{'1x'}</RowHeight>
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
+                                                            <CheckBox name='SwapDataset'>
+                                                                <Layout>
+                                                                    <Column>3</Column>
+                                                                    <Row>1</Row>
+                                                                </Layout>
+                                                                <Text>'Swap dataset'</Text>
+                                                                <Tooltip>'Keep all current parameters/alignments/setups, and swap the already-imported dataset with another with exact (import) dimensions/datatype'</Tooltip>
+                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                            </CheckBox>
                                                             <DropDown name='GPU'>
                                                                 <Items>{'GPU off'}</Items>
                                                                 <Layout>
@@ -421,23 +421,23 @@
                                                 <ColumnSpacing>4</ColumnSpacing>
                                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{48, 'fit', 'fit', 'fit', 'fit', '1x'}</RowHeight>
+                                                <RowHeight>{'fit', 'fit', 'fit', 'fit', '1x'}</RowHeight>
                                                 <RowSpacing>4</RowSpacing>
                                                 <Children>
                                                     <TextArea name='ImportFileMetadata' label='DatasetInfofromMetadataLabel'>
                                                         <Editable>'off'</Editable>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>6</Row>
+                                                            <Row>5</Row>
                                                         </Layout>
                                                     </TextArea>
                                                     <Label name='DatasetInfofromMetadataLabel'>
                                                         <HorizontalAlignment>'center'</HorizontalAlignment>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>5</Row>
+                                                            <Row>4</Row>
                                                         </Layout>
-                                                        <Text>'Dataset Info from Metadata'</Text>
+                                                        <Text>'Dataset info from metadata'</Text>
                                                         <VerticalAlignment>'bottom'</VerticalAlignment>
                                                     </Label>
                                                     <GridLayout name='ImportFileSizeGrid'>
@@ -445,7 +445,7 @@
                                                         <ColumnWidth>{'fit', '1x'}</ColumnWidth>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>4</Row>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{'fit', 'fit'}</RowHeight>
@@ -492,7 +492,7 @@
                                                         <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>3</Row>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{24, 24}</RowHeight>
@@ -597,7 +597,7 @@
                                                         <ColumnWidth>{'fit', '1x'}</ColumnWidth>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>2</Row>
+                                                            <Row>1</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{24, 24, 24, 24, 24, 24, 24, 24, 24}</RowHeight>
@@ -644,7 +644,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>9</Row>
                                                                 </Layout>
-                                                                <Text>'Scan Step'</Text>
+                                                                <Text>'Scan step'</Text>
                                                                 <Tooltip>'Distance between neighbouring probe positions in the file; partial import multiplies it by the sampling step'</Tooltip>
                                                             </Label>
                                                             <NumericEditField name='ImportVoltage' label='ImportVoltageLabel'>
@@ -664,7 +664,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>8</Row>
                                                                 </Layout>
-                                                                <Text>'Accelerating Voltage'</Text>
+                                                                <Text>'Accelerating voltage'</Text>
                                                                 <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
                                                             </Label>
                                                             <DropDown name='ImportAxisOrder' label='AxisOrderingLabel'>
@@ -684,7 +684,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>7</Row>
                                                                 </Layout>
-                                                                <Text>'Axis Ordering'</Text>
+                                                                <Text>'Axis ordering'</Text>
                                                             </Label>
                                                             <DropDown name='ImportByteOrder' label='ByteOrderDropDownLabel'>
                                                                 <Items>{'Little Endian', 'Big Endian'}</Items>
@@ -702,7 +702,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>6</Row>
                                                                 </Layout>
-                                                                <Text>'Byte Order'</Text>
+                                                                <Text>'Byte order'</Text>
                                                             </Label>
                                                             <DropDown name='ImportDataType' label='DataTypeLabel'>
                                                                 <Items>{}</Items>
@@ -719,7 +719,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>5</Row>
                                                                 </Layout>
-                                                                <Text>'Data Type'</Text>
+                                                                <Text>'Data type'</Text>
                                                             </Label>
                                                             <NumericEditField name='DataFooter' label='FrameFooterLabel'>
                                                                 <Layout>
@@ -737,7 +737,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>4</Row>
                                                                 </Layout>
-                                                                <Text>'DataFooter'</Text>
+                                                                <Text>'Data footer'</Text>
                                                             </Label>
                                                             <NumericEditField name='DataHeader' label='FrameHeaderLabel'>
                                                                 <Layout>
@@ -755,7 +755,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>3</Row>
                                                                 </Layout>
-                                                                <Text>'Data Header'</Text>
+                                                                <Text>'Data header'</Text>
                                                             </Label>
                                                             <NumericEditField name='DatasetOffset' label='DataOffsetLabel'>
                                                                 <Layout>
@@ -773,7 +773,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>2</Row>
                                                                 </Layout>
-                                                                <Text>'Dataset Offset'</Text>
+                                                                <Text>'Dataset offset'</Text>
                                                             </Label>
                                                             <DropDown name='SubDataset' label='SubdatasetDropDownLabel'>
                                                                 <Items>{}</Items>
@@ -795,51 +795,6 @@
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
-                                                    <ButtonGroup name='FileTypeButtonGroup'>
-                                                        <AutoResizeChildren>'off'</AutoResizeChildren>
-                                                        <BorderType>'none'</BorderType>
-                                                        <FontWeight>'bold'</FontWeight>
-                                                        <Layout>
-                                                            <Column>1</Column>
-                                                            <Row>1</Row>
-                                                        </Layout>
-                                                        <SelectionChangedFcn>import_file_type</SelectionChangedFcn>
-                                                        <TitlePosition>'centertop'</TitlePosition>
-                                                        <Tooltip>{'EMPAD'; '128x128 pixels'; 'Header: 0 bytes'; 'Footer: 1024 bytes'; '32-bit Real, Little endian'; ''; 'MEDIPIX'; '256x256 pixels'; 'Header: 384 bytes'; 'Footer: 0 bytes'; 'Unsigned integer, Big endian'; ''; 'MRC'; 'variable # of pixels'; 'Header: 1024 bytes'; 'Footer: 0 bytes'; 'Signed integer, Little endian'}</Tooltip>
-                                                        <Children>
-                                                            <ToggleButton name='EMPAD'>
-                                                                <Position>[3 27 68 22]</Position>
-                                                                <Text>'EMPAD'</Text>
-                                                                <Tooltip>{'*.raw'; '128x128 pixels'; 'Data Offset: 0 bytes'; 'Data Header: 0 bytes'; 'Data Footer: 1024 bytes'; '32-bit Real, Little Endian'}</Tooltip>
-                                                                <Value>true</Value>
-                                                            </ToggleButton>
-                                                            <ToggleButton name='Medipix'>
-                                                                <Position>[71 27 68 22]</Position>
-                                                                <Text>'Medipix'</Text>
-                                                                <Tooltip>{'*.mib'; '256x256 pixels'; 'Data Offset: 0 bytes'; 'Data Header: 384 bytes'; 'Data Footer: 0 bytes'; 'Unsigned integer, Big Endian'}</Tooltip>
-                                                            </ToggleButton>
-                                                            <ToggleButton name='MRC'>
-                                                                <Position>[139 27 68 22]</Position>
-                                                                <Text>'MRC'</Text>
-                                                                <Tooltip>{'*.mrc'; 'Data Offset: 1024 bytes'; 'Data Header: 0 bytes'; 'Data Footer: 0 bytes'; 'Signed integer, Little Endian'}</Tooltip>
-                                                            </ToggleButton>
-                                                            <ToggleButton name='DM34'>
-                                                                <Position>[3 5 68 22]</Position>
-                                                                <Text>'DM3/4'</Text>
-                                                                <Tooltip>'Gatan *.dm3/*.dm4'</Tooltip>
-                                                            </ToggleButton>
-                                                            <ToggleButton name='HDF5'>
-                                                                <Position>[71 5 68 22]</Position>
-                                                                <Text>'HDF5'</Text>
-                                                                <Tooltip>'*.h5/*.hdf5'</Tooltip>
-                                                            </ToggleButton>
-                                                            <ToggleButton name='Custom'>
-                                                                <Position>[139 5 68 22]</Position>
-                                                                <Text>'Custom'</Text>
-                                                                <Tooltip>'E.g. simulated/raw data'</Tooltip>
-                                                            </ToggleButton>
-                                                        </Children>
-                                                    </ButtonGroup>
                                                 </Children>
                                             </GridLayout>
                                         </Children>
@@ -859,6 +814,7 @@
                                                     <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
+                                                <Placeholder>'/path/to/dataset'</Placeholder>
                                                 <ValueChangedFcn>import_select_file</ValueChangedFcn>
                                             </EditField>
                                             <Button name='ImportFileSelect'>
@@ -869,7 +825,7 @@
                                                     <Column>1</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Text>'Select'</Text>
+                                                <Text>'Browse...'</Text>
                                             </Button>
                                         </Children>
                                     </GridLayout>

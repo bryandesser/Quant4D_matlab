@@ -85,18 +85,21 @@ classdef DisplayTest < q4dtest.AppTestCase
         end
 
         function zoomKeys(tc)
-            % + / = zoom in, - zooms out, Home shows the whole image (main keyboard keys)
+            % Ctrl + / = zoom in, Ctrl - zooms out, Home shows the whole image; the bare keys do nothing
             f = tc.App.core.figures.Real;
             ax = tc.App.core.image_axes.Real;
             whole = [ax.XLim ax.YLim];
-            key = @(k, c) f.KeyPressFcn(f, struct("Key", k, "Character", c, "Modifier", {{}}));
-            key('equal', '+');
-            tc.verifyLessThan(diff(ax.XLim), whole(2) - whole(1), "+ zooms in");
+            key = @(k, c, m) f.KeyPressFcn(f, struct("Key", k, "Character", c, "Modifier", {m}));
+            key('equal', '=', {});
+            key('hyphen', '-', {});
+            tc.verifyEqual([ax.XLim ax.YLim], whole, "bare zoom keys do nothing");
+            key('equal', '+', {'control'});
+            tc.verifyLessThan(diff(ax.XLim), whole(2) - whole(1), "Ctrl + zooms in");
             zoomed = diff(ax.XLim);
-            key('hyphen', '-');
-            tc.verifyGreaterThan(diff(ax.XLim), zoomed, "- zooms out");
-            key('equal', '=');
-            key('home', '');
+            key('hyphen', '-', {'control'});
+            tc.verifyGreaterThan(diff(ax.XLim), zoomed, "Ctrl - zooms out");
+            key('equal', '=', {'control'});
+            key('home', '', {});
             tc.verifyEqual([ax.XLim ax.YLim], tc.App.core.common_parameters.real_axes_limit, "AbsTol", 1e-9);
         end
 

@@ -6,6 +6,31 @@ Changelog
 Unreleased
 ----------
 
+* Interface parity with the Python version:
+
+  * The toolbar mode menu appears once a dataset is loaded. Only the
+    **Import data** button on the empty page is highlighted, not the toolbar
+    icon.
+  * The Import window has **Browse...** and a ``/path/to/dataset`` placeholder,
+    shows **Swap dataset** beside the GPU choice, and no longer has the file
+    type buttons: the type follows from the extension and size, and the offset,
+    header, footer, data type and byte order stay editable. The preview frame
+    starts at X = 1, Y = 1.
+  * **Import Data** (Ctrl+O) and **Save Images** (Ctrl+S) show their shortcuts in
+    the File menu. **Dataset Operations** stays enabled, only its entries wait
+    for a dataset, and **Preferences** waits for the first dataset. The Debug
+    menu no longer has Import File and Breakpoint.
+  * Quitting asks for confirmation.
+  * Units (mrad, mrad/px, px) are shown inside the numeric boxes.
+  * Image statistics read min, max, sum, avg, std. Histogram bars have no
+    outline and the gamma handle stays on top of them. The image and colormap
+    choices are narrower.
+  * Drawing a polygon ROI no longer greys out the other windows.
+  * Sentence case in labels. Settings > Windows reads **Image windows** and
+    **Center of Mass**.
+  * Zooming needs Ctrl with +, =, - or _. Without Ctrl these keys change the
+    line profile width.
+
 * Window shortcuts Ctrl+Shift+1 and Ctrl+Shift+2 show the diffraction and
   real-space mask windows, as in the Python version.
 * The Debug menu, including the UI recovery command, is only shown when Quant4D

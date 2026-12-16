@@ -53,9 +53,7 @@ classdef Quant4D < matlab.apps.App
         Quant4DHelpMenu                 matlab.ui.container.Menu
         AboutQuant4DMenu                matlab.ui.container.Menu
         DebugMenu                       matlab.ui.container.Menu
-        debugImportFileMenu             matlab.ui.container.Menu
         RecoverUIMenu                   matlab.ui.container.Menu
-        debugBreakpointMenu             matlab.ui.container.Menu
         debugShowAllVariablesMenu       matlab.ui.container.Menu
         Quant4D_FigGrid                 matlab.ui.container.GridLayout
         ShortcutButtonGrid              matlab.ui.container.GridLayout
@@ -114,13 +112,10 @@ classdef Quant4D < matlab.apps.App
         DiffractionCalibrationGrid      matlab.ui.container.GridLayout
         ConvergenceAngleLabel           matlab.ui.control.Label
         Alpha                           matlab.ui.control.NumericEditField
-        AlphaLabel                      matlab.ui.control.Label
-        DiffractionScaleLabel           matlab.ui.control.Label
+                DiffractionScaleLabel           matlab.ui.control.Label
         mradPx                          matlab.ui.control.NumericEditField
-        mradPxLabel                     matlab.ui.control.Label
-        AnnularStepGrid                 matlab.ui.container.GridLayout
-        AnnularStepUnitLabel            matlab.ui.control.Label
-        AnnularStepLabel                matlab.ui.control.Label
+                AnnularStepGrid                 matlab.ui.container.GridLayout
+                AnnularStepLabel                matlab.ui.control.Label
         AnnularStep                     matlab.ui.control.NumericEditField
         TransBeamAlignPanel             matlab.ui.container.Panel
         TransBeamAlignGrid              matlab.ui.container.GridLayout
@@ -130,29 +125,24 @@ classdef Quant4D < matlab.apps.App
         TBAutoAlign                     matlab.ui.control.Button
         TBRLabel                        matlab.ui.control.Label
         TransBeamRSpinner               matlab.ui.control.Spinner
-        TBR_NFLabel                     matlab.ui.control.Label
-        TransBeamR                      matlab.ui.control.Slider
+                TransBeamR                      matlab.ui.control.Slider
         TBXLabel                        matlab.ui.control.Label
         TransBeamXSpinner               matlab.ui.control.Spinner
-        TBX_NFLabel                     matlab.ui.control.Label
-        TransBeamX                      matlab.ui.control.Slider
+                TransBeamX                      matlab.ui.control.Slider
         TBYLabel                        matlab.ui.control.Label
         TransBeamYSpinner               matlab.ui.control.Spinner
-        TBY_NFLabel                     matlab.ui.control.Label
-        TransBeamY                      matlab.ui.control.Slider
+                TransBeamY                      matlab.ui.control.Slider
         AnnularDetectorTab              matlab.ui.container.Tab
         AnnularDetectorGrid             matlab.ui.container.GridLayout
         AnnularRadiiPanel               matlab.ui.container.Panel
         AnnularRadiiGrid                matlab.ui.container.GridLayout
         AnnRiLabel                      matlab.ui.control.Label
         InnerAnnularRadiusSpinner       matlab.ui.control.Spinner
-        AnnRi_NFLabel                   matlab.ui.control.Label
-        AnnularRadiusRange              matlab.ui.control.RangeSlider
+                AnnularRadiusRange              matlab.ui.control.RangeSlider
         AnnularRadiusLink               matlab.ui.control.StateButton
         AnnRoLabel                      matlab.ui.control.Label
         OuterAnnularRadiusSpinner       matlab.ui.control.Spinner
-        AnnRo_NFLabel                   matlab.ui.control.Label
-        ScanDirectionPanel              matlab.ui.container.Panel
+                ScanDirectionPanel              matlab.ui.container.Panel
         ScanDirectionGrid               matlab.ui.container.GridLayout
         ScanDirectionLock               matlab.ui.control.StateButton
         AutoCurl                        matlab.ui.control.Button
@@ -177,16 +167,13 @@ classdef Quant4D < matlab.apps.App
         VirtualApertureCoordinatesGrid  matlab.ui.container.GridLayout
         VrApRLabel                      matlab.ui.control.Label
         VirtualApertureRSpinner         matlab.ui.control.Spinner
-        VrApR_NFLabel                   matlab.ui.control.Label
-        VirtualApertureR                matlab.ui.control.Slider
+                VirtualApertureR                matlab.ui.control.Slider
         VrApXLabel                      matlab.ui.control.Label
         VirtualApertureXSpinner         matlab.ui.control.Spinner
-        VrApX_NFLabel                   matlab.ui.control.Label
-        VirtualApertureX                matlab.ui.control.Slider
+                VirtualApertureX                matlab.ui.control.Slider
         VrApYLabel                      matlab.ui.control.Label
         VirtualApertureYSpinner         matlab.ui.control.Spinner
-        VrApY_NFLabel                   matlab.ui.control.Label
-        VirtualApertureY                matlab.ui.control.Slider
+                VirtualApertureY                matlab.ui.control.Slider
         VirtualApertureRotationGrid     matlab.ui.container.GridLayout
         VirtualApertureReset            matlab.ui.control.Button
         VirtualApertureRotateCCW        matlab.ui.control.Button
@@ -399,16 +386,19 @@ classdef Quant4D < matlab.apps.App
         
             % update labels
             set([app.VrApXLabel; ...
-                 app.VrApYLabel; ...
-                 app.VrApX_NFLabel; ...
-                 app.VrApY_NFLabel; ...
-                 app.VrApR_NFLabel], ...
+                 app.VrApYLabel], ...
                 {'Text'}, ...
                 {x_text; ...
-                 y_text; ...
-                 unit; ...
-                 y_unit; ...
-                 unit})
+                 y_text})
+
+            % the unit is shown inside the numeric boxes
+            set([app.VirtualApertureXSpinner; ...
+                 app.VirtualApertureYSpinner; ...
+                 app.VirtualApertureRSpinner], ...
+                {'ValueDisplayFormat'}, ...
+                {"%.2f " + unit; ...
+                 "%.2f " + y_unit; ...
+                 "%.2f " + unit})
         
             % update step size for numeric spinner
             set([app.VirtualApertureXSpinner; ...
@@ -1290,11 +1280,15 @@ classdef Quant4D < matlab.apps.App
                 child.Enable = app.core.enabled && (hasData || mode == "Preview");
             end
             ready = app.core.enabled;
+            app.ModeMenuButton.Visible = hasData;     % nothing to choose until a dataset is loaded
             app.CalculationPolicyMenu.Enable = ready;
-            set([app.ImportDatasetMenu, app.SaveImagesMenu, ...
-                 app.PreferencesMenu, app.debugImportFileMenu, app.debugShowAllVariablesMenu], "Enable", ready)
-            set([app.DatasetInfoMenu, app.SwapDatasetMenu, app.DatasetOperationsMenu, ...
-                 app.AutoSaveImagesMenu], "Enable", ready && hasData)
+            % The Dataset Operations menu stays enabled (it opens), its entries need a dataset;
+            % Preferences, like the other Settings entries, wait for the first dataset
+            set([app.ImportDatasetMenu, app.SaveImagesMenu, app.DatasetOperationsMenu, ...
+                 app.debugShowAllVariablesMenu], "Enable", ready)
+            set([app.PreferencesMenu, app.DatasetInfoMenu, app.SwapDatasetMenu, app.AutoSaveImagesMenu, ...
+                 app.SwapByteOrderMenu, app.SwapDiffractionXYMenu, app.SwapRealspaceXYMenu], ...
+                "Enable", ready && hasData)
 
             ids = mode_image_ids(app);
             for menu = reshape(app.core.ui_groups.image_window_menus, 1, [])
@@ -2926,12 +2920,20 @@ classdef Quant4D < matlab.apps.App
                 else
                     switch key
                         case "o"
+                            if ~shifted && source == app.Quant4D_Fig
+                                handled = false;      % the menu accelerator (Ctrl+O) handles it
+                                return
+                            end
                             if shifted
                                 menu = app.SwapDatasetMenu;
                             else
                                 menu = app.ImportDatasetMenu;
                             end
                         case "s"
+                            if ~shifted && source == app.Quant4D_Fig
+                                handled = false;      % the menu accelerator (Ctrl+S) handles it
+                                return
+                            end
                             if shifted
                                 menu = app.AutoSaveImagesMenu;
                             else
@@ -3150,12 +3152,10 @@ classdef Quant4D < matlab.apps.App
         end
 
         function update_import_prompt(app, loaded)
+            % Only the "Import data" button of the empty-dataset page is highlighted;
+            % the toolbar icon stays neutral.
             app.importPrompt = app.importPrompt && ~loaded;
-            if app.importPrompt
-                app.ShowImportWindow.BackgroundColor = app.core.sys_constants.highlight_color;
-            else
-                app.ShowImportWindow.BackgroundColor = min(1, app.Quant4D_Fig.Color + 0.02);
-            end
+            app.ShowImportWindow.BackgroundColor = min(1, app.Quant4D_Fig.Color + 0.02);
         end
 
         function position = center_import_window(app)
@@ -3818,8 +3818,9 @@ classdef Quant4D < matlab.apps.App
                     steps.y_fine = 0.05 * diff(limits.axes(3:4));
                     steps.y_coarse = 3 * steps.y_fine;
 
-                    % + / = zoom in, - / _ zoom out (main keyboard or keypad), Home shows
-                    % the whole image, as the Python version
+                    % Ctrl + {+ =} zoom in, Ctrl + {- _} zoom out (main keyboard or keypad), Home shows
+                    % the whole image, as the Python version. Without Ctrl the same keys change a
+                    % line profile's width (handled above, `ImageAnalysis.key`).
                     key = event.Key;
                     if isfield(event, "Character") || isprop(event, "Character")
                         character = event.Character;
@@ -3827,10 +3828,12 @@ classdef Quant4D < matlab.apps.App
                         character = '';
                     end
                     modified = any(ismember(string(event.Modifier), ["control", "command"]));
-                    if ismember(character, {'+', '='}) || (modified && ismember(key, {'equal', 'add'}))
+                    if modified && ismember(key, {'equal', 'add'})
                         key = 'add';
-                    elseif ismember(character, {'-', '_'}) || (modified && ismember(key, {'hyphen', 'subtract'}))
+                    elseif modified && ismember(key, {'hyphen', 'subtract'})
                         key = 'subtract';
+                    elseif ismember(key, {'equal', 'add', 'hyphen', 'subtract'})
+                        return      % bare zoom keys do nothing: zooming needs Ctrl
                     end
 
                     switch key
@@ -4201,12 +4204,8 @@ classdef Quant4D < matlab.apps.App
                 ax = app.core.image_axes.(selection_index);
                 figure(app.core.figures.(selection_index))
                 
-                % Disable UIs until drawing finishes
-                enable_windows(app, false)
-                
-                % Enable the selected image only
-                app.core.figures.(selection_index).UserData.grayout.Visible = "off";
-                
+                % The windows are not greyed out while drawing: callbacks ignore input meanwhile
+                % (see `tmp_variables.drawing`)
                 % Draw temporary polygon for positions; no click-and-drag panning meanwhile
                 app.core.tmp_variables.drawing = true;
                 tmp_polygon = drawpolygon(ax, "Color", color);
@@ -4214,9 +4213,6 @@ classdef Quant4D < matlab.apps.App
                 polygon_position = tmp_polygon.Position;
                 delete(tmp_polygon)
 
-                % Re-enable all windows
-                enable_windows(app,true)
-                
                 % Revert to "full" is canceled
                 if isempty(polygon_position)
                     mock_UI_callbacks(app, app.RealROIShape, "full");
@@ -5267,7 +5263,8 @@ classdef Quant4D < matlab.apps.App
                 pixelStep = app.AnnularStep.Value/app.mradPx.Value;
                 slider = app.AnnularRadiusRange;
                 radii = clip(quant4d.internal.roundEven(slider.Value/pixelStep)*pixelStep, 0, slider.Limits(2));
-                set([app.AnnRi_NFLabel app.AnnRo_NFLabel], "Text", app.core.SettingsApp.detector_coordinate_unit())
+                set([app.InnerAnnularRadiusSpinner app.OuterAnnularRadiusSpinner], ...
+                    "ValueDisplayFormat", "%.2f " + app.core.SettingsApp.detector_coordinate_unit())
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     "Limits", slider.Limits*scale, "Step", pixelStep*scale)
                 slider.Value = radii;
@@ -7320,15 +7317,12 @@ classdef Quant4D < matlab.apps.App
         end
 
         % Menu selected function: AboutQuant4DMenu, AutoSaveImagesMenu, 
-        % ...and 19 other components
+        % ...and 18 other components
         function main_menu_selected(app, event)
             settings = app.core.SettingsApp;
             switch event.Source
-                case {app.ImportDatasetMenu, app.debugImportFileMenu}
+                case app.ImportDatasetMenu
                     mock_UI_callbacks(app, app.ShowImportWindow)
-                    if event.Source == app.debugImportFileMenu
-                        mock_UI_callbacks(app, app.core.ImportApp.ImportFileSelect)
-                    end
                 case app.SwapDatasetMenu
                     open_swap_import(app)
                 case {app.SwapByteOrderMenu, app.SwapDiffractionXYMenu, app.SwapRealspaceXYMenu}
@@ -7455,7 +7449,7 @@ classdef Quant4D < matlab.apps.App
             arrange_workspace(app)
         end
 
-        % Menu selected function: Test2Menu, debugBreakpointMenu
+        % Menu selected function: Test2Menu
         function test2(app, event)
             % User editable function for debugging. 
             % 
@@ -7472,6 +7466,18 @@ classdef Quant4D < matlab.apps.App
             fprintf("");
         end
 
+        function quit = confirm_quit(app)
+            % Ask "Are you sure you want to quit?"; the default answer is Cancel.
+            % A window that cannot show the dialog (not ready, being deleted) quits.
+            quit = true;
+            try
+                answer = uiconfirm(app.Quant4D_Fig, "Are you sure you want to quit?", "Quit Quant4D", ...
+                    "Options", ["Quit" "Cancel"], "DefaultOption", 2, "CancelOption", 2, "Icon", "question");
+                quit = string(answer) == "Quit";
+            catch
+            end
+        end
+
         % Close request function: Quant4D_Fig
         function close_function(app, event)
             % Function called to ensure that all figure windows and any
@@ -7483,6 +7489,11 @@ classdef Quant4D < matlab.apps.App
             %
             % Returns:
             %    None
+
+            % ask first, as the Python app does (a cancelled close leaves everything as it was)
+            if ~confirm_quit(app)
+                return
+            end
 
             % close the progress bar if its open
             try delete(app.core.tmp_variables.progress_dialog);catch;end
