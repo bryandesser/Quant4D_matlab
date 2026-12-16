@@ -13,7 +13,8 @@ Line profile
 
 Move the line or either endpoint to change the measurement. **Width**
 averages parallel samples across the line. The shaded band on the source
-image shows the sampled width. **Calibrated units** uses
+image shows the sampled width. The arrow marks the end of the profile.
+**Calibrated units** uses
 the source image scale when available. The horizontal axis measures
 distance from the first endpoint. **Copy** puts the distance and
 intensity on the clipboard as tab-separated columns.

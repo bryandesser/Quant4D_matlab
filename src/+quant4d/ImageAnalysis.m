@@ -23,6 +23,7 @@ classdef ImageAnalysis < handle
         Adjusting = false
         DisplaySamples
         ProfileBand
+        ProfileArrow
     end
 
     methods
@@ -64,10 +65,10 @@ classdef ImageAnalysis < handle
             elseif tool.Mode == "Line Profile" && ...
                     (isempty(event.Modifier) || all(ismember(string(event.Modifier), "shift")))
                 switch string(event.Character)
-                    case "+"
+                    case {"+", "="}
                         tool.Controls.Width.Value = min(tool.Controls.Width.Value + 1, tool.Controls.Width.Limits(2));
                         tool.update(true)
-                    case "-"
+                    case {"-", "_"}
                         tool.Controls.Width.Value = max(1, tool.Controls.Width.Value - 1);
                         tool.update(true)
                     otherwise
@@ -89,6 +90,9 @@ classdef ImageAnalysis < handle
             end
             if isgraphics(tool.ProfileBand)
                 delete(tool.ProfileBand)
+            end
+            if isgraphics(tool.ProfileArrow)
+                delete(tool.ProfileArrow)
             end
             if ~isempty(tool.Figure) && isvalid(tool.Figure)
                 delete(tool.Figure)
@@ -168,6 +172,8 @@ classdef ImageAnalysis < handle
                     FaceAlpha=0.22, EdgeColor="none", PickableParts="none", ...
                     HitTest="off", Tag="LineProfileBand");
                 tool.ROI = drawline(ax, Position=endpoints, Color=color, Tag="LineProfileROI");
+                tool.ProfileArrow = patch(ax, NaN(1,3), NaN(1,3), color, ...
+                    EdgeColor="none", PickableParts="none", HitTest="off", Tag="LineProfileArrow");
             else
                 roiSize = min(extent, max(8, floor(extent/2)));
                 tool.ROI = drawrectangle(ax, Position=[center-roiSize/2 roiSize], ...
@@ -229,7 +235,7 @@ classdef ImageAnalysis < handle
                     end
                 end
                 width = tool.Controls.Width.Value;
-                tool.updateProfileBand(position, width)
+                tool.updateProfileAnnotation(position, width)
                 [distance, intensity] = quant4d.lineProfile(tool.SourceImage, ...
                     position(1,:)-1, position(2,:)-1, width);
                 [scale, units] = tool.scale();
@@ -259,7 +265,7 @@ classdef ImageAnalysis < handle
             end
         end
 
-        function updateProfileBand(tool, position, width)
+        function updateProfileAnnotation(tool, position, width)
             direction = position(2,:) - position(1,:);
             lengthPx = hypot(direction(1), direction(2));
             normal = [0 1];
@@ -269,6 +275,14 @@ classdef ImageAnalysis < handle
             offset = normal*max(1, quant4d.internal.roundEven(width))/2;
             corners = [position+offset; flipud(position-offset)];
             set(tool.ProfileBand, XData=corners(:,1), YData=corners(:,2))
+
+            ax = tool.ProfileArrow.Parent;
+            headLength = min(lengthPx/3, 0.04*max(diff(ax.XLim), diff(ax.YLim)));
+            tip = position(2,:);
+            base = tip - headLength*direction/max(lengthPx, eps);
+            wing = 0.55*headLength*normal;
+            arrow = [tip; base+wing; base-wing];
+            set(tool.ProfileArrow, XData=arrow(:,1), YData=arrow(:,2))
         end
 
         function [scale, units] = scale(tool)

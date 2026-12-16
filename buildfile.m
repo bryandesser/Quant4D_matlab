@@ -100,6 +100,17 @@ opts.ToolboxImageFile = fullfile(root, "docs", "_static", "screenshot.png");
 opts.OutputFile = fullfile(root, "app_installer", "Quant4D.mltbx");
 matlab.addons.toolbox.packageToolbox(opts);
 fprintf("Packaged %s (version %s)\n", opts.OutputFile, opts.ToolboxVersion);
+
+% The Apps gallery icon comes from src/resources/extensions.json ("icon": "./app.png", the main
+% window's icon). Warn if the packager wrote its own file with MATLAB's generic app icon instead.
+unpacked = tempname;
+cleanupUnpacked = onCleanup(@() rmdir(unpacked, "s")); %#ok<NASGU>
+unzip(opts.OutputFile, unpacked);
+packaged = fullfile(unpacked, "fsroot", "resources", "extensions.json");
+if isfile(packaged) && ~contains(fileread(packaged), "app.png")
+    warning("Quant4D:package:appIcon", ...
+        "The packaged resources/extensions.json does not use app.png: the Apps gallery shows the generic icon.");
+end
 end
 
 function remove_build_paths()

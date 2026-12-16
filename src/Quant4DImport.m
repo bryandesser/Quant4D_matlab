@@ -16,13 +16,6 @@ classdef Quant4DImport < matlab.apps.App
         ImportFilePath                  matlab.ui.control.EditField
         ImportDatasetInfoPanel          matlab.ui.container.Panel
         ImportDatasetInfoGrid           matlab.ui.container.GridLayout
-        FileTypeButtonGroup             matlab.ui.container.ButtonGroup
-        Custom                          matlab.ui.control.ToggleButton
-        HDF5                            matlab.ui.control.ToggleButton
-        DM34                            matlab.ui.control.ToggleButton
-        MRC                             matlab.ui.control.ToggleButton
-        Medipix                         matlab.ui.control.ToggleButton
-        EMPAD                           matlab.ui.control.ToggleButton
         ImportDatasetStructureGrid      matlab.ui.container.GridLayout
         SubdatasetDropDownLabel         matlab.ui.control.Label
         SubDataset                      matlab.ui.control.DropDown
@@ -65,6 +58,7 @@ classdef Quant4DImport < matlab.apps.App
         MemoryGrid                      matlab.ui.container.GridLayout
         MemoryType                      matlab.ui.control.DropDown
         GPU                             matlab.ui.control.DropDown
+        SwapDataset                     matlab.ui.control.CheckBox
         ImportPartialPixels             matlab.ui.control.CheckBox
         ImportPartialFrames             matlab.ui.control.CheckBox
         DiffractionPartialImportGrid    matlab.ui.container.GridLayout
@@ -93,7 +87,6 @@ classdef Quant4DImport < matlab.apps.App
         ImportSummary                   matlab.ui.control.TextArea
         ImportButtonGrid                matlab.ui.container.GridLayout
         ImportData                      matlab.ui.control.Button
-        SwapDataset                     matlab.ui.control.CheckBox
         CancelImport                    matlab.ui.control.Button
     end
 
@@ -129,7 +122,7 @@ classdef Quant4DImport < matlab.apps.App
                 adopt (1,1) logical = false
             end
             notes = "";
-            if app.DM34.Value && isfield(app.core.tmp_variables, "dm") && iscell(app.core.tmp_variables.dm) && numel(app.core.tmp_variables.dm) > 1
+            if (app.FileKind == "DM34") && isfield(app.core.tmp_variables, "dm") && iscell(app.core.tmp_variables.dm) && numel(app.core.tmp_variables.dm) > 1
                 img = app.core.tmp_variables.dm{[strcmp(app.SubDataset.Items, app.SubDataset.Value), false]};
                 c = quant4d.dmCalibration(img);
                 lines = strings(1, 0);
@@ -169,7 +162,7 @@ classdef Quant4DImport < matlab.apps.App
                     notes = newline + newline + "DM calibration" + newline + strjoin(lines, newline);
                 end
 
-            elseif app.HDF5.Value
+            elseif (app.FileKind == "HDF5")
                 info = app.core.MainApp.emd_info();
                 if ~isempty(info) && info.dataset == string(app.SubDataset.Value)
                     if adopt && ~isempty(info.accelerating_voltage_kV)
@@ -186,7 +179,7 @@ classdef Quant4DImport < matlab.apps.App
         function cal = import_calibration(app, d)
             % The calibration of the dataset being imported (detector in mrad), or []
             cal = [];
-            if app.DM34.Value && isfield(app.core.tmp_variables, "dm") && iscell(app.core.tmp_variables.dm) && numel(app.core.tmp_variables.dm) > 1
+            if (app.FileKind == "DM34") && isfield(app.core.tmp_variables, "dm") && iscell(app.core.tmp_variables.dm) && numel(app.core.tmp_variables.dm) > 1
                 img = app.core.tmp_variables.dm{[strcmp(app.SubDataset.Items, app.SubDataset.Value), false]};
                 c = quant4d.dmCalibration(img);
                 if ~isempty(c.detector)
@@ -195,7 +188,7 @@ classdef Quant4DImport < matlab.apps.App
                         cal = [];        % a DM origin is not a beam centre: only the scale is used
                     end
                 end
-            elseif app.HDF5.Value
+            elseif (app.FileKind == "HDF5")
                 info = app.core.MainApp.emd_info(string(d.file_path));
                 if ~isempty(info) && info.dataset == string(d.subimage)
                     cal = quant4d.usableCalibration(info.calibration, d.kV);
@@ -425,7 +418,7 @@ classdef Quant4DImport < matlab.apps.App
 
             % H5 dataset path within the H5 file; if not set empty, the H5 library API will be called when importing
             d.h5ds = [];
-            if app.HDF5.Value && d.memory_type== "Physical Memory"
+            if (app.FileKind == "HDF5") && d.memory_type== "Physical Memory"
                 d.h5ds = d.subimage;
             end
 
@@ -645,9 +638,9 @@ classdef Quant4DImport < matlab.apps.App
                     if action == "Import" && unit == "Frames"
                         set([app.core.MainApp.PreviewFrameX, app.core.MainApp.PreviewFrameY], ...
                             {"Limits"}, ...
-                            {[0 data_size(1)];[0 data_size(2)]}, ...
+                            {[1 data_size(1)];[1 data_size(2)]}, ...
                             {"Value"}, ...
-                            {data_size(1);data_size(2)});
+                            {1;1});     % start at the first frame
                     end
                     binning = 1;
                     xy_start = [1 1];
@@ -737,6 +730,12 @@ classdef Quant4DImport < matlab.apps.App
     end
 
 
+    properties (SetAccess = private)
+        PreviewRequested (1,1) logical = false
+        NonfiniteChoice (1,1) string = ""
+        FileKind (1,1) string = "EMPAD"    % "EMPAD" "Medipix" "MRC" "DM34" "HDF5" or "Custom": inferred from the file
+    end
+
     properties (Access = private)
         swapRequested (1,1) logical = false
         firstShow (1,1) logical = true
@@ -744,8 +743,14 @@ classdef Quant4DImport < matlab.apps.App
 
     methods (Access = public)
         function openImport(app, swap)
-            app.swapRequested = swap;
             app.core.closeAnalysis()
+            if app.Import_Fig.Visible == "on" && ~swap
+                figure(app.Import_Fig)
+                return
+            end
+            app.PreviewRequested = false;
+            app.NonfiniteChoice = "";
+            app.swapRequested = swap;
             main = app.core.MainApp;
             if main.Mode.Value ~= "Preview"
                 main.mock_UI_callbacks(main.Mode, "Preview");
@@ -754,20 +759,56 @@ classdef Quant4DImport < matlab.apps.App
                 app.SwapDataset.Value = true;
                 app.swapRequested = false;
             end
-            main.keep_window_on_screen(app.Import_Fig)
+            main.show_preview_windows()
+            main.update_parity_menus()
+            app.update_import_buttons()
+            app.core.tmp_variables.window_positions.Import = main.center_import_window();
             app.Import_Fig.Visible = "on";
             if app.firstShow
                 app.firstShow = false;
                 % Let App Designer draw the importer before restoring its
                 % position and refreshing the controls' interaction state.
                 drawnow nocallbacks
-                app.Import_Fig.Position = app.core.tmp_variables.window_positions.Import;
+                app.core.tmp_variables.window_positions.Import = main.center_import_window();
                 app.ImportPanel.Enable = "off";
                 drawnow nocallbacks
                 enabled_changed(app)
                 drawnow nocallbacks
             end
             figure(app.Import_Fig)
+        end
+
+        function showPreview(app)
+            if ~app.PreviewRequested
+                app.PreviewRequested = true;
+                app.core.MainApp.update_parity_menus()
+            end
+            app.core.MainApp.show_preview_windows()
+        end
+
+        function selection = confirm_nonfinite(app, message, titleText)
+            if app.NonfiniteChoice == ""
+                fig = app.Import_Fig;
+                previousVisibility = fig.Visible;
+                restore = onCleanup(@() set(fig, "Visible", previousVisibility));
+                fig.Visible = "on";
+                figure(fig)
+                app.NonfiniteChoice = string(uiconfirm(fig, splitlines(replace(message, "\n", newline)), titleText, ...
+                    Options=["Continue", "Set NaNs to 0"], DefaultOption=1, CancelOption=1, Icon="warning"));
+            end
+            selection = app.NonfiniteChoice;
+        end
+
+        function update_import_buttons(app)
+            neutral = min(1, app.Import_Fig.Color + 0.02);
+            highlight = app.core.sys_constants.highlight_color;
+            if isfile(app.ImportFilePath.Value)
+                app.ImportFileSelect.BackgroundColor = neutral;
+                app.ImportData.BackgroundColor = highlight;
+            else
+                app.ImportFileSelect.BackgroundColor = highlight;
+                app.ImportData.BackgroundColor = neutral;
+            end
         end
 
         function select_dataset_file(app, event, filters)
@@ -799,12 +840,13 @@ classdef Quant4DImport < matlab.apps.App
                 end
                 [fileName, fileDir] = uigetfile(filters, 'Select 4DSTEM Dataset', start_dir);
 
-                % The picker leaves the app windows behind the MATLAB desktop (Windows)
-                app.core.MainApp.raise_windows(app.core.figures.Import);
-
-                if fileName
-                    app.ImportFilePath.Value = fullfile(fileDir, fileName);
+                if app.Import_Fig.Visible == "on"
+                    figure(app.Import_Fig)
                 end
+                if isequal(fileName, 0)
+                    return
+                end
+                app.ImportFilePath.Value = fullfile(fileDir, fileName);
             end
 
             % A new file starts uncalibrated; a calibrated file fills the scan step and
@@ -814,6 +856,9 @@ classdef Quant4DImport < matlab.apps.App
             app.core.tmp_variables.calibration_file = string(app.ImportFilePath.Value);
             app.core.tmp_variables.adopt_calibration = new_file;
             if new_file
+                app.PreviewRequested = false;
+                app.NonfiniteChoice = "";
+                app.core.images.Preview = [];
                 app.core.MainApp.set_import_scan_step()
             end
 
@@ -833,24 +878,24 @@ classdef Quant4DImport < matlab.apps.App
                 switch lower(fileExt)
                     case ".mib"
                         % Medipix data
-                        app.Medipix.Value = true;
+                        app.FileKind = "Medipix";
 
                     case ".mrc"
                         % MRC data
-                        app.MRC.Value = true;
+                        app.FileKind = "MRC";
 
                     case {".dm3"; ".dm4"}
                         % Gatan K2/K3 data
-                        app.DM34.Value = true;
+                        app.FileKind = "DM34";
 
                     case {".h5"; ".hdf5"; ".emd"; ".hspy"}
-                        app.HDF5.Value = true;
+                        app.FileKind = "HDF5";
 
                     case {".raw"}
-                        app.EMPAD.Value = true;
+                        app.FileKind = "EMPAD";
 
                     otherwise
-                        app.Custom.Value = true;
+                        app.FileKind = "Custom";
                 end
 
             else
@@ -865,11 +910,10 @@ classdef Quant4DImport < matlab.apps.App
             % Further file info
             import_file_type(app, event)
 
-            % In Import/Preview mode the preview panel, preview image and Settings window
-            % appear once a file is chosen; the importer stays on top of them
+            app.update_import_buttons()
             if app.core.MainApp.Mode.Value == "Preview"
                 app.core.MainApp.show_preview_windows()
-                app.core.MainApp.raise_windows(app.core.figures.Import)
+                app.core.MainApp.update_parity_menus()
             end
         end
     end
@@ -909,6 +953,8 @@ classdef Quant4DImport < matlab.apps.App
         function import_key_pressed(app, event)
             if strcmp(event.Key, "escape")
                 close_request(app, event)
+            else
+                app.core.MainApp.shortcut_key(app.Import_Fig, event);
             end
         end
 
@@ -941,8 +987,13 @@ classdef Quant4DImport < matlab.apps.App
 
                 case app.CancelImport
                     app.swapRequested = false;
-                    % Hide window when closing
+                    app.PreviewRequested = false;
+                    app.NonfiniteChoice = "";
                     app.core.figures.Import.Visible = "off";
+                    if app.core.MainApp.Mode.Value == "Preview"
+                        app.core.MainApp.show_preview_windows()
+                        app.core.MainApp.update_parity_menus()
+                    end
                     
                     % Try to re-enter previous detector mode from Import Preview Mode
                     if app.core.MainApp.Mode.Value == "Preview" && isfield(app.core.common_parameters,'detector_mode')
@@ -1013,10 +1064,10 @@ classdef Quant4DImport < matlab.apps.App
             select_dataset_file(app, event)
         end
 
-        % Callback function: FileTypeButtonGroup, SubDataset
+        % Value changed function: SubDataset
         function import_file_type(app, event)
             % Function called when the user selects a new file type
-            % category (`FileTypeButtonGroup`) or selects a new `SubDataset`
+            % category (`FileKind`, inferred from the file name and size) or selects a new `SubDataset`
             % 
             % Parameters:
             %    app (Quant4DImport)
@@ -1071,13 +1122,13 @@ classdef Quant4DImport < matlab.apps.App
             end
             
             if isfile(app.ImportFilePath.Value)
-                switch app.FileTypeButtonGroup.SelectedObject
-                    case app.EMPAD
+                switch app.FileKind
+                    case "EMPAD"
                         file = dir(app.ImportFilePath.Value);
                         [layout, note] = quant4d.detectEmpad(app.ImportFilePath.Value, file.bytes);
                         app.ImportDataType.Value = "single";
                         if isempty(layout)
-                            app.Custom.Value = true;
+                            app.FileKind = "Custom";
                             get_dims_from_name(app, app.ImportFilePath.Value)
                             notes = note;
                         else
@@ -1089,7 +1140,7 @@ classdef Quant4DImport < matlab.apps.App
                                 layout.version, layout.footer) + newline + note;
                         end
 
-                    case app.Medipix
+                    case "Medipix"
                         app.ImportDataType.Items = ["Select Data Type"; ["1 or 6";"12";"24"]+"-bit Padded Unsigned"];
                         app.ImportDataType.ItemsData = {"unknown";"uint8";"uint16";"uint32"};
                         fid = fopen(app.ImportFilePath.Value,"r");
@@ -1127,7 +1178,7 @@ classdef Quant4DImport < matlab.apps.App
                         end
                         fclose(fid);
 
-                    case app.MRC
+                    case "MRC"
                         % Read in MRC header - first 1024 bytes
                         fid = fopen(app.ImportFilePath.Value,"r");
                         fseek(fid,208,'bof');
@@ -1201,7 +1252,7 @@ classdef Quant4DImport < matlab.apps.App
                         end
                         fclose(fid);
 
-                    case app.DM34
+                    case "DM34"
                         % Read .dm3/4 tag values
                         try app.core.tmp_variables.dm = dmInfo(app.ImportFilePath.Value);catch;end
                         
@@ -1274,7 +1325,7 @@ classdef Quant4DImport < matlab.apps.App
                             err = -1;
                         end
 
-                    case app.HDF5
+                    case "HDF5"
                         try
                             app.core.tmp_variables.h5 = app.core.MainApp.h5_datasets(app.ImportFilePath.Value);
                         catch
@@ -1347,7 +1398,7 @@ classdef Quant4DImport < matlab.apps.App
                             end
                         end
 
-                    otherwise %case app.Custom
+                    otherwise % "Custom"
                         get_dims_from_name(app, app.ImportFilePath.Value)
                         app.ImportDataType.Value = "single";
                         notes = "Custom import";
@@ -1429,7 +1480,7 @@ classdef Quant4DImport < matlab.apps.App
                 
                 % Allow for virtual memory mapping in some situations
                 if app.DataHeader.Value == 0 && app.DataFooter.Value == 0 ...
-                        && (~app.HDF5.Value || app.DatasetOffset.Value) ...
+                        && (app.FileKind ~= "HDF5" || app.DatasetOffset.Value) ...
                         && app.ImportAxisOrder.Value == "kr" ...
                         && app.ImportByteOrder.Value == app.core.sys_constants.system_endianness && ~contains(app.ImportDataType.Value,'int') ...
                         && isequal([app.ImportPixelsX.Value app.ImportPixelsY.Value app.ImportFramesX.Value app.ImportFramesY.Value], irng)
@@ -1485,6 +1536,11 @@ classdef Quant4DImport < matlab.apps.App
             end
 
             app.ImportSummary.Value = sprintf(notes);
+
+            if event.Source == app.ImportByteOrder && app.PreviewRequested && ...
+                    app.core.MainApp.Mode.Value == "Preview"
+                app.core.MainApp.mock_UI_callbacks(app.core.MainApp.PreviewButton)
+            end
 
             app.core.MainApp.debug_toc(event, "", debug_time)
         end

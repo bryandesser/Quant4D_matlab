@@ -3,6 +3,67 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Interface parity with the Python version:
+
+  * The toolbar mode menu appears once a dataset is loaded. Only the
+    **Import data** button on the empty page is highlighted, not the toolbar
+    icon.
+  * The Import window has **Browse...** and a ``/path/to/dataset`` placeholder,
+    shows **Swap dataset** beside the GPU choice, and no longer has the file
+    type buttons: the type follows from the extension and size, and the offset,
+    header, footer, data type and byte order stay editable. The preview frame
+    starts at X = 1, Y = 1.
+  * **Import Data** (Ctrl+O) and **Save Images** (Ctrl+S) show their shortcuts in
+    the File menu. **Dataset Operations** stays enabled, only its entries wait
+    for a dataset, and **Preferences** waits for the first dataset. The Debug
+    menu no longer has Import File and Breakpoint.
+  * Quitting asks for confirmation.
+  * Units (mrad, mrad/px, px) are shown inside the numeric boxes.
+  * Image statistics read min, max, sum, avg, std. Histogram bars have no
+    outline and the gamma handle stays on top of them. The image and colormap
+    choices are narrower.
+  * Drawing a polygon ROI no longer greys out the other windows.
+  * Sentence case in labels. Settings > Windows reads **Image windows** and
+    **Center of Mass**.
+  * Zooming needs Ctrl with +, =, - or _. Without Ctrl these keys change the
+    line profile width. The arrow keys no longer pan: drag to pan.
+  * **Import** is no longer in the detector mode menu (use the Import button or
+    File > Import Data).
+  * Scanning direction controls sit on one line, without the orange highlight;
+    the DPC rungs box is on the right; degrees and mrad are shown inside the
+    numeric boxes (scan direction, detector rotation, mirror rotation).
+  * Virtual aperture: **Rotational symmetry** label on the left, its choice on
+    the right with the width of the mirror rotation box.
+  * Custom detectors: the intra-mask choice is narrower and shares a line with
+    the rotate buttons and step; the seven mask tools sit on one line; the mask
+    controls are no longer coloured. **Evaluate** works on the selected Math
+    mask, or the last one if another mask is selected.
+  * Settings > Windows: **Wheel** (with the colour wheel icon), **Vector field**,
+    and fixed-width **Set** / **Set all** buttons.
+  * Export window: **Browse...** on the right of the folder box (no shading);
+    **Export summary**; **Cancel** beside the green **Export Dataset** /
+    **Save Images** button.
+  * A new dataset shows the mean diffraction pattern (not the sum).
+  * CoM/DPC opens the real-space, iCoM and dCoM windows; Custom Detectors the
+    diffraction and real-space images. A window you showed or closed by hand
+    stays that way when the mode changes. Outside DPC mode the windows,
+    buttons and labels say CoM / Center of Mass.
+  * The Apps gallery shows the Quant4D icon (``resources/extensions.json``).
+  * Fixed: an error from the zoom keys in an image window before a dataset was
+    loaded.
+
+* Window shortcuts Ctrl+Shift+1 and Ctrl+Shift+2 show the diffraction and
+  real-space mask windows, as in the Python version.
+* The Debug menu, including the UI recovery command, is only shown when Quant4D
+  is launched with ``Quant4D(true)``.
+* Menu wording follows the Python version: no trailing ellipses, major words
+  capitalised, and the phase symbol φ in the CoM phase menus and buttons.
+* The File menu no longer has **Open py4DSTEM DataCube**: EMD and HDF5 files open
+  through **Import Data**.
+
 3.4 (December 2026)
 -------------------
 

@@ -9,29 +9,52 @@ These shortcuts work from every `Quant4D` window: the main window, **Settings**,
 Key                Action
 =================  ===========================================
 F5                 Update the images (as the Refresh button)
-Ctrl+O (⌘O)        Open the **Import Window**
-Ctrl+S (⌘S)        Open the **Save/Export** window
+Ctrl+O (⌘O)        Open the **Import** window (**File > Import Data**)
+Ctrl+S (⌘S)        Open the **Save/Export** window (**File > Save Images**)
+Ctrl+Q (⌘Q)        Quit, after a confirmation (**File > Quit**)
 =================  ===========================================
+
+The **Window** menu shortcuts also work from every window. Add **Shift** to
+show the mask window instead of the image (menu accelerators cannot include
+Shift, so these two are key listeners).
+
+=====================  ===========================================
+Key                    Window
+=====================  ===========================================
+Ctrl+1                 Diffraction pattern
+Ctrl+Shift+1           Diffraction mask
+Ctrl+2                 Real-space image
+Ctrl+Shift+2           Real-space mask
+Ctrl+3                 CoM X
+Ctrl+4                 CoM Y
+Ctrl+5                 iCoM
+Ctrl+6                 dCoM
+Ctrl+7                 \|CoM\| φ
+Ctrl+8                 \|CoM\|
+Ctrl+9                 CoM φ
+Ctrl+0                 Colorwheel
+Ctrl+M                 Custom Aperture Maths
+Ctrl+R                 Update all images
+Ctrl+A / Ctrl+H        Show all / hide all images
+=====================  ===========================================
 
 In an image window, **Ctrl+F (⌘F)** opens or raises **FFT of Region** for the
 focused image. **Delete** removes the selected annotation. Deleting a real-space
 selection returns the ROI to **Full Image**. In Custom Detectors mode, Delete
 also removes the selected mask when the detector table has focus.
 
-The keys below zoom and pan the view. All windows that show the same space
-follow.
+The keys below zoom the view; drag with the mouse to pan. All windows that show
+the same space follow.
 
 =================  ===========================================
 Key                Action
 =================  ===========================================
-\+ or =            Zoom in
-\- or _            Zoom out
+Ctrl+\+ or Ctrl+=  Zoom in
+Ctrl+\- or Ctrl+_  Zoom out
 Home               Show the whole image
-Arrow keys         Pan by 5 % of the image
-Ctrl+arrow keys    Pan by 15 % of the image
 =================  ===========================================
 
-When a line profile is active, **+** and **−** change its width.
-Use **Ctrl/Command +** or **Ctrl/Command −** for zoom in the image
-window. Escape closes the analysis window, or uses the existing
-close action in Import and Export Data.
+The zoom keys need **Ctrl** (**Command** on macOS). When a line profile is
+active, the same keys without Ctrl (**+**, **=**, **−**, **_**) change its
+averaging width instead. Escape closes the analysis window, or uses the
+existing close action in Import and Export Data.

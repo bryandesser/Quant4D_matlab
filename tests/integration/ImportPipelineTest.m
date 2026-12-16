@@ -110,7 +110,7 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             tc.showWindow(tc.App.ShowImportWindow);
             tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(p));
             importer = tc.App.core.ImportApp;
-            tc.verifyTrue(importer.EMPAD.Value, "recognized footerless EMPAD v2");
+            tc.verifyEqual(importer.FileKind, "EMPAD", "recognized footerless EMPAD v2");
             tc.verifyEqual([importer.ImportFramesX.Value importer.ImportFramesY.Value], [8 4]);
             tc.verifyEqual(importer.DataFooter.Value, 0);
             tc.uiPress(importer.ImportData);

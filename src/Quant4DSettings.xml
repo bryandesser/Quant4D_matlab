@@ -236,7 +236,7 @@
                                                             </TextArea>
                                                             <GridLayout name='DisplayDropDownGrid'>
                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                <ColumnWidth>{24, 'fit', '1x', 24}</ColumnWidth>
+                                                                <ColumnWidth>{24, 'fit', 150, '1x', 24}</ColumnWidth>
                                                                 <Layout>
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
@@ -248,7 +248,7 @@
                                                                     <StateButton name='DispColorMapInvert'>
                                                                         <Icon>'invertColors.svg'</Icon>
                                                                         <Layout>
-                                                                            <Column>4</Column>
+                                                                            <Column>5</Column>
                                                                             <Row>2</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
@@ -275,7 +275,7 @@
                                                                     <StateButton name='DisplayLock'>
                                                                         <Icon>'pin.svg'</Icon>
                                                                         <Layout>
-                                                                            <Column>4</Column>
+                                                                            <Column>5</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
@@ -370,7 +370,7 @@
                                                                                                         <Children>
                                                                                                             <GridLayout name='DiffractionWindowGrid'>
                                                                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 44, 60}</ColumnWidth>
                                                                                                                 <Padding>[0 0 0 4]</Padding>
                                                                                                                 <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                                 <RowSpacing>4</RowSpacing>
@@ -422,7 +422,7 @@
                                                                                                                             <Row>2</Row>
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Diffraction'</Tag>
-                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                        <Text>'Set all'</Text>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetDiffractionWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -564,7 +564,7 @@
                                                                                                         <Children>
                                                                                                             <GridLayout name='RealWindowGrid'>
                                                                                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 'fit', 'fit'}</ColumnWidth>
+                                                                                                                <ColumnWidth>{12, 60, 12, 60, '1x', 44, 60}</ColumnWidth>
                                                                                                                 <Padding>[0 0 0 4]</Padding>
                                                                                                                 <RowHeight>{24, 24, 24, 24}</RowHeight>
                                                                                                                 <RowSpacing>4</RowSpacing>
@@ -597,7 +597,7 @@
                                                                                                                             <Column>[1 2]</Column>
                                                                                                                             <Row>4</Row>
                                                                                                                         </Layout>
-                                                                                                                        <Text>'Scan Step'</Text>
+                                                                                                                        <Text>'Scan step'</Text>
                                                                                                                     </Label>
                                                                                                                     <CheckBox name='RealScaleBar'>
                                                                                                                         <Layout>
@@ -637,7 +637,7 @@
                                                                                                                             <Row>2</Row>
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Real'</Tag>
-                                                                                                                        <Text>'Set All'</Text>
+                                                                                                                        <Text>'Set all'</Text>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetRealWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -751,7 +751,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Title>'Show image windows'</Title>
+                                                                <Title>'Image windows'</Title>
                                                                 <Children>
                                                                     <GridLayout name='ShowImageWindowsGrid'>
                                                                         <ColumnSpacing>4</ColumnSpacing>
@@ -782,7 +782,7 @@
                                                                                     <Column>[1 4]</Column>
                                                                                     <Row>3</Row>
                                                                                 </Layout>
-                                                                                <Text>'CoM / DPC'</Text>
+                                                                                <Text>'Center of Mass'</Text>
                                                                             </Label>
                                                                             <GridLayout name='MomentWindowsGrid'>
                                                                                 <ColumnSpacing>4</ColumnSpacing>
@@ -817,8 +817,8 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMMagnitudeWindow'>
                                                                                         <Layout>
-                                                                                            <Column>3</Column>
-                                                                                            <Row>1</Row>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMMag'</Tag>
                                                                                         <Text>'|CoM|'</Text>
@@ -827,8 +827,8 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseWindow'>
                                                                                         <Layout>
-                                                                                            <Column>4</Column>
-                                                                                            <Row>1</Row>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'CoMPh'</Tag>
                                                                                         <Text>'CoM φ'</Text>
@@ -848,18 +848,18 @@
                                                                                     <StateButton name='ShowColorWheelWindow'>
                                                                                         <Icon>'colorwheel.png'</Icon>
                                                                                         <Layout>
-                                                                                            <Column>2</Column>
+                                                                                            <Column>4</Column>
                                                                                             <Row>2</Row>
                                                                                         </Layout>
                                                                                         <Tag>'ColorWheel'</Tag>
-                                                                                        <Text>'φ'</Text>
+                                                                                        <Text>'Wheel'</Text>
                                                                                         <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowdCoMWindow'>
                                                                                         <Layout>
-                                                                                            <Column>3</Column>
-                                                                                            <Row>2</Row>
+                                                                                            <Column>4</Column>
+                                                                                            <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Tag>'dCoM'</Tag>
                                                                                         <Text>'dCoM'</Text>
@@ -868,8 +868,8 @@
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowiCoMWindow'>
                                                                                         <Layout>
-                                                                                            <Column>4</Column>
-                                                                                            <Row>2</Row>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Tag>'iCoM'</Tag>
                                                                                         <Text>'iCoM'</Text>
@@ -916,7 +916,7 @@
                                                                                             <Column>1</Column>
                                                                                             <Row>1</Row>
                                                                                         </Layout>
-                                                                                        <Text>'Vector Sampling:'</Text>
+                                                                                        <Text>'Vector field'</Text>
                                                                                     </Label>
                                                                                 </Children>
                                                                             </GridLayout>
@@ -1060,113 +1060,9 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Text>'Dataset Info'</Text>
+                                                                <Text>'Dataset info'</Text>
                                                                 <VerticalAlignment>'bottom'</VerticalAlignment>
                                                             </Label>
-                                                        </Children>
-                                                    </GridLayout>
-                                                </Children>
-                                            </Tab>
-                                            <Tab name='MathTab'>
-                                                <Title>'Math'</Title>
-                                                <Children>
-                                                    <GridLayout name='MathGrid'>
-                                                        <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{'1x'}</ColumnWidth>
-                                                        <Padding>[4 4 4 4]</Padding>
-                                                        <RowHeight>{'fit', 'fit', '1x', 24}</RowHeight>
-                                                        <RowSpacing>4</RowSpacing>
-                                                        <Children>
-                                                            <GridLayout name='EvaluateGrid'>
-                                                                <ColumnSpacing>4</ColumnSpacing>
-                                                                <ColumnWidth>{18, '1x', 'fit', '1x', 18}</ColumnWidth>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>4</Row>
-                                                                </Layout>
-                                                                <Padding>[0 0 0 0]</Padding>
-                                                                <RowHeight>{'1x'}</RowHeight>
-                                                                <RowSpacing>4</RowSpacing>
-                                                                <Children>
-                                                                    <Button name='Evaluate'>
-                                                                        <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
-                                                                        <Layout>
-                                                                            <Column>3</Column>
-                                                                            <Row>1</Row>
-                                                                        </Layout>
-                                                                        <Text>'Evaluate'</Text>
-                                                                    </Button>
-                                                                </Children>
-                                                            </GridLayout>
-                                                            <TextArea name='MathFormula' label='FormulaLabel'>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>3</Row>
-                                                                </Layout>
-                                                            </TextArea>
-                                                            <Label name='FormulaLabel'>
-                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <Text>'Formula'</Text>
-                                                            </Label>
-                                                            <GridLayout name='MathExampleGrid'>
-                                                                <ColumnSpacing>4</ColumnSpacing>
-                                                                <ColumnWidth>{'1x', 18}</ColumnWidth>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Padding>[0 0 0 0]</Padding>
-                                                                <RowHeight>{18, '1x'}</RowHeight>
-                                                                <RowSpacing>2</RowSpacing>
-                                                                <Children>
-                                                                    <Image name='MathHelpIcon'>
-                                                                        <ImageSource>'help.svg'</ImageSource>
-                                                                        <Layout>
-                                                                            <Column>2</Column>
-                                                                            <Row>1</Row>
-                                                                        </Layout>
-                                                                        <Tooltip>{'• MATLAB syntax, limited to operators, indexing, [ ] and common functions (abs, sqrt, max, sum, rot90, circshift, ...; see the documentation).'; '• The X/Y dimensions (in images) are corresponding to the 1st/2nd dimensions (Rows/Columns) of arrays, respectively.'}</Tooltip>
-                                                                    </Image>
-                                                                    <Label name='MathExample'>
-                                                                        <Interpreter>'html'</Interpreter>
-                                                                        <Layout>
-                                                                            <Column>1</Column>
-                                                                            <Row>[1 2]</Row>
-                                                                        </Layout>
-                                                                        <Text>{'&lt;center&gt;&lt;b&gt;Syntax Examples&lt;/b&gt;&lt;/center&gt;• Union of B and C, then intersects with A:'; '&lt;b style="font-family:''Consolas''"&gt;  A &amp; (B | C)&lt;/b&gt;'; '• A squared plus B times C (element-wisely), then transposed:'; '&lt;b style="font-family:''Consolas''"&gt;  (A.^2 + B .* C)''&lt;/b&gt;'; '• Concatenates (on X-dimension) A''s Rows 1-3  to B''s Rows 4-to-last:'; '&lt;b style="font-family:''Consolas''"&gt;  [A(1:3,:) ; B(4:end,:)]&lt;/b&gt;'}</Text>
-                                                                    </Label>
-                                                                </Children>
-                                                            </GridLayout>
-                                                        </Children>
-                                                    </GridLayout>
-                                                </Children>
-                                            </Tab>
-                                            <Tab name='VariablesTab'>
-                                                <Title>'Variables'</Title>
-                                                <Children>
-                                                    <GridLayout name='VariablesGrid'>
-                                                        <ColumnWidth>{'1x'}</ColumnWidth>
-                                                        <Children>
-                                                            <Tree name='VariablesTree'>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <SelectionChangedFcn>variable_viewer</SelectionChangedFcn>
-                                                            </Tree>
-                                                            <Table name='VariablesTable'>
-                                                                <ColumnName>'Value'</ColumnName>
-                                                                <ColumnWidth>{'1x'}</ColumnWidth>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <RowName>{}</RowName>
-                                                            </Table>
                                                         </Children>
                                                     </GridLayout>
                                                 </Children>
@@ -1179,6 +1075,120 @@
                     </Panel>
                 </Children>
             </GridLayout>
+            <TabGroup name='BlankTabGroup'>
+                <AutoResizeChildren>'off'</AutoResizeChildren>
+                <Position>[437 0 376 601]</Position>
+                <Children>
+                    <Tab name='BlankTab'>
+                        <AutoResizeChildren>'off'</AutoResizeChildren>
+                        <Title>'Blank'</Title>
+                    </Tab>
+                    <Tab name='MathTab'>
+                        <Title>'Math'</Title>
+                        <Children>
+                            <GridLayout name='MathGrid'>
+                                <ColumnSpacing>4</ColumnSpacing>
+                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                <Padding>[4 4 4 4]</Padding>
+                                <RowHeight>{'fit', 'fit', '1x', 24}</RowHeight>
+                                <RowSpacing>4</RowSpacing>
+                                <Children>
+                                    <GridLayout name='EvaluateGrid'>
+                                        <ColumnSpacing>4</ColumnSpacing>
+                                        <ColumnWidth>{18, '1x', 'fit', '1x', 18}</ColumnWidth>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>4</Row>
+                                        </Layout>
+                                        <Padding>[0 0 0 0]</Padding>
+                                        <RowHeight>{'1x'}</RowHeight>
+                                        <RowSpacing>4</RowSpacing>
+                                        <Children>
+                                            <Button name='Evaluate'>
+                                                <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
+                                                <Layout>
+                                                    <Column>3</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Evaluate'</Text>
+                                            </Button>
+                                        </Children>
+                                    </GridLayout>
+                                    <TextArea name='MathFormula'>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>3</Row>
+                                        </Layout>
+                                    </TextArea>
+                                    <Label name='FormulaLabel'>
+                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>2</Row>
+                                        </Layout>
+                                        <Text>'Formula'</Text>
+                                    </Label>
+                                    <GridLayout name='MathExampleGrid'>
+                                        <ColumnSpacing>4</ColumnSpacing>
+                                        <ColumnWidth>{'1x', 18}</ColumnWidth>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>1</Row>
+                                        </Layout>
+                                        <Padding>[0 0 0 0]</Padding>
+                                        <RowHeight>{18, '1x'}</RowHeight>
+                                        <RowSpacing>2</RowSpacing>
+                                        <Children>
+                                            <Image name='MathHelpIcon'>
+                                                <ImageSource>'help.svg'</ImageSource>
+                                                <Layout>
+                                                    <Column>2</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Tooltip>{'• MATLAB syntax, limited to operators, indexing, [ ] and common functions (abs, sqrt, max, sum, rot90, circshift, ...; see the documentation).'; '• The X/Y dimensions (in images) are corresponding to the 1st/2nd dimensions (Rows/Columns) of arrays, respectively.'}</Tooltip>
+                                            </Image>
+                                            <Label name='MathExample'>
+                                                <Interpreter>'html'</Interpreter>
+                                                <Layout>
+                                                    <Column>1</Column>
+                                                    <Row>[1 2]</Row>
+                                                </Layout>
+                                                <Text>{'&lt;center&gt;&lt;b&gt;Syntax Examples&lt;/b&gt;&lt;/center&gt;• Union of B and C, then intersects with A:'; '&lt;b style="font-family:''Consolas''"&gt;  A &amp; (B | C)&lt;/b&gt;'; '• A squared plus B times C (element-wisely), then transposed:'; '&lt;b style="font-family:''Consolas''"&gt;  (A.^2 + B .* C)''&lt;/b&gt;'; '• Concatenates (on X-dimension) A''s Rows 1-3  to B''s Rows 4-to-last:'; '&lt;b style="font-family:''Consolas''"&gt;  [A(1:3,:) ; B(4:end,:)]&lt;/b&gt;'}</Text>
+                                            </Label>
+                                        </Children>
+                                    </GridLayout>
+                                </Children>
+                            </GridLayout>
+                        </Children>
+                    </Tab>
+                    <Tab name='VariablesTab'>
+                        <Title>'Variables'</Title>
+                        <Children>
+                            <GridLayout name='VariablesGrid'>
+                                <ColumnWidth>{'1x'}</ColumnWidth>
+                                <Children>
+                                    <Tree name='VariablesTree'>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>1</Row>
+                                        </Layout>
+                                        <SelectionChangedFcn>variable_viewer</SelectionChangedFcn>
+                                    </Tree>
+                                    <Table name='VariablesTable'>
+                                        <ColumnName>'Value'</ColumnName>
+                                        <ColumnWidth>{'1x'}</ColumnWidth>
+                                        <Layout>
+                                            <Column>1</Column>
+                                            <Row>2</Row>
+                                        </Layout>
+                                        <RowName>{}</RowName>
+                                    </Table>
+                                </Children>
+                            </GridLayout>
+                        </Children>
+                    </Tab>
+                </Children>
+            </TabGroup>
         </Children>
     </UIFigure>
     <RunConfiguration>

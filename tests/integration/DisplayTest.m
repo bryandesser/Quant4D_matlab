@@ -85,25 +85,28 @@ classdef DisplayTest < q4dtest.AppTestCase
         end
 
         function zoomKeys(tc)
-            % + / = zoom in, - zooms out, Home shows the whole image (main keyboard keys)
+            % Ctrl + / = zoom in, Ctrl - zooms out, Home shows the whole image; the bare keys do nothing
             f = tc.App.core.figures.Real;
             ax = tc.App.core.image_axes.Real;
             whole = [ax.XLim ax.YLim];
-            key = @(k, c) f.KeyPressFcn(f, struct("Key", k, "Character", c, "Modifier", {{}}));
-            key('equal', '+');
-            tc.verifyLessThan(diff(ax.XLim), whole(2) - whole(1), "+ zooms in");
+            key = @(k, c, m) f.KeyPressFcn(f, struct("Key", k, "Character", c, "Modifier", {m}));
+            key('equal', '=', {});
+            key('hyphen', '-', {});
+            tc.verifyEqual([ax.XLim ax.YLim], whole, "bare zoom keys do nothing");
+            key('equal', '+', {'control'});
+            tc.verifyLessThan(diff(ax.XLim), whole(2) - whole(1), "Ctrl + zooms in");
             zoomed = diff(ax.XLim);
-            key('hyphen', '-');
-            tc.verifyGreaterThan(diff(ax.XLim), zoomed, "- zooms out");
-            key('equal', '=');
-            key('home', '');
+            key('hyphen', '-', {'control'});
+            tc.verifyGreaterThan(diff(ax.XLim), zoomed, "Ctrl - zooms out");
+            key('equal', '=', {'control'});
+            key('home', '', {});
             tc.verifyEqual([ax.XLim ax.YLim], tc.App.core.common_parameters.real_axes_limit, "AbsTol", 1e-9);
         end
 
         function shortcutsWorkInImageWindows(tc)
             app = tc.App;
             f = app.core.figures.Real;
-            send = @(key, modifiers) f.KeyPressFcn(f, struct("Key", key, "Character", '', "Modifier", {modifiers}));
+            send = @(key, modifiers) f.WindowKeyPressFcn(f, struct("Key", key, "Character", '', "Modifier", {modifiers}));
 
             exporter = app.core.ExportApp;
             exporter.SaveDirectoryPath.Value = char(tc.TempDir);
@@ -128,6 +131,70 @@ classdef DisplayTest < q4dtest.AppTestCase
             tc.uiType(importer.ImportFilePath, char(replacement));
             tc.verifyTrue(logical(importer.SwapDataset.Enable));
             tc.verifyTrue(importer.SwapDataset.Value);
+        end
+
+        function sharedWindowShortcutsMatchMomentButtonOrder(tc)
+            app = tc.App;
+            tc.chooseMode("Center of Mass");
+            windows = app.core.figures;
+            settings = app.core.SettingsApp;
+            tc.uiPress(app.ShowSettingsWindow);
+            settingsButtons = [settings.ShowCoMXWindow, settings.ShowCoMYWindow, ...
+                settings.ShowiCoMWindow, settings.ShowdCoMWindow, settings.ShowCoMPhaseMagnitudeWindow, ...
+                settings.ShowCoMMagnitudeWindow, settings.ShowCoMPhaseWindow, settings.ShowColorWheelWindow];
+            shortcuts = ["3" "4" "5" "6" "7" "8" "9" "0"];
+            menus = flipud(app.CenterofMassMenu.Children);
+            tc.verifyEqual(string({menus.Accelerator}), shortcuts);
+            tc.verifyEqual(arrayfun(@(b) b.Layout.Row, settingsButtons), [1 1 1 1 2 2 2 2]);
+            tc.verifyEqual(arrayfun(@(b) b.Layout.Column, settingsButtons), repmat(1:4, 1, 2));
+
+            for source = [windows.Settings, windows.Real]
+                for k = 1:numel(shortcuts)
+                    before = settingsButtons(k).Value;
+                    press(source, shortcuts(k))
+                    tc.verifyEqual(settingsButtons(k).Value, ~before);
+                end
+                press(source, "h")
+                tc.verifyEqual(string(windows.Diffraction.Visible), "off");
+                tc.verifyEqual(string(windows.Real.Visible), "off");
+                press(source, "a")
+                tc.verifyEqual(string(windows.Diffraction.Visible), "on");
+                tc.verifyEqual(string(windows.Real.Visible), "on");
+            end
+            press(windows.Settings, "s")
+            tc.verifyEqual(string(windows.Save.Visible), "on");
+            press(windows.Save, "o")
+            tc.verifyEqual(string(windows.Import.Visible), "on");
+            press(windows.Import, "s")
+            tc.verifyEqual(string(windows.Save.Visible), "on");
+
+            function press(source, key)
+                source.WindowKeyPressFcn(source, struct("Key", char(key), "Character", '', "Modifier", {{'control'}}));
+            end
+        end
+
+        function shiftShortcutsToggleTheMaskWindows(tc)
+            % Menu accelerators cannot include Shift: Ctrl+Shift+1 and Ctrl+Shift+2 are key listeners
+            app = tc.App;
+            tc.importSynthetic();
+            windows = app.core.figures;
+            ids = ["DiffractionMask" "RealMask"];
+            keys = ["1" "2"];
+            for source = [app.Quant4D_Fig, windows.Settings]
+                for k = 1:2
+                    before = string(windows.(ids(k)).Visible);
+                    press(source, keys(k))
+                    tc.verifyNotEqual(string(windows.(ids(k)).Visible), before, ids(k));
+                    press(source, keys(k))
+                    tc.verifyEqual(string(windows.(ids(k)).Visible), before, ids(k));
+                end
+            end
+            tc.verifyEqual(string(app.ShowDiffractionMaskMenu.Tooltip), "Ctrl+Shift+1");
+            tc.verifyEqual(string(app.ShowRealSpaceMaskMenu.Tooltip), "Ctrl+Shift+2");
+
+            function press(source, key)
+                source.WindowKeyPressFcn(source, struct("Key", char(key), "Character", '', "Modifier", {{'control', 'shift'}}));
+            end
         end
 
         function scrollWheelZoomInEveryWindow(tc)

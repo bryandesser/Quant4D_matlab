@@ -101,6 +101,10 @@ Main Window
 Use the **Detector** menu in the main window to select a mode. The
 **Dataset** menu opens Import and, once data is loaded, offers dataset
 information and dataset swapping.
+
+Use **Settings > Calculation Policy** to choose when images update. **Active**
+updates during interaction, **Reduced** updates when the interaction ends, and
+**Passive** updates on demand with Refresh (F5) or when changing detector mode.
  
 * **Import Preview**: for previewing individual diffraction frames before
   importing the entire dataset.
@@ -153,7 +157,7 @@ Windows Tab
 
 * **Show image windows** toggles each window. A highlighted button means the
   window is open.
-* **Vector sampling**: Add vector arrows to real-space images in DPC or CoM
+* **Vector field**: Add vector arrows to real-space images in DPC or CoM
   modes. Modify vector density/sampling and color. Show vector colorwheel.
 * **Window size and orientation**: Set the size of the image display area
   (W/H) in real or diffraction space; define x,y orientation (i.e. origin
@@ -174,10 +178,6 @@ Misc Tab
     :align: left
     :scale: 50%
 
-* **Calculation Policy**: Active automatically updates all image displays as the
-  user interacts with the GUI; Reduced updates all image displays after the user
-  is finished interacting with the GUI; Passive only updates image displays when
-  the user clicks the Refresh button on the Main Window.
 * **Detector coordinate options**: Polar or cartesian coordinates; locations
   displayed in absolute or relative to transmitted beam center; pixel or angular
   units.
@@ -196,8 +196,9 @@ Info and Variables Tabs
 
 * **Dataset info**: All information and parameters used for the currently loaded 
   dataset. 
-* **Show all variables**: Display all important variables, constants, and UI
-  elements on **Variables Tab**. 
+* **Debug > Show All Variables** toggles the **Variables** tab. The Debug menu
+  (with the UI recovery command) is only shown when Quant4D is launched with
+  ``Quant4D(true)``.
 * **Variables Tab**: Variables tree view allowing the user to view the value of
   and relative path to all of the important and relevant variables. Top level
   tree nodes are first level children of the ``app``. For example, the
@@ -220,7 +221,7 @@ same space respond simultaneously to any changes in zoom and pan to unify their
 field of view. All image windows come with a toolbar |image_toolbar| in the
 upper righthand corner that allows the user to export (save, copy, or copy as
 vector graphic), query pixel intensities, pan, zoom in/out, and reset the field
-of view. Zoom and pan also work from the keyboard (see :ref:`shortcuts`).
+of view. Zoom also works from the keyboard (see :ref:`shortcuts`); pan by dragging.
 
 When the windows first open, they are placed beside the **Settings** window at
 the top of the screen: the diffraction windows in one column and the real-space

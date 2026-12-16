@@ -597,9 +597,6 @@ classdef Quant4DExport < matlab.apps.App
                      % Try to remove Export ROIs
                     delete(findobj(app.core.ui_groups.image_axes,'-regexp', "Tag",'Export .* ROI'))
                     
-                    % Reset button color
-                    app.SaveCloseButton.BackgroundColor = app.core.sys_constants.background_color;
-
                     % hide save window
                     app.core.figures.Save.Visible = "off";
 
@@ -616,7 +613,7 @@ classdef Quant4DExport < matlab.apps.App
                     if app.SaveTabGroup.SelectedTab == app.ExportDatasetTab && app.core.figures.Save.Visible && ...
                        ~isappdata(app.ExportDatasetTab, "Quant4D_disabled_controls")
                         % To start Export Data Mode
-                        app.SaveExport.Text = "Export Data";
+                        app.SaveExport.Text = "Export Dataset";
 
                         % Draw ROIs & add listening functions for live updates on all Real and Diffraction space images
                         for id = app.core.ui_groups.image_id(app.core.ui_groups.image_space ~= "ColorWheel" & app.core.ui_groups.image_type ~= "Mask")'
@@ -647,21 +644,11 @@ classdef Quant4DExport < matlab.apps.App
                         set(findobj(app.core.ui_groups.real_axes, "Tag",'Export Real ROI'), "Visible", app.ExportPartialFrames.Value)
                         set(app.RealPartialExportGrid.Children, "Enable", app.ExportPartialFrames.Value)
                         set(app.DiffractionPartialExportGrid.Children, "Enable", app.ExportPartialPixels.Value)
-                        
-                        % Set close button color to hint/link with the ROIs
-                        if app.ExportPartialPixels.Value || app.ExportPartialFrames.Value
-                            c = 'y';
-                        else
-                            c = app.core.sys_constants.background_color;
-                        end
-                    
+
+
                     else % For "Save Images"
                         app.SaveExport.Text = "Save Images";
-                        c = app.core.sys_constants.background_color;
                     end
-
-                    % Color the close button to hint/link with the ROIs
-                    app.SaveCloseButton.BackgroundColor = c;
 
                 case {app.ExportDimensionSuffix app.ExportDataType app.ExportByteOrder}
                     update_export_range(app, event);

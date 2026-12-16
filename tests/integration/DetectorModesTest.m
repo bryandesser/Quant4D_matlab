@@ -85,6 +85,37 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
+        function annularCacheIsSharedAndInvalidatedByCalibration(tc)
+            app = tc.App;
+            tc.chooseMode("Annular/Round");
+            cache = app.core.images.annular_images;
+            key = app.core.previous_values.annular_key;
+            tc.verifyNotEmpty(cache.x);
+            for mode = ["Center of Mass", "Segmented (DPC)", "Annular/Round"]
+                tc.chooseMode(mode);
+                tc.verifyEqual(app.core.previous_values.annular_key, key);
+                tc.verifyEqual(app.core.images.annular_images, cache);
+            end
+            tc.chooseMode("Alignment");
+            step = app.AnnularStep.Value/2;
+            tc.uiType(app.AnnularStep, step);
+            tc.uiType(app.Alpha, app.Alpha.Value*1.25);
+            tc.chooseMode("Annular/Round");
+            tc.verifyNotEqual(app.core.previous_values.annular_key, key);
+            tc.verifyEqual(app.AnnularStep.Value, step);
+            tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function customMathsIsAvailableOnlyInCustomMode(tc)
+            app = tc.App;
+            tc.verifyEqual(string(app.CustomApertureMathsMenu.Enable), "off");
+            app.CustomApertureMathsMenu.MenuSelectedFcn(app.CustomApertureMathsMenu, ...
+                struct("Source", app.CustomApertureMathsMenu));
+            tc.verifyEqual(string(app.Mode.Value), "Alignment");
+            tc.chooseMode("Custom Detectors");
+            tc.verifyEqual(string(app.CustomApertureMathsMenu.Enable), "on");
+        end
+
         function radiusEditKeepsAlphaConsistent(tc)
             % move_transmitted_beam computed mrad/px from the OLD radius
             tc.uiType(tc.App.Alpha, 20);
@@ -126,13 +157,38 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function firstCoMVisitRunsAutoCurl(tc)
             % as the Python version: the first CoM/DPC visit aligns the scan direction, starts the
-            % detector at the centre and shows the phase/magnitude, iCoM and dCoM windows
+            % detector at the centre and shows the real-space, iCoM and dCoM windows
             tc.chooseMode("Center of Mass");
             tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
             tc.verifyEqual(tc.App.AnnularRadiusRange.Value(1), 0);
-            for id = ["CoMPhMag" "iCoM" "dCoM" "Real"]
+            for id = ["iCoM" "dCoM" "Real"]
                 tc.verifyEqual(string(tc.App.core.figures.(id).Visible), "on", id);
             end
+            tc.verifyEqual(string(tc.App.core.figures.CoMPhMag.Visible), "off");
+        end
+
+        function modeWindowsFollowTheUsersChoice(tc)
+            % iCoM/dCoM and (in Custom Detectors) the diffraction and real-space images come up
+            % by default; a window the user showed or hid by hand stays that way
+            app = tc.App;
+            settings = app.core.SettingsApp;
+            tc.chooseMode("Center of Mass");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "Center of Mass");
+            close(app.core.figures.iCoM);                       % hidden by the user
+            tc.uiPress(settings.ShowCoMXWindow);                % shown by the user
+            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Segmented (DPC)");
+            tc.verifyEqual(string(app.core.figures.iCoM.Visible), "off");
+            tc.verifyEqual(string(app.core.figures.CoMX.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.dCoM.Visible), "on");
+            tc.verifyTrue(contains(string(app.core.figures.CoMX.Name), "DPC"));
+            tc.chooseMode("Custom Detectors");
+            tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "Center of Mass");
+            tc.verifyFalse(contains(string(app.core.figures.CoMX.Name), "DPC"));
+            tc.verifyFalse(any(contains(string(get(app.core.ui_groups.CoM_buttons, "Text")), "DPC")));
+            tc.verifyEqual(string(app.core.figures.Diffraction.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.Real.Visible), "on");
+            tc.verifyEqual(string(app.core.figures.DiffractionMask.Visible), "off");
         end
 
         function autoCurlToleratesZeroCountFrames(tc)
@@ -151,7 +207,9 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             app = tc.App;
             tc.verifyEqual(app.DetectorRotationSlider.Layout.Row, app.DetectorRotationSpinner.Layout.Row);
             tc.verifyLessThan(app.NSeg.Position(3), app.DetectorRotationSpinner.Position(3));
-            tc.verifyLessThan(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
+            % Rungs sits on the right, in the rotation spinner's column (as in Python)
+            tc.verifyEqual(app.NRung.Layout.Column, app.DetectorRotationSpinner.Layout.Column);
+            tc.verifyEqual(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
             settings = app.core.SettingsApp;
             tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
             tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "DPC");

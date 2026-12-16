@@ -48,7 +48,10 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(f.Diffraction.Position(3:4), [main(4) main(4)]);
             tc.verifyEqual(f.Preview.Position, f.Diffraction.Position);
             tc.verifyEqual(f.Real.Position(3:4), f.Diffraction.Position(3:4));
-            tc.verifyEqual(sum(f.Import.Position([2 4])), sum(f.Diffraction.Position([2 4])), "AbsTol", 1);
+            importPosition = f.Import.Position;
+            importCenter = importPosition(1:2) + importPosition(3:4)/2;
+            importCenter(2) = importCenter(2) + app.window_top_inset(f.Import)/2;
+            tc.verifyEqual(importCenter, screen(1:2) + screen(3:4)/2, "AbsTol", 2);
             if ispc
                 % OuterPosition can omit the native frame at fractional display scaling.
                 for window = [app.Quant4D_Fig f.Settings f.Diffraction f.Real f.Preview f.Import]
@@ -100,7 +103,8 @@ classdef StartupTest < q4dtest.AppTestCase
 
             figure(app.Quant4D_Fig);
             drawnow
-            tc.uiPress(app.DetectorPreviewMenu);
+            tc.verifyFalse(isprop(app, "DetectorPreviewMenu"), "Import is not a detector mode");
+            tc.uiPress(app.ShowImportWindow);
             drawnow
             tc.verifyEqual(string(importer.Import_Fig.Visible), "on");
         end
@@ -175,13 +179,54 @@ classdef StartupTest < q4dtest.AppTestCase
         function closingMainWindowClosesEverything(tc)
             figs = [tc.App.core.ui_groups.image_figures; tc.App.core.figures.Settings; ...
                     tc.App.core.figures.Import; tc.App.core.figures.Save];
+            q4dtest.dialogs("queue", "quest", "Quit");
             close(tc.App.Quant4D_Fig);
             tc.verifyFalse(any(isvalid(figs)));
         end
 
+        function menusFollowTheDatasetState(tc)
+            app = tc.App;
+            tc.verifyEqual(string(app.ModeMenuButton.Visible), "off", "no mode choice before a dataset is loaded");
+            tc.verifyNotEqual(app.ShowImportWindow.BackgroundColor, app.core.sys_constants.highlight_color, ...
+                "only the Import data button is highlighted, not the toolbar icon");
+            tc.verifyEqual(string(app.DatasetOperationsMenu.Enable), "on", "the menu opens; its entries need a dataset");
+            for menu = [app.SwapByteOrderMenu app.SwapDiffractionXYMenu app.SwapRealspaceXYMenu ...
+                        app.PreferencesMenu app.DatasetInfoMenu app.SwapDatasetMenu]
+                tc.verifyEqual(string(menu.Enable), "off", string(menu.Text));
+            end
+            tc.verifyEqual(string(app.ImportDatasetMenu.Accelerator), "O");
+            tc.verifyEqual(string(app.SaveImagesMenu.Accelerator), "S");
+            tc.verifyFalse(isprop(app, "debugImportFileMenu") || isprop(app, "debugBreakpointMenu"));
+            tc.importSynthetic();
+            tc.verifyEqual(string(app.ModeMenuButton.Visible), "on");
+            for menu = [app.PreferencesMenu app.SwapByteOrderMenu app.SwapDatasetMenu]
+                tc.verifyEqual(string(menu.Enable), "on", string(menu.Text));
+            end
+        end
+
+        function quitAsksFirst(tc)
+            app = tc.App;
+            q4dtest.dialogs("reset")
+            q4dtest.dialogs("queue", "quest", "Cancel");
+            close(app.Quant4D_Fig);
+            tc.verifyTrue(isvalid(app) && isvalid(app.Quant4D_Fig), "Cancel keeps the app open");
+            tc.verifyEqual(q4dtest.dialogs("shown").kind, "quest");
+            q4dtest.dialogs("queue", "quest", "Quit");
+            close(app.Quant4D_Fig);
+            tc.verifyFalse(isvalid(app));
+        end
+
+        function debugMenuIsOnlyShownWhenRequested(tc)
+            tc.verifyEqual(string(tc.App.DebugMenu.Visible), "off");
+            q4dtest.AppTestCase.closeApp(tc.App);
+            app = Quant4D(true);
+            tc.addTeardown(@q4dtest.AppTestCase.closeApp, app);
+            tc.verifyEqual(string(app.DebugMenu.Visible), "on");
+        end
+
         function f5KeyDoesNotErrorBeforeImport(tc)
             fig = tc.App.Quant4D_Fig;
-            tc.verifyWarningFree(@() fig.KeyPressFcn(fig, struct("Key", "f5", "Modifier", {{}})));
+            tc.verifyWarningFree(@() fig.WindowKeyPressFcn(fig, struct("Key", "f5", "Modifier", {{}})));
         end
     end
 end

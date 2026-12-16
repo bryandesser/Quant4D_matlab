@@ -8,6 +8,21 @@ classdef Quant4DSettings < matlab.apps.App
     % Properties that correspond to app components
     properties (Access = public)
         Settings_Fig                    matlab.ui.Figure
+        BlankTabGroup                   matlab.ui.container.TabGroup
+        BlankTab                        matlab.ui.container.Tab
+        MathTab                         matlab.ui.container.Tab
+        MathGrid                        matlab.ui.container.GridLayout
+        MathExampleGrid                 matlab.ui.container.GridLayout
+        MathExample                     matlab.ui.control.Label
+        MathHelpIcon                    matlab.ui.control.Image
+        FormulaLabel                    matlab.ui.control.Label
+        MathFormula                     matlab.ui.control.TextArea
+        EvaluateGrid                    matlab.ui.container.GridLayout
+        Evaluate                        matlab.ui.control.Button
+        VariablesTab                    matlab.ui.container.Tab
+        VariablesGrid                   matlab.ui.container.GridLayout
+        VariablesTable                  matlab.ui.control.Table
+        VariablesTree                   matlab.ui.container.Tree
         Settings_FigGrid                matlab.ui.container.GridLayout
         SettingsPanel                   matlab.ui.container.Panel
         SettingsGrid                    matlab.ui.container.GridLayout
@@ -114,19 +129,6 @@ classdef Quant4DSettings < matlab.apps.App
         InfoGrid                        matlab.ui.container.GridLayout
         DatasetInfoTextAreaLabel        matlab.ui.control.Label
         DatasetInfo                     matlab.ui.control.TextArea
-        MathTab                         matlab.ui.container.Tab
-        MathGrid                        matlab.ui.container.GridLayout
-        MathExampleGrid                 matlab.ui.container.GridLayout
-        MathExample                     matlab.ui.control.Label
-        MathHelpIcon                    matlab.ui.control.Image
-        FormulaLabel                    matlab.ui.control.Label
-        MathFormula                     matlab.ui.control.TextArea
-        EvaluateGrid                    matlab.ui.container.GridLayout
-        Evaluate                        matlab.ui.control.Button
-        VariablesTab                    matlab.ui.container.Tab
-        VariablesGrid                   matlab.ui.container.GridLayout
-        VariablesTable                  matlab.ui.control.Table
-        VariablesTree                   matlab.ui.container.Tree
     end
 
     % Shared state (see `quant4d.Session`) and the listener that follows its enabled state
@@ -136,6 +138,97 @@ classdef Quant4DSettings < matlab.apps.App
     end
 
     methods (Access = public)
+
+        function set_optional_tab(app, tab, show)
+            parent = app.BlankTabGroup;
+            if show
+                parent = app.SettingsTabGroup;
+            end
+            if tab.Parent == parent
+                return
+            end
+            if ~show && app.SettingsTabGroup.SelectedTab == tab
+                app.SettingsTabGroup.SelectedTab = app.DisplayTab;
+            end
+
+            if tab == app.MathTab
+                names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
+                    "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
+            else
+                names = {"VariablesTab", "VariablesGrid", "VariablesTree", "VariablesTable"};
+            end
+            source = cellfun(@(name) app.(name), names, "UniformOutput", false);
+
+            % Make the page in its destination group. The App Designer peer
+            % keeps the old header when an existing tab changes parent.
+            page = uitab(parent, Title=tab.Title);
+            destination = cell(size(source));
+            destination{1} = page;
+            for k = 2:numel(source)
+                control = source{k};
+                owner = find(cellfun(@(item) isequal(item, control.Parent), source), 1);
+                destination{k} = rebuild_control(control, destination{owner});
+            end
+            for k = 1:numel(names)
+                app.(names{k}) = destination{k};
+            end
+            if page == app.VariablesTab
+                for rootNode = reshape(app.VariablesTree.Children, 1, [])
+                    app.core.variable_nodes.(rootNode.Text) = rootNode;
+                end
+            end
+            delete(tab)
+            drawnow nocallbacks
+
+            function copy = rebuild_control(control, owner)
+                switch class(control)
+                    case 'matlab.ui.container.GridLayout'
+                        copy = uigridlayout(owner, [numel(control.RowHeight), numel(control.ColumnWidth)]);
+                        attributes = {'RowHeight', 'ColumnWidth', 'Padding', 'RowSpacing', 'ColumnSpacing'};
+                    case 'matlab.ui.control.Label'
+                        copy = uilabel(owner);
+                        attributes = {'Text', 'Interpreter', 'HorizontalAlignment'};
+                    case 'matlab.ui.control.Image'
+                        copy = uiimage(owner);
+                        attributes = {'ImageSource', 'Tooltip'};
+                    case 'matlab.ui.control.TextArea'
+                        copy = uitextarea(owner);
+                        attributes = {'Value'};
+                    case 'matlab.ui.control.Button'
+                        copy = uibutton(owner);
+                        attributes = {'Text', 'ButtonPushedFcn'};
+                    case 'matlab.ui.container.Tree'
+                        copy = uitree(owner);
+                        selected = rebuild_nodes(control, copy, control.SelectedNodes);
+                        if ~isempty(selected)
+                            copy.SelectedNodes = selected;
+                        end
+                        attributes = {'SelectionChangedFcn'};
+                    case 'matlab.ui.control.Table'
+                        copy = uitable(owner);
+                        attributes = {'Data', 'RowName', 'ColumnName', 'ColumnWidth'};
+                end
+                set(copy, attributes, get(control, attributes))
+                if isa(owner, "matlab.ui.container.GridLayout")
+                    copy.Layout.Row = control.Layout.Row;
+                    copy.Layout.Column = control.Layout.Column;
+                end
+            end
+
+            function selected = rebuild_nodes(sourceParent, targetParent, selection)
+                selected = [];
+                for child = reshape(sourceParent.Children, 1, [])
+                    node = uitreenode(targetParent, Text=child.Text, NodeData=child.NodeData, Icon=child.Icon);
+                    if isequal(child, selection)
+                        selected = node;
+                    end
+                    selectedChild = rebuild_nodes(child, node, selection);
+                    if ~isempty(selectedChild)
+                        selected = selectedChild;
+                    end
+                end
+            end
+        end
 
         function enabled_changed(app)
             % Enable/disable this window like the main window does
@@ -421,8 +514,8 @@ classdef Quant4DSettings < matlab.apps.App
 
                     % Update ImageStatistics display panel text
                     app.ImageStatistics.Value = ...
-                        sprintf('min:% -14.7g std:% -14.7g\nmax:% -14.7g sum:% -14.7g\navg:% -14.7g %s', ...
-                        image_min, std(image_stats,0, "all"), image_max, sum(image_stats, "all",'omitnan'), mean(image_stats, "all"), nanwarn);
+                        sprintf('min:% -14.7g max:% -14.7g\nsum:% -14.7g avg:% -14.7g\nstd:% -14.7g %s', ...
+                        image_min, image_max, sum(image_stats, "all",'omitnan'), mean(image_stats, "all"), std(image_stats,0, "all"), nanwarn);
 
                     % Delete any previous histogram
                     delete(findobj(hist_ax, "Tag", "HistBars"))
@@ -440,8 +533,12 @@ classdef Quant4DSettings < matlab.apps.App
                                   "BinEdges", edges, ...
                                   "BinCounts", histcounts(double(image_stats), edges), ...
                                   "FaceColor", "r", ...
+                                  "EdgeColor", "none", ...
                                   "ButtonDownFcn", @(src, evt) app.core.MainApp.histogram_clicked(src, evt), ...
                                   "Tag", "HistBars");
+
+                    % Bars go to the bottom of the stack so the handles (gamma, low, high) stay reachable
+                    hist_ax.Children = [hist_ax.Children(hist_ax.Children ~= h); h];
 
                     % Set histogram plot limits, with a 5% margin so the edges of the
                     % default display window (the data range) can be grabbed, as Python
@@ -671,8 +768,8 @@ classdef Quant4DSettings < matlab.apps.App
 
         function to_update = to_update_image(app, event)
             % Function to determine whether to update images. Return
-            % true if any: 1) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 2
-            % (active update) OR 2) `app.core.MainApp.ToolbarCalculationPolicy.Value` is 1
+            % true if any: 1) `app.core.MainApp.CalculationPolicy` is 2
+            % (active update) OR 2) `app.core.MainApp.CalculationPolicy` is 1
             % (reduced) and not when changing OR 3) is a manual update
             % (from update buttons or detector mode change)
             %
@@ -681,9 +778,9 @@ classdef Quant4DSettings < matlab.apps.App
             %    event (event.EventData)
             %
             % Returns:
-            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on the toolbar policy and current user interactions
+            %    to_update (bool) : Whether or not image(s) should be updated at the time of calling based on the calculation policy and current user interactions
 
-            calc = app.core.MainApp.ToolbarCalculationPolicy.Value;
+            calc = app.core.MainApp.CalculationPolicy;
             to_update = calc == 2 || ...
                         (calc && app.core.MainApp.is_static_event(event)) || ...
                         event.Source == app.core.MainApp.UpdateImages || ...
@@ -1173,8 +1270,13 @@ classdef Quant4DSettings < matlab.apps.App
                 app.core.center_rel = [0 0];
             end
             
-            if event.Source == app.core.MainApp.AnnularStep && ~strcmp(app.core.MainApp.Mode.Value,'Alignment')
-                app.core.MainApp.annular_detector_callbacks(event)
+            main = app.core.MainApp;
+            if event.Source == main.AnnularStep
+                app.core.previous_values.annular_step_manual = true;
+            end
+            if any(event.Source == [main.AnnularStep, main.mradPx]) && ...
+                    ismember(main.Mode.Value, ["Annular", "CoM", "DPC"])
+                main.annular_detector_callbacks(event)
             end
 
             % Update UI
@@ -1290,7 +1392,13 @@ classdef Quant4DSettings < matlab.apps.App
                 otherwise
                     app.DatasetInfo.Value = app.core.MainApp.get_import_info();
                     
-                    % Check data NaN/Inf, ask whether to sway byte-order
+                    % A preview/import choice also applies to the alignment image
+                    % of the dataset just read from this file.
+                    importer = app.core.ImportApp;
+                    if importer.NonfiniteChoice ~= "" && ...
+                            strcmp(importer.ImportFilePath.Value, app.core.dataset_parameters.file_path)
+                        return
+                    end
                     selection = app.core.MainApp.check_NaN(app.core.images.Diffraction, false);
                     if strcmp(selection,'Set NaNs to 0')
                         app.core.MainApp.clean_dataset_nonfinite()
@@ -1361,6 +1469,7 @@ classdef Quant4DSettings < matlab.apps.App
             switch event.Source
                 case app.ShowImageWindow
                     % Show selected image
+                    app.core.MainApp.note_window_choice(id, true)
                     figure(app.core.figures.(id));
                     %movegui(app.figures.(id))
                 
@@ -1376,6 +1485,7 @@ classdef Quant4DSettings < matlab.apps.App
                 otherwise
                     id = string(event.Source.Tag);
                     window = app.core.figures.(id);
+                    app.core.MainApp.note_window_choice(id, event.Source.Value)
                     if event.Source.Value
                         app.core.MainApp.keep_window_on_screen(window)
                         window.Visible = "on";
@@ -1478,8 +1588,7 @@ classdef Quant4DSettings < matlab.apps.App
 
         % Selection changed function: VariablesTree
         function variable_viewer(app, event)
-            % Function used to display or hide the variable viewer treenode
-            % in the Settings UI. 
+            % Refresh the visible variable tree and show the selected value.
             % 
             % Parameters:
             %    app (Quant4DSettings)
@@ -1488,12 +1597,9 @@ classdef Quant4DSettings < matlab.apps.App
             % Returns:
             %    None
 
-            showing = logical(app.core.MainApp.debugShowAllVariablesMenu.Checked);
-            quant4d.setTabEnabled(app.VariablesTab, showing)
-            if ~showing
+            if app.VariablesTab.Parent ~= app.SettingsTabGroup
                 return
             end
-            app.SettingsTabGroup.SelectedTab = app.VariablesTab;
 
             % Get currently selected node
             selectedNode = app.VariablesTree.SelectedNodes;

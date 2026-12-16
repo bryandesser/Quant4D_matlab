@@ -45,6 +45,9 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             realWindow = app.core.figures.Real;
             button = settings.ShowRealWindow;
             realWindow.Visible = "on";
+            sendKey(profile.Figure, "2", {"control"});
+            tc.verifyFalse(button.Value);
+            sendKey(fft.Figure, "2", {"control"});
             tc.verifyTrue(button.Value);
             onColor = button.BackgroundColor;
             tc.uiPress(button);
@@ -82,6 +85,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
 
         function recoveryEnablesWindowsAndKeepsTheDataset(tc)
             app = tc.App;
+            tc.showDebugMenu();
             tc.importSynthetic();
             tc.uiPress(app.DetectorCustomMenu);
             dataset = app.core.data;
@@ -114,6 +118,7 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
 
         function toolbarAndMainMenusOperateOnTheCurrentDataset(tc)
             app = tc.App;
+            tc.showDebugMenu();
             settings = app.core.SettingsApp;
             tc.importSynthetic();
             tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "off");
@@ -122,16 +127,35 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(app.TransBeamR.Layout.Row, app.TransBeamRSpinner.Layout.Row);
             tc.verifyEqual(app.RealXLabel.Text, 'Frame X');
 
+            tc.verifyEqual(app.Quant4D_Fig.Position(3), 378);
+            tc.verifyGreaterThan(app.ModeMenuButton.Position(3), 120);
+            tc.verifyGreaterThan(app.TransBeamR.Position(3), 30);
             tc.verifyFalse(any(string({settings.SettingsTabGroup.Children.Title}) == "Misc"));
-            tc.uiChoose(app.ToolbarCalculationPolicy, "Passive");
-            tc.verifyFalse(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
-            tc.uiChoose(app.ToolbarCalculationPolicy, "Reduced");
-            tc.verifyTrue(settings.to_update_image(struct("Source", app.TransBeamX, "EventName", "ValueChanged")));
+            tc.verifyEqual(app.CalculationPolicyMenu.Parent, app.SettingsMenu);
+            tc.verifyEqual(string(app.CalculationActiveMenu.Checked), "on");
+            moving = struct("Source", app.TransBeamX, "EventName", "ValueChanging");
+            finished = struct("Source", app.TransBeamX, "EventName", "ValueChanged");
+            tc.uiPress(app.CalculationPassiveMenu);
+            tc.verifyFalse(settings.to_update_image(finished));
+            tc.uiPress(app.CalculationReducedMenu);
+            tc.verifyFalse(settings.to_update_image(moving));
+            tc.verifyTrue(settings.to_update_image(finished));
+            tc.verifyEqual(string(app.CalculationPassiveMenu.Checked), "off");
+            tc.verifyEqual(string(app.CalculationReducedMenu.Checked), "on");
+            tc.uiPress(app.CalculationActiveMenu);
+            tc.verifyTrue(settings.to_update_image(moving));
 
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
             tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.VariablesTab);
             tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "on");
+            settings.VariablesTree.SelectedNodes = app.core.variable_nodes.dataset_parameters;
+            hgfeval(settings.VariablesTree.SelectionChangedFcn, settings.VariablesTree, []);
+            tc.verifyNotEmpty(settings.VariablesTable.Data);
             tc.uiPress(app.debugShowAllVariablesMenu);
+            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
+            tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.DisplayTab);
             tc.verifyEqual(string(app.debugShowAllVariablesMenu.Checked), "off");
 
             tc.verifyEqual(string(app.ShowDiffractionMenu.Checked), "on");
@@ -171,13 +195,11 @@ classdef InstalledWorkflowTest < q4dtest.AppTestCase
             tc.verifyEqual(app.InnerAnnularRadiusSpinner.Layout.Row, app.OuterAnnularRadiusSpinner.Layout.Row);
         end
 
-        function dataCubeMenuUsesTheNativeHdf5Importer(tc)
-            app = tc.App;
-            file = q4dtest.writeHDF5(fullfile(tc.TempDir, "cube.h5"), q4dtest.makeDataset());
-            q4dtest.dialogs("queue", "file", file);
-            tc.uiPress(app.OpenDataCubeMenu);
-            tc.verifyEqual(string(app.core.ImportApp.ImportFilePath.Value), string(file));
-            tc.verifyEqual(string(app.PreviewGrid.Visible), "on");
+        function fileMenuHasNoSeparateDataCubeEntry(tc)
+            % HDF5 and EMD files open through Import Data; File has no second entry for them
+            items = string({tc.App.FileMenu.Children.Text});
+            tc.verifyFalse(any(contains(items, "py4DSTEM")));
+            tc.verifyFalse(any(endsWith(items, "...") | endsWith(items, "…")));
         end
 
         function iCoMButtonFollowsWindowVisibility(tc)

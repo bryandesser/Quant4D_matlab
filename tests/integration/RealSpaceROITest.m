@@ -88,7 +88,8 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
 
             notify(roi, "ROIMoved")
             tc.verifyEqual(app.core.images.Diffraction, movingPattern);
-            app.ToolbarCalculationPolicy.Value = 1;
+            tc.uiPress(app.CalculationReducedMenu);
+            diffraction = app.core.image_displays.Diffraction;
             roi.Position = [3.5 1.5 2 2];
             notify(roi, "MovingROI")
             tc.verifyEqual(app.core.images.Diffraction, movingPattern);

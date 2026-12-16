@@ -1,0 +1,28 @@
+{
+    "mw": {
+        "addons": {
+            "identifier": "213edffb-75ce-46bd-be88-0801431b0be0",
+            "previewImage": "screenshot.png",
+            "provider": {
+                "name": "Bryan D Esser"
+            }
+        },
+        "desktop": {
+            "apps": {
+                "my_apps": {
+                    "items": {
+                        "action": {
+                            "callback": "Quant4D",
+                            "description": "",
+                            "icon": "./app.png",
+                            "text": "Quant4D",
+                            "type": "Action"
+                        },
+                        "name": "Quant4D",
+                        "type": "GalleryItem"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -58,6 +58,7 @@ classdef SeparateAppsTest < q4dtest.AppTestCase
             core = tc.App.core;
             others = {core.SettingsApp, core.ImportApp, core.ExportApp};   % different classes: a cell, not an array
             figs = [core.figures.Settings core.figures.Import core.figures.Save];
+            q4dtest.dialogs("queue", "quest", "Quit");
             close(tc.App.Quant4D_Fig);
             tc.verifyFalse(any(cellfun(@isvalid, others)));
             tc.verifyFalse(any(isvalid(figs)));

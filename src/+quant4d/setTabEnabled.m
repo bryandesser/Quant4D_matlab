@@ -1,11 +1,9 @@
 function setTabEnabled(tabs, state)
 %SETTABENABLED  Grey out (or restore) everything on one or more tabs, without moving the tabs.
 %
-%   Tabs of the App Designer windows stop working once taken out of their tab group and put
-%   back (Parent = [] or another tab group): their controls no longer fire callbacks. So
-%   instead of removing a tab, this disables its controls, and if the tab is the selected
-%   one, selects the first other usable tab of its group. Enabling turns back on exactly the
-%   controls that this function turned off.
+%   Use this for tabs that stay visible while their controls are unavailable.
+%   If a disabled tab is selected, this selects another usable tab in the group.
+%   Enabling a tab restores the controls that this function turned off.
 %
 % Parameters:
 %    tabs (matlab.ui.container.Tab) : one or more tabs

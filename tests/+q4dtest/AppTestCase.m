@@ -46,6 +46,11 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
     end
 
     methods
+        function showDebugMenu(tc)
+            %SHOWDEBUGMENU  The Debug menu is hidden unless Quant4D(true) launched the app.
+            tc.App.DebugMenu.Visible = "on";
+        end
+
         function importFile(tc, path, varargin)
             %IMPORTFILE  Import through the Import window, as a user would.
             %   Takes the same name-value options as fillImportForm.
@@ -282,6 +287,7 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
         function closeApp(app)
             % Close like the user does (CloseRequestFcn = close_function closes every window).
             if ~isempty(app) && isvalid(app) && isvalid(app.Quant4D_Fig)
+                q4dtest.dialogs("queue", "quest", "Quit");   % the app asks before it quits
                 close(app.Quant4D_Fig);   % not "force": that would skip close_function
             end
             if ~isempty(app) && isvalid(app)
