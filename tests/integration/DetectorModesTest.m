@@ -207,7 +207,9 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             app = tc.App;
             tc.verifyEqual(app.DetectorRotationSlider.Layout.Row, app.DetectorRotationSpinner.Layout.Row);
             tc.verifyLessThan(app.NSeg.Position(3), app.DetectorRotationSpinner.Position(3));
-            tc.verifyLessThan(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
+            % Rungs sits on the right, in the rotation spinner's column (as in Python)
+            tc.verifyEqual(app.NRung.Layout.Column, app.DetectorRotationSpinner.Layout.Column);
+            tc.verifyEqual(app.NRung.Position(3), app.DetectorRotationSpinner.Position(3));
             settings = app.core.SettingsApp;
             tc.verifyEqual(string(settings.MomentWindowsGrid.Visible), "on");
             tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "DPC");
