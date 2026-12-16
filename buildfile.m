@@ -24,8 +24,19 @@ plan = buildplan(localfunctions);
 plan("check") = CodeIssuesTask("src", ...
     Results = "results/code-issues.sarif");
 
+% Code coverage (Cobertura XML for Codecov), only when QUANT4D_COVERAGE is set, as CI does:
+% it slows the tests down and local runs do not need it. CodeCoverageResults is read-only
+% once a TestTask exists, so the options go to the constructors (as "Name", value pairs:
+% MATLAB does not allow them after Name=value arguments).
+withCoverage = strlength(getenv("QUANT4D_COVERAGE")) > 0;
+coverage = @(name) {};
+if withCoverage
+    coverage = @(name) {"SourceFiles", "src", "CodeCoverageResults", "results/coverage-" + name + ".xml"};
+end
+
+unitCoverage = coverage("unit");
 plan("testUnit") = TestTask("tests/unit", ...
-    TestResults = "results/unit-results.xml");
+    "TestResults", "results/unit-results.xml", unitCoverage{:});
 
 guiTests = "tests/integration";
 plan("test") = TestTask(["tests/unit" guiTests], ...
@@ -46,23 +57,13 @@ if ~isempty(guiShard)
     namesInShard = names(shard:shardCount:end);
     expression = "^(?:" + join(regexptranslate("escape", namesInShard), "|") + ")$";
     selector = matlab.unittest.selectors.HasName(matlab.unittest.constraints.Matches(expression));
-    plan("testGui") = TestTask(guiTests, Selector=selector, ...
-        TestResults="results/gui-results-" + shard + ".xml");
+    guiCoverage = coverage("gui-" + shard);
+    plan("testGui") = TestTask(guiTests, "Selector", selector, ...
+        "TestResults", "results/gui-results-" + shard + ".xml", guiCoverage{:});
 end
 
 plan("testGPU") = TestTask("tests/gpu", ...
     TestResults = "results/gpu-results.xml");
-
-% Code coverage (Cobertura XML for Codecov), only when QUANT4D_COVERAGE is set, as CI does:
-% it slows the tests down and local runs do not need it.
-if strlength(getenv("QUANT4D_COVERAGE")) > 0
-    plan("testUnit").SourceFiles = "src";
-    plan("testUnit").CodeCoverageResults = "results/coverage-unit.xml";
-    if ~isempty(guiShard)   % the testGui task exists only when a shard is selected
-        plan("testGui").SourceFiles = "src";
-        plan("testGui").CodeCoverageResults = "results/coverage-gui-" + guiShard + ".xml";
-    end
-end
 
 plan("check").Dependencies = "iconPaths";
 plan("package").Dependencies = "iconPaths";
