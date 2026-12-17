@@ -29,7 +29,7 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
         function rowHasOnlyTheEditButton(tc)
             n = tc.App.roi_numbers;
             tc.shape("point");
-            tc.verifyFalse(logical(tc.App.RealROIFrameX.Visible));
+            tc.verifyFalse(logical(tc.App.RealROIGrid.Visible), "the Frame X / Y spinners' grid is hidden");
             tc.verifyTrue(logical(n.Edit.Enable));
             % laid out in the row (it once sat beside zero-width columns, drawn at its default
             % position where clicks never reached it)
