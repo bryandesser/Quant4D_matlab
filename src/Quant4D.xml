@@ -655,7 +655,7 @@
                                                                 <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
                                                                 <Value>0.5</Value>
                                                                 <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%.2f mrad'</ValueDisplayFormat>
+                                                                <ValueDisplayFormat>'%.3f mrad'</ValueDisplayFormat>
                                                             </NumericEditField>
                                                             <Label name='AnnularStepLabel'>
                                                                 <HorizontalAlignment>'right'</HorizontalAlignment>
@@ -913,7 +913,7 @@
                                         <Children>
                                             <GridLayout name='AnnularRadiiGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
-                                                <ColumnWidth>{24, '1x', 90, 12, '1x', 90}</ColumnWidth>
+                                                <ColumnWidth>{24, '1x', 110, 12, '1x', 110}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
                                                 <RowHeight>{24, 18}</RowHeight>
                                                 <RowSpacing>2</RowSpacing>
@@ -1436,7 +1436,7 @@
                                                             <StateButton name='CustomDetectorMirror'>
                                                                 <Icon>'mirrored.svg'</Icon>
                                                                 <Layout>
-                                                                    <Column>5</Column>
+                                                                    <Column>6</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
@@ -1446,7 +1446,7 @@
                                                             <StateButton name='CustomDetectorAxis'>
                                                                 <Icon>'centreAxis.svg'</Icon>
                                                                 <Layout>
-                                                                    <Column>6</Column>
+                                                                    <Column>5</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
@@ -1672,7 +1672,7 @@
                             <Row>3</Row>
                         </Layout>
                         <Padding>[4 4 4 0]</Padding>
-                        <RowHeight>{'fit'}</RowHeight>
+                        <RowHeight>{'1x'}</RowHeight>
                         <RowSpacing>4</RowSpacing>
                         <Children>
                             <Panel name='RealPanel'>
@@ -1691,9 +1691,9 @@
                                 <Children>
                                     <GridLayout name='RealGrid'>
                                         <ColumnSpacing>4</ColumnSpacing>
-                                        <ColumnWidth>{24, '1x', 188, 24, 24}</ColumnWidth>
+                                        <ColumnWidth>{24, 120, '1x', 44, 24, 24}</ColumnWidth>
                                         <Padding>[0 0 0 4]</Padding>
-                                        <RowHeight>{24}</RowHeight>
+                                        <RowHeight>{24, 0}</RowHeight>
                                         <RowSpacing>4</RowSpacing>
                                         <Children>
                                             <Label name='RealROIShapeLabel'>
@@ -1714,16 +1714,27 @@
                                                 <Value>'full'</Value>
                                                 <ValueChangedFcn>realspace_ROI_callbacks</ValueChangedFcn>
                                             </DropDown>
+                                            <Label name='RealROIStatus'>
+                                                <FontColor>[0.45 0.45 0.45]</FontColor>
+                                                <FontSize>11</FontSize>
+                                                <Layout>
+                                                    <Column>3</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>''</Text>
+                                                <Tooltip>'The ROI: point (x, y); rectangle (height, width, angle); ellipse (axis 1, axis 2, angle)'</Tooltip>
+                                            </Label>
                                             <GridLayout name='RealROIGrid'>
                                                 <ColumnSpacing>4</ColumnSpacing>
                                                 <ColumnWidth>{0, 51, '1x', 13, '1x'}</ColumnWidth>
                                                 <Layout>
-                                                    <Column>3</Column>
+                                                    <Column>4</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Padding>[0 0 0 0]</Padding>
                                                 <RowHeight>{24}</RowHeight>
                                                 <RowSpacing>4</RowSpacing>
+                                                <Visible>'off'</Visible>
                                                 <Children>
                                                     <Label name='RealROIFrameLabel'>
                                                         <HorizontalAlignment>'right'</HorizontalAlignment>
@@ -1771,10 +1782,161 @@
                                                     </Label>
                                                 </Children>
                                             </GridLayout>
+                                            <Button name='RealROIEdit'>
+                                                <ButtonPushedFcn>real_roi_edit_callbacks</ButtonPushedFcn>
+                                                <Layout>
+                                                    <Column>4</Column>
+                                                    <Row>1</Row>
+                                                </Layout>
+                                                <Text>'Edit'</Text>
+                                                <Tooltip>'Every number of the ROI: centre, size, angle, polygon vertices, units'</Tooltip>
+                                            </Button>
+                                            <GridLayout name='RealROIEditGrid'>
+                                                <ColumnSpacing>4</ColumnSpacing>
+                                                <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
+                                                <Layout>
+                                                    <Column>[1 6]</Column>
+                                                    <Row>2</Row>
+                                                </Layout>
+                                                <Padding>[2 2 2 2]</Padding>
+                                                <RowHeight>{20, 22, 22, 22, 96}</RowHeight>
+                                                <RowSpacing>2</RowSpacing>
+                                                <Visible>'off'</Visible>
+                                                <Children>
+                                                    <CheckBox name='RealROICalibrated'>
+                                                        <Layout>
+                                                            <Column>[1 2]</Column>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <Text>'Calibrated units'</Text>
+                                                        <Tooltip>'Show the numbers in the scan step''s units instead of frames'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                    </CheckBox>
+                                                    <Label name='RealROIUnitsNote'>
+                                                        <Layout>
+                                                            <Column>[3 4]</Column>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <Text>''</Text>
+                                                    </Label>
+                                                    <Button name='RealROIScanStepButton'>
+                                                        <ButtonPushedFcn>real_roi_edit_callbacks</ButtonPushedFcn>
+                                                        <Layout>
+                                                            <Column>[3 4]</Column>
+                                                            <Row>1</Row>
+                                                        </Layout>
+                                                        <Text>'No scan step: set one…'</Text>
+                                                        <Tooltip>'Opens Settings > Windows > Real-space at the scan step'</Tooltip>
+                                                    </Button>
+                                                    <Label name='RealROICenterXLabel'>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Text>'Centre X'</Text>
+                                                    </Label>
+                                                    <NumericEditField name='RealROICenterX' label='RealROICenterXLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Tooltip>'X of the ROI''s centre (a point: its position)'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.2f fr'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Label name='RealROICenterYLabel'>
+                                                        <Layout>
+                                                            <Column>3</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Text>'Y'</Text>
+                                                    </Label>
+                                                    <NumericEditField name='RealROICenterY' label='RealROICenterYLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>4</Column>
+                                                            <Row>2</Row>
+                                                        </Layout>
+                                                        <Tooltip>'Y of the ROI''s centre'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.2f fr'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Label name='RealROIWidthLabel'>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Text>'Width'</Text>
+                                                    </Label>
+                                                    <NumericEditField name='RealROIWidth' label='RealROIWidthLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Tooltip>'Width of the ROI (between the outer edges of the frames it covers)'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.2f fr'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Label name='RealROIHeightLabel'>
+                                                        <Layout>
+                                                            <Column>3</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Text>'Height'</Text>
+                                                    </Label>
+                                                    <NumericEditField name='RealROIHeight' label='RealROIHeightLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>4</Column>
+                                                            <Row>3</Row>
+                                                        </Layout>
+                                                        <Tooltip>'Height of the ROI'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.2f fr'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Label name='RealROIAngleLabel'>
+                                                        <Layout>
+                                                            <Column>1</Column>
+                                                            <Row>4</Row>
+                                                        </Layout>
+                                                        <Text>'Angle'</Text>
+                                                    </Label>
+                                                    <NumericEditField name='RealROIAngle' label='RealROIAngleLabel'>
+                                                        <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                        <Layout>
+                                                            <Column>2</Column>
+                                                            <Row>4</Row>
+                                                        </Layout>
+                                                        <Tooltip>'Angle: degrees from +x towards +y, as the scan rotation'</Tooltip>
+                                                        <ValueChangedFcn>real_roi_edit_callbacks</ValueChangedFcn>
+                                                        <ValueDisplayFormat>'%.1f°'</ValueDisplayFormat>
+                                                    </NumericEditField>
+                                                    <Table name='RealROIVertices'>
+                                                        <CellEditCallback>real_roi_edit_callbacks</CellEditCallback>
+                                                        <ColumnEditable>true</ColumnEditable>
+                                                        <ColumnName>{'X'; 'Y'}</ColumnName>
+                                                        <Layout>
+                                                            <Column>[1 4]</Column>
+                                                            <Row>5</Row>
+                                                        </Layout>
+                                                        <RowName>{}</RowName>
+                                                        <Tooltip>'The polygon''s vertices: edit a number to move one'</Tooltip>
+                                                    </Table>
+                                                    <Label name='RealROINoNumbers'>
+                                                        <Layout>
+                                                            <Column>[1 4]</Column>
+                                                            <Row>5</Row>
+                                                        </Layout>
+                                                        <Text>'This ROI has no numbers to edit.'</Text>
+                                                    </Label>
+                                                </Children>
+                                            </GridLayout>
                                             <StateButton name='ShowRealMaskWindow'>
                                                 <Icon>'Aperture.svg'</Icon>
                                                 <Layout>
-                                                    <Column>5</Column>
+                                                    <Column>6</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Tag>'RealMask'</Tag>
@@ -1785,7 +1947,7 @@
                                             <StateButton name='RealROIInvert'>
                                                 <Icon>'invertColors.svg'</Icon>
                                                 <Layout>
-                                                    <Column>4</Column>
+                                                    <Column>5</Column>
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
@@ -1918,7 +2080,7 @@
                                 <Tooltip>'Import Data'</Tooltip>
                             </Button>
                             <DropDown name='Mode'>
-                                <Items>{'Import', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
+                                <Items>{'Import Preview', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
                                 <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
                                 <Layout>
                                     <Column>11</Column>

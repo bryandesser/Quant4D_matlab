@@ -76,6 +76,24 @@ classdef Quant4D < matlab.apps.App
         RealGrid                        matlab.ui.container.GridLayout
         RealROIInvert                   matlab.ui.control.StateButton
         ShowRealMaskWindow              matlab.ui.control.StateButton
+        RealROIEditGrid                 matlab.ui.container.GridLayout
+        RealROIStatus                   matlab.ui.control.Label
+        RealROINoNumbers                matlab.ui.control.Label
+        RealROIVertices                 matlab.ui.control.Table
+        RealROIAngle                    matlab.ui.control.NumericEditField
+        RealROIAngleLabel               matlab.ui.control.Label
+        RealROIHeight                   matlab.ui.control.NumericEditField
+        RealROIHeightLabel              matlab.ui.control.Label
+        RealROIWidth                    matlab.ui.control.NumericEditField
+        RealROIWidthLabel               matlab.ui.control.Label
+        RealROICenterY                  matlab.ui.control.NumericEditField
+        RealROICenterYLabel             matlab.ui.control.Label
+        RealROICenterX                  matlab.ui.control.NumericEditField
+        RealROICenterXLabel             matlab.ui.control.Label
+        RealROIScanStepButton           matlab.ui.control.Button
+        RealROIUnitsNote                matlab.ui.control.Label
+        RealROICalibrated               matlab.ui.control.CheckBox
+        RealROIEdit                     matlab.ui.control.Button
         RealROIGrid                     matlab.ui.container.GridLayout
         RealYLabel                      matlab.ui.control.Label
         RealROIFrameY                   matlab.ui.control.Spinner
@@ -249,6 +267,7 @@ classdef Quant4D < matlab.apps.App
         core                            quant4d.Session
         custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
+        roi_numbers struct = struct()                                   % the real-space ROI's number fields, Edit button and flap (setup_real_roi_numbers)
     end
 
     properties (SetAccess = private)
@@ -338,6 +357,287 @@ classdef Quant4D < matlab.apps.App
             listeners(end+1) = addlistener(settingsFigure, "Visible", "PostSet", ...
                 @(~,~) place_settings_on_first_show(app, settingsFigure));
             app.core.ui_groups.window_button_listeners = listeners;
+        end
+
+        function setup_real_roi_numbers(app)
+            % Numbers for the real-space ROI (2026-12-17, as the Python version): the Edit button
+            % (RealROIEdit) in the Real-space row flaps out every number of the ROI underneath
+            % (RealROIEditGrid): centre (a point: its position), size (rectangle: width, height;
+            % ellipse: axis 1, axis 2, full lengths), angle, a polygon's vertices, and a "Calibrated
+            % units" tick box (off: frames). Without a scan step a button opens the scan step field.
+            % The point's Frame X / Y spinners (RealROIGrid) are hidden but stay as the point ROI's state.
+            % Sizes are measured between the outer edges of the frames covered; the angle runs from
+            % +x towards +y, as the CoM/DPC scan rotation (clockwise on screen with y down).
+            % The components are in the App Designer layout; this collects them under short names.
+            app.roi_numbers = struct( ...
+                "Edit", app.RealROIEdit, "Flap", app.RealROIEditGrid, ...
+                "Calibrated", app.RealROICalibrated, "UnitsNote", app.RealROIUnitsNote, ...
+                "ScanStepLink", app.RealROIScanStepButton, ...
+                "CxLabel", app.RealROICenterXLabel, "Cx", app.RealROICenterX, ...
+                "CyLabel", app.RealROICenterYLabel, "Cy", app.RealROICenterY, ...
+                "WLabel", app.RealROIWidthLabel, "W", app.RealROIWidth, ...
+                "HLabel", app.RealROIHeightLabel, "H", app.RealROIHeight, ...
+                "AngleLabel", app.RealROIAngleLabel, "Angle", app.RealROIAngle, ...
+                "Vertices", app.RealROIVertices, "NoNumbers", app.RealROINoNumbers);
+            app.RealROIEdit.UserData = false;            % the flap is closed
+            refresh_real_roi_numbers(app)
+        end
+
+
+        function open_scan_step(app)
+            % The scan step field: Settings (shown if closed) > Windows > Real-space, the field focused
+            settings = app.core.SettingsApp;
+            settings.Settings_Fig.Visible = "on";
+            figure(settings.Settings_Fig)
+            settings.SettingsTabGroup.SelectedTab = settings.WindowsTab;
+            settings.WindowResizeTabGroup.SelectedTab = settings.RealspaceTab;
+            drawnow
+            if string(settings.RealScanUnits.Value) == "pixels"
+                focus(settings.RealScanUnits)            % a unit first: the step stays greyed out in pixels
+            else
+                focus(settings.RealScanStep)
+            end
+        end
+
+        function [step, unit] = real_roi_units(app)
+            % Units per frame and their name for the ROI numbers: frames, or the scan step when ticked
+            step = 1;
+            unit = "fr";
+            if ~isfield(app.roi_numbers, "Calibrated") || ~app.roi_numbers.Calibrated.Value
+                return
+            end
+            [per_pixel, units] = space_scale(app, "Real");
+            if ~isempty(per_pixel) && units ~= "px"
+                step = per_pixel;
+                unit = replace(string(units), ["A" "um"], ["Å" "µm"]);
+            end
+        end
+
+        function s = real_roi_rotation_sign(app)
+            % +1 if images.roi's RotationAngle turns from +x towards +y (the Quant4D convention), else -1:
+            % read once from a hidden rectangle's corners, so the convention never rests on a guess
+            persistent rotationSign
+            if isempty(rotationSign)
+                r = images.roi.Rectangle(app.core.image_axes.Real, "Position", [0 0 4 1], ...
+                                         "Rotatable", true, "RotationAngle", 30, "Visible", "off");
+                v = r.Vertices;
+                delete(r)
+                e = diff([v; v(1, :)]);
+                [~, k] = max(vecnorm(e, 2, 2));             % the long (width) edge
+                a = mod(atan2d(e(k, 2), e(k, 1)), 180);
+                rotationSign = 1 - 2*(abs(a - 30) > 1);
+            end
+            s = rotationSign;
+        end
+
+        function g = real_roi_geometry(app)
+            % The current ROI's numbers in frames (1-based, as Frame X/Y): center, size (full lengths),
+            % angle (deg, 0..360), vertices; [] when the shape has none or there is no ROI
+            g = [];
+            typ = string(app.RealROIShape.Value);
+            if ~isfield(app.core.annotations, "RealROI") || ~isfield(app.core.annotations.RealROI, "Real") || ...
+                    ~ismember(typ, ["point" "rectangle" "ellipse" "poly"])
+                return
+            end
+            roi = app.core.annotations.RealROI.Real;
+            if isempty(roi) || ~isvalid(roi)
+                return
+            end
+            s = real_roi_rotation_sign(app);
+            switch typ
+                case "point"
+                    g = struct("center", roi.Position);
+                case "rectangle"
+                    g = struct("center", roi.Position(1:2) + roi.Position(3:4)/2, "size", roi.Position(3:4), ...
+                               "angle", mod(s*roi.RotationAngle, 360));
+                case "ellipse"
+                    g = struct("center", roi.Center, "size", 2*roi.SemiAxes, "angle", mod(s*roi.RotationAngle, 360));
+                case "poly"
+                    v = roi.Position;
+                    g = struct("center", mean(v, 1), "vertices", v);
+            end
+        end
+
+        function refresh_real_roi_numbers(app)
+            % Show the current ROI's numbers and the fields its shape has
+            if ~isfield(app.roi_numbers, "Edit")
+                return
+            end
+            n = app.roi_numbers;
+            typ = string(app.RealROIShape.Value);
+            sized = ismember(typ, ["rectangle" "ellipse"]);
+            g = real_roi_geometry(app);
+            [step, unit] = real_roi_units(app);
+            app.RealROIStatus.Text = real_roi_status(app, typ, g, step, unit);
+            if typ == "ellipse"
+                labels = ["Axis 1" "Axis 2"];
+            else
+                labels = ["Width" "Height"];
+            end
+            n.WLabel.Text = labels(1); n.HLabel.Text = labels(2);
+            n.Edit.Enable = ~isempty(g);
+            if isempty(g)
+                n.Edit.UserData = false;
+            end
+            open = isequal(n.Edit.UserData, true);
+            % pressed look while open: the state buttons' green
+            fig = ancestor(n.Edit, "figure");
+            dark = ~isempty(fig) && isprop(fig, "Theme") && ~isempty(fig.Theme) && fig.Theme.BaseColorStyle == "dark";
+            if open
+                n.Edit.BackgroundColor = app.core.sys_constants.state_on_color(1 + dark, :);
+            else
+                n.Edit.BackgroundColor = min(1, app.core.sys_constants.background_color + 0.02);
+            end
+
+            % the flap
+            n.CxLabel.Text = "Centre X";
+            if typ == "point", n.CxLabel.Text = "X"; end
+            set([n.CxLabel, n.Cx, n.CyLabel, n.Cy], "Visible", ~isempty(g))
+            set([n.WLabel, n.W, n.HLabel, n.H, n.AngleLabel, n.Angle], "Visible", sized && ~isempty(g))
+            n.Vertices.Visible = typ == "poly" && ~isempty(g);
+            n.NoNumbers.Visible = isempty(g);
+            [per_pixel, units] = space_scale(app, "Real");
+            canCalibrate = ~isempty(per_pixel) && units ~= "px";
+            n.Calibrated.Enable = canCalibrate;
+            n.ScanStepLink.Visible = ~canCalibrate;
+            n.UnitsNote.Visible = canCalibrate;
+            if unit ~= "fr"
+                n.UnitsNote.Text = sprintf("(frames × %g %s)", step, unit);
+            else
+                n.UnitsNote.Text = "";
+            end
+            if unit == "fr", format = "%.2f fr"; else, format = "%.3f " + unit; end
+            set([n.Cx, n.Cy, n.W, n.H], "ValueDisplayFormat", format)
+            rows = {20, 22, 22 * (sized && ~isempty(g)), 22 * (sized && ~isempty(g)), ...
+                    96 * (typ == "poly" && ~isempty(g)) + 20 * isempty(g)};
+            n.Flap.RowHeight = rows;
+            flapHeight = open * (sum([rows{:}]) + 2*numel(rows) + 6);
+            n.Flap.Visible = open;
+            drawnow limitrate
+            app.RealGrid.RowHeight = {24, flapHeight};
+            if app.Mode.Value ~= "Preview"
+                app.Quant4D_FigGrid.RowHeight{3} = 54 + flapHeight;
+            end
+
+            if isempty(g)
+                return
+            end
+            % positions calibrated from the first frame's centre (0), as the Python version
+            n.Cx.Value = (g.center(1) - (unit ~= "fr")) * step;
+            n.Cy.Value = (g.center(2) - (unit ~= "fr")) * step;
+            if sized
+                n.W.Value = g.size(1)*step;
+                n.H.Value = g.size(2)*step;
+                n.Angle.Value = g.angle;
+            end
+            if typ == "poly"
+                n.Vertices.Data = (g.vertices - (unit ~= "fr")) * step;
+            end
+        end
+
+        function toggle_real_roi_flap(app, event)
+            % Edit pushed: open the flap if closed, close it if open
+            debug_time = tic;
+            n = app.roi_numbers;
+            want = ~isequal(n.Edit.UserData, true);
+            n.Edit.UserData = want;
+            refresh_real_roi_numbers(app)
+            if want && ~isequal(n.Edit.UserData, true)
+                notification_dialog(app, "warn", "This ROI has no numbers to edit (Full Image, From File, or no ROI drawn yet).", "ROI numbers");
+            end
+            debug_toc(app, event, "", debug_time)
+        end
+
+        function text = real_roi_status(~, typ, g, step, unit)
+            % The row's summary between the shape list and Edit: a point (x, y); a rectangle
+            % (height, width, angle); an ellipse (axis 1, axis 2, angle); a polygon's vertex count
+            text = "";
+            if isempty(g)
+                return
+            end
+            u = "";
+            offset = 0;
+            if unit ~= "fr"
+                u = " " + unit;
+                offset = 1;                              % calibrated positions start at 0
+            end
+            f = @(v) string(sprintf("%.4g", v*step));
+            switch typ
+                case "point"
+                    text = "(" + f(g.center(1) - offset) + ", " + f(g.center(2) - offset) + ")" + u;
+                case "rectangle"
+                    text = "(" + f(g.size(2)) + ", " + f(g.size(1)) + u + ", " + sprintf("%.4g", g.angle) + "°)";
+                case "ellipse"
+                    text = "(" + f(g.size(1)) + ", " + f(g.size(2)) + u + ", " + sprintf("%.4g", g.angle) + "°)";
+                case "poly"
+                    text = size(g.vertices, 1) + " vertices";
+            end
+        end
+
+        function h = real_roi_flap_height(app)
+            % Height the open Edit flap adds under the Real-space row (0 when closed)
+            h = 0;
+            if isfield(app.roi_numbers, "Edit") && isequal(app.roi_numbers.Edit.UserData, true)
+                h = app.RealGrid.RowHeight{2};
+            end
+        end
+
+        function apply_real_roi_numbers(app, which)
+            % Set the ROI from the fields (`which` group changed), then update as a drag would
+            n = app.roi_numbers;
+            g = real_roi_geometry(app);
+            if isempty(g)
+                return
+            end
+            typ = string(app.RealROIShape.Value);
+            roi = app.core.annotations.RealROI.Real;
+            [step, unit] = real_roi_units(app);
+            offset = double(unit ~= "fr");                   % calibrated positions start at 0
+            center = g.center;
+            if which == "centre"
+                center = [n.Cx.Value n.Cy.Value]/step + offset;
+            end
+            if isfield(g, "size")
+                sz = g.size; angle = g.angle;
+                if ismember(which, ["size" "angle"])
+                    sz = [n.W.Value n.H.Value]/step;
+                    angle = n.Angle.Value;
+                end
+                sz = max(sz, 1e-3);
+                ra = real_roi_rotation_sign(app) * mod(angle, 360);
+            end
+            switch typ
+                case "point"
+                    roi.Position = round(center);            % a point is a whole frame
+                case "rectangle"
+                    roi.Position = [center - sz/2, sz];
+                    roi.RotationAngle = mod(ra, 360);
+                case "ellipse"
+                    roi.Center = center;
+                    roi.SemiAxes = sz/2;
+                    roi.RotationAngle = mod(ra, 360);
+                case "poly"
+                    if which == "vertices"
+                        roi.Position = n.Vertices.Data/step + offset;
+                    else
+                        roi.Position = g.vertices + (center - g.center);
+                    end
+            end
+            move_real_ROI(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+        end
+
+        function setup_state_buttons(app)
+            % Every state button shows the green highlight while it is on, however its value is set
+            % (by a click or by code), in every window; and again when the theme changes
+            buttons = findall(app.core.ui_groups.all_figures, "Type", "uistatebutton");
+            for button = reshape(buttons, 1, [])
+                change_icon_background(app, button)
+                try
+                    addlistener(button, "Value", "PostSet", @(~,~) change_icon_background(app, button));
+                catch
+                    % Value not observable in this release: the callbacks above still set it
+                end
+            end
         end
 
         function sync_window_button(app, button, window)
@@ -1352,7 +1652,7 @@ classdef Quant4D < matlab.apps.App
             app.CustomApertureMathsMenu.Enable = ready && hasData && app.Mode.Value == "Custom";
 
             preview = app.Mode.Value == "Preview";
-            roiHeight = 54 * ~preview;
+            roiHeight = (54 + real_roi_flap_height(app)) * ~preview;      % (+ the ROI numbers' flap when open)
             if app.Quant4D_FigGrid.RowHeight{3} ~= roiHeight
                 app.Quant4D_FigGrid.RowHeight{3} = roiHeight;
             end
@@ -1413,6 +1713,9 @@ classdef Quant4D < matlab.apps.App
         function apply_main_theme(app, mode)
             for fig = reshape(app.core.ui_groups.all_figures, 1, [])
                 theme(fig, mode)
+            end
+            for button = reshape(findall(app.core.ui_groups.all_figures, "Type", "uistatebutton"), 1, [])
+                change_icon_background(app, button)          % the highlight follows the theme
             end
             update_import_prompt(app, false)
             app.core.ImportApp.update_import_buttons()
@@ -2355,7 +2658,11 @@ classdef Quant4D < matlab.apps.App
             %    None
 
             if source.Value
-                source.BackgroundColor = app.core.sys_constants.highlight_color;
+                % the Python version's "on" accent (phosphor_soft), dark or light with the window's theme
+                fig = ancestor(source, "figure");
+                dark = ~isempty(fig) && isprop(fig, "Theme") && ~isempty(fig.Theme) && ...
+                       fig.Theme.BaseColorStyle == "dark";
+                source.BackgroundColor = app.core.sys_constants.state_on_color(1 + dark, :);
             else
                 source.BackgroundColor = min(1, app.core.sys_constants.background_color + 0.02);
             end
@@ -2640,6 +2947,9 @@ classdef Quant4D < matlab.apps.App
             
             % Set value if passed in
             if ~strcmp(value, "")
+                if isequal(source, app.Mode) && value == "Preview"
+                    mode_preview_item(app, true)    % the list only offers it while previewing
+                end
                 source.Value = value;
             end
             
@@ -3478,7 +3788,7 @@ classdef Quant4D < matlab.apps.App
                                "Diffraction", ...
                                "Diffraction", ...
                                "Primary", ...
-                               "gray", ...
+                               "inferno", ...
                                layout.Diffraction);
 
             % Dropdown on the diffraction window, top left: how the patterns in the
@@ -3502,7 +3812,7 @@ classdef Quant4D < matlab.apps.App
                                "Preview", ...
                                "Preview", ...
                                "Preview", ...
-                               "gray", ...
+                               "inferno", ...
                                app.core.figures.Diffraction.Position);
             
             % Real-space images in the next column (see `layout` above)
@@ -3525,27 +3835,10 @@ classdef Quant4D < matlab.apps.App
                                    layout.(ids(i_figure)));
             end
 
-            % Debugging figures
-            if app.core.debug
-                create_axes_figure("tDiffraction",...
-                                   "Test Diffraction", ...
-                                   "Diffraction", ...
-                                   "Test", ...
-                                   "gray", ...
-                                   [horizontal_center - image_size/2, 1, image_size, image_size]); % Bottom-center
-                
-                create_axes_figure("tReal", ...
-                                   "Test BF/DF", ...
-                                   "Real", ...
-                                   "Test", ...
-                                   "gray", ...
-                                   [image_left, image_bottom, image_size, image_size]);
-            end
-
             % Variable names, image names and image types (tag) for all patterns'/images' figures/axes/images
             app.core.ui_groups.image_id = string(fieldnames(app.core.image_axes));                            % ID/fieldnames under `app.image_axes` `app.figures` `app.images` `app.image_dispays` etc
             app.core.ui_groups.image_space = string(structfun(@(x) x.UserData.space, app.core.image_axes));   % Spaces ("Real"/"Diffraction")
-            app.core.ui_groups.image_type = string(structfun(@(x) x.UserData.type, app.core.image_axes));     % Types ("Primary", "CoM" related, "Mask", "Test")
+            app.core.ui_groups.image_type = string(structfun(@(x) x.UserData.type, app.core.image_axes));     % Types ("Primary", "CoM" related, "Mask")
             app.core.ui_groups.image_name = string(structfun(@(x) x.UserData.name, app.core.image_axes));     % Names/Titles
             
             % AND their Axes/Figure objects, as well as the gray overlay to disable them
@@ -3590,6 +3883,8 @@ classdef Quant4D < matlab.apps.App
             app.core.ui_groups.all_figures = [app.Quant4D_Fig; structfun(@(f) f, app.core.figures)];
 
             setup_window_buttons(app)
+            setup_state_buttons(app)
+            setup_real_roi_numbers(app)
             apply_main_theme(app, string(getpref("Quant4D", "Theme", "auto")))
             debug_toc(app, [], "", debug_time)
 
@@ -3649,7 +3944,7 @@ classdef Quant4D < matlab.apps.App
                 % Not `Clipping` axes to let images expand beyond the axes when zooming in
                 ax = axes(fig, ...
                           "Color", "k", ...
-                          "Colormap", feval(color_map), ...
+                          "Colormap", quant4d.mplColormap(color_map), ...
                           "CLimMode", "manual", ...
                           "Units", "normalized", ...
                           "Position", [0 0 1 1], ...
@@ -4036,6 +4331,8 @@ classdef Quant4D < matlab.apps.App
 
             % highlight state buttons when enabled
             app.core.sys_constants.highlight_color = [0.702, 1.00, 0.702];
+            % state buttons that are on (light; dark): the Python version's checked buttons (#DCE9B4; #3D4B17)
+            app.core.sys_constants.state_on_color = [220 233 180; 61 75 23]/255;
             
             % Warning color
             app.core.sys_constants.warning_color = [1.00, 0.65, 0.00];
@@ -4067,7 +4364,7 @@ classdef Quant4D < matlab.apps.App
                     "YDir", "reverse", ...
                     "Color", "k");
                 axis(ax, app.core.common_parameters.real_axes_limit);
-                colormap(ax, hsv);
+                colormap(ax, quant4d.mplColormap("hsv"));
 
                 % get the vector field sampling (1:1, 1:2, etc)
                 vec = app.core.image_axes.CoMPhMag.UserData.vector_field;
@@ -4387,6 +4684,7 @@ classdef Quant4D < matlab.apps.App
 
                 plot_all_patterns(app, event, roiMove)
             end
+            refresh_real_roi_numbers(app)       % the ROI's numbers in the row and the flap
 
             debug_toc(app, event, "", debug_time)
         end
@@ -4457,6 +4755,35 @@ classdef Quant4D < matlab.apps.App
                     uitreenode(tree_node, "Text", field_name);
                 end
             end
+        end
+
+        function mode_preview_item(app, show)
+            % Add (show = true) or remove the Import Preview item of the mode list: the app shows
+            % it while previewing, but it is not a mode to pick (the Import window starts it)
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    show (logical)
+            %
+            % Returns:
+            %    None
+
+            items = string(app.Mode.Items);
+            data = string(app.Mode.ItemsData);
+            keep = data ~= "Preview";
+            items = items(keep);
+            data = data(keep);
+            if show
+                items = ["Import Preview" items];
+                data = ["Preview" data];
+            end
+            value = app.Mode.Value;
+            if ~show && value == "Preview"
+                return                              % never take away the current value
+            end
+            app.Mode.Items = cellstr(items);
+            app.Mode.ItemsData = cellstr(data);
+            app.Mode.Value = value;
         end
 
         function [frame, err] = preview_frame(app, probe_position)
@@ -4638,8 +4965,8 @@ classdef Quant4D < matlab.apps.App
             mock_UI_callbacks(app, app.core.SettingsApp.ShowDiffractionAxes);
             debug_toc(app, [], "ShowDiffractionAxes finished", debug_time2)
             debug_time2 = tic;
-            mock_UI_callbacks(app, app.core.SettingsApp.ShowDiffractionAxes)
-            debug_toc(app, [], "ShowDiffractionAxes finished", debug_time2)
+            mock_UI_callbacks(app, app.core.SettingsApp.ShowRealAxes)     % (was ShowDiffractionAxes twice: the real-space
+            debug_toc(app, [], "ShowRealAxes finished", debug_time2)       %  axes kept YDir normal, row 1 at the bottom)
             
             % Link axes limits for zooming. linkprop is used instead of linkaxes, which hangs at startup on R2026b; keep the link objects in app data so they stay alive.
             debug_time2 = tic;
@@ -4662,6 +4989,27 @@ classdef Quant4D < matlab.apps.App
 
         % Callback function: RealROIFrameX, RealROIFrameX, RealROIFrameY, 
         % ...and 3 other components
+        % Callbacks of the real-space ROI numbers: RealROIEdit, RealROICalibrated, RealROIScanStepButton,
+        % RealROICenterX/Y, RealROIWidth/Height, RealROIAngle, RealROIVertices
+        function real_roi_edit_callbacks(app, event)
+            switch event.Source
+                case app.RealROIEdit
+                    toggle_real_roi_flap(app, event)
+                case app.RealROICalibrated
+                    refresh_real_roi_numbers(app)
+                case app.RealROIScanStepButton
+                    open_scan_step(app)
+                case {app.RealROICenterX, app.RealROICenterY}
+                    apply_real_roi_numbers(app, "centre")
+                case {app.RealROIWidth, app.RealROIHeight}
+                    apply_real_roi_numbers(app, "size")
+                case app.RealROIAngle
+                    apply_real_roi_numbers(app, "angle")
+                case app.RealROIVertices
+                    apply_real_roi_numbers(app, "vertices")
+            end
+        end
+
         function realspace_ROI_callbacks(app, event)
             % Function to update the real space ROI based on the selected
             % type and location from the main UI, as well as to update the
@@ -4701,9 +5049,8 @@ classdef Quant4D < matlab.apps.App
                     app.RealROIShape.Value = roi_type;
 
                     % Panel enable/disable
-                    set([app.RealROIGrid.Children; ...
-                         app.RealROIFrameLabel], ...
-                        "Enable", roi_type == "point")
+                    set([app.RealROIFrameLabel; app.RealXLabel; app.RealROIFrameX; app.RealYLabel; app.RealROIFrameY], ...
+                        "Enable", roi_type == "point")     % (the size fields and Edit: refresh_real_roi_numbers)
 
                     % Allow for inversion of the ROI if not full field
                     app.RealROIInvert.Enable = roi_type ~= "full";
@@ -4714,6 +5061,7 @@ classdef Quant4D < matlab.apps.App
                     
                     % Draw ROIs
                     draw_real_ROI(app, event, roi_type);
+                    refresh_real_roi_numbers(app)       % the fields of the new shape
                 
                 case {app.RealROIFrameX, app.RealROIFrameY}
                     % move the real space ROI according to user input
@@ -4748,6 +5096,9 @@ classdef Quant4D < matlab.apps.App
 
             debug_time = tic;
             dmod = app.Mode.Value;
+            if dmod ~= "Preview"
+                mode_preview_item(app, false)   % Import Preview is entered from the Import window, not picked here
+            end
             update_parity_menus(app)
 
             % Enable windows
@@ -4956,6 +5307,15 @@ classdef Quant4D < matlab.apps.App
                     show_mode_window(app, "RealMask", false)
             end
 
+            refresh_real_roi_numbers(app)       % the ROI may have been redrawn or removed with the mode
+
+            % CoM/DPC: the real-space image ends on top of the windows that opened with the mode
+            % (drawn last, after the images and the Settings tab above have raised theirs)
+            if ismember(dmod, ["CoM" "DPC"]) && app.core.figures.Real.Visible == "on"
+                drawnow
+                figure(app.core.figures.Real)
+            end
+
             debug_toc(app, event, "", debug_time)
         end
 
@@ -5047,6 +5407,8 @@ classdef Quant4D < matlab.apps.App
                             set(app.core.image_axes.Preview, ...
                                 "XLim", app.core.common_parameters.PreviewAxLim(1:2), ...
                                 "YLim", app.core.common_parameters.PreviewAxLim(3:4));
+                            set(app.core.image_axes.Preview, {"XDir" "YDir" "View"}, ...     % oriented like the Diffraction window
+                                get(app.core.image_axes.Diffraction, {"XDir" "YDir" "View"}));
 
                             app.core.images.Preview = frame;
                             app.core.SettingsApp.plot_image(event, "Preview")
@@ -5521,24 +5883,22 @@ classdef Quant4D < matlab.apps.App
                 for i = 1:app.NSeg.Value
                     app.core.annotations.segmented_detector_line(i) = drawline(app.core.image_axes.Diffraction, ...
                                                                           "Position", [0 1; 0 1] + transmitted_beam_center, ...
-                                                                          "Color", "b", ...
-                                                                          "LineWidth", 2);
+                                                                          "Color", "w", ...      % white, as the Python version
+                                                                          "LineWidth", 1.5);
                 end
                 % Zero-degree line
                 app.core.annotations.SegDetrL0 = drawline(app.core.image_axes.Diffraction, ...
                                                      "Position", [transmitted_beam_center;transmitted_beam_center], ...
                                                      "Color", "w", ...
-                                                     "StripeColor", "k", ...
-                                                     "LineWidth", 1.5, ...
-                                                     "EdgeAlpha", 0.7);
+                                                     "LineWidth", 3);       % the 0-degree segment edge, wider (as Python)
 
                 % plot the circles between rungs
                 for i = 1:app.NRung.Value - 1
                     app.core.annotations.segmented_detector_circle(i) = drawcircle(app.core.image_axes.Diffraction, ...
                                                                               "Center", transmitted_beam_center, ...
                                                                               "Radius", 1, ...
-                                                                              "Color", "y", ...
-                                                                              "LineWidth", 2, ...
+                                                                              "Color", "w", ...
+                                                                              "LineWidth", 1, ...
                                                                               "FaceAlpha", 0, ...
                                                                               "FaceSelectable", false);
                 end
@@ -6593,6 +6953,12 @@ classdef Quant4D < matlab.apps.App
                         ROI{2} = drawpoint(app.core.image_axes.Diffraction, "Position",p2);
                     
                     case "Polygon"
+                        % Preset vertices (scripts and tests): absolute pixel positions in
+                        % app.core.tmp_variables.next_polygon are used once instead of drawing by mouse
+                        if isempty(p1) && isfield(app.core.tmp_variables, "next_polygon")
+                            p1 = app.core.tmp_variables.next_polygon;
+                            app.core.tmp_variables = rmfield(app.core.tmp_variables, "next_polygon");
+                        end
                         if isempty(p1)
                             enable_windows(app,false);
                             app.core.tmp_variables.drawing = true;

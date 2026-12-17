@@ -288,6 +288,7 @@ classdef Quant4DSettings < matlab.apps.App
             app.DatasetInfo.Value = app.core.MainApp.get_import_info();
             app.core.MainApp.refresh_scale_bars("Real")
             show_bandpass(app)                 % 1/Å and mrad of the bandpass filter follow the step
+            app.core.MainApp.refresh_real_roi_numbers()    % the ROI flap's Calibrated units box and link
         end
 
         function show_diffraction_scale(app)
@@ -514,8 +515,9 @@ classdef Quant4DSettings < matlab.apps.App
 
                     % Update ImageStatistics display panel text
                     app.ImageStatistics.Value = ...
-                        sprintf('min:% -14.7g max:% -14.7g\nsum:% -14.7g avg:% -14.7g\nstd:% -14.7g %s', ...
-                        image_min, image_max, sum(image_stats, "all",'omitnan'), mean(image_stats, "all"), std(image_stats,0, "all"), nanwarn);
+                        sprintf('min:% -14.7g avg:% -14.7g\nmax:% -14.7g std:% -14.7g\nsum:% -14.7g %s', ...   % laid out as in Python
+                        image_min, mean(image_stats, "all"), image_max, std(image_stats, 1, "all"), ...      % population std, as numpy
+                        sum(image_stats, "all",'omitnan'), nanwarn);
 
                     % Delete any previous histogram
                     delete(findobj(hist_ax, "Tag", "HistBars"))
@@ -532,7 +534,8 @@ classdef Quant4DSettings < matlab.apps.App
                     h = histogram(hist_ax, ...
                                   "BinEdges", edges, ...
                                   "BinCounts", histcounts(double(image_stats), edges), ...
-                                  "FaceColor", "r", ...
+                                  "FaceColor", [31 119 180]/255, ...   % matplotlib's C0, the Python version's bars
+                                  "FaceAlpha", 1, ...
                                   "EdgeColor", "none", ...
                                   "ButtonDownFcn", @(src, evt) app.core.MainApp.histogram_clicked(src, evt), ...
                                   "Tag", "HistBars");
@@ -875,6 +878,13 @@ classdef Quant4DSettings < matlab.apps.App
                 app.core.MainApp.change_icon_background(state_button)
             end
 
+            % The Import Preview shows diffraction patterns: same directions and rotation as Diffraction
+            if space == "Diffraction"
+                set(app.core.image_axes.Preview, ...
+                    {"XDir" "YDir" 'View'}, ...
+                    get(app.core.image_axes.Diffraction,{"XDir" "YDir" 'View'}));
+            end
+
             % Sync ColorWheel with real-space axes direction
             if space == "Real"
                 set(app.core.image_axes.ColorWheel, ...
@@ -1087,7 +1097,7 @@ classdef Quant4DSettings < matlab.apps.App
                 case app.DispColorMap
                     % Colormap
                     user_data.colormap = event.Value;
-                    cmap = str2func(user_data.colormap);
+                    cmap = @() quant4d.mplColormap(user_data.colormap);   % matplotlib's, as the Python version
                     cm = cmap();
                     
                     % Whether to invert colormap
@@ -1102,7 +1112,7 @@ classdef Quant4DSettings < matlab.apps.App
 
                     % Invert colormap
                     user_data.invert = event.Value;
-                    cmap = str2func(user_data.colormap);
+                    cmap = @() quant4d.mplColormap(user_data.colormap);   % matplotlib's, as the Python version
                     cm = cmap();
                     
                     % Whether to invert colormap

@@ -37,14 +37,13 @@ classdef Quant4DImport < matlab.apps.App
         ImportScanStepGrid              matlab.ui.container.GridLayout
         ImportScanStep                  matlab.ui.control.NumericEditField
         ImportScanUnits                 matlab.ui.control.DropDown
-        ImportDimensionGrid             matlab.ui.container.GridLayout
-        XLabel_2                        matlab.ui.control.Label
+        ImportPixelsGrid                matlab.ui.container.GridLayout
+        ImportFramesGrid                matlab.ui.container.GridLayout
+        ImportPixelsLabel               matlab.ui.control.Label
         ImportPixelsX                   matlab.ui.control.NumericEditField
-        YLabel_2                        matlab.ui.control.Label
         ImportPixelsY                   matlab.ui.control.NumericEditField
-        XLabel                          matlab.ui.control.Label
+        ImportFramesLabel               matlab.ui.control.Label
         ImportFramesX                   matlab.ui.control.NumericEditField
-        YLabel                          matlab.ui.control.Label
         ImportFramesY                   matlab.ui.control.NumericEditField
         ImportFileSizeGrid              matlab.ui.container.GridLayout
         ImportActualFilesizeLabel       matlab.ui.control.Label
@@ -656,8 +655,8 @@ classdef Quant4DImport < matlab.apps.App
                                              floor((data_size(source_index)-xy_start(source_index)+1)/binning)));
                 xy_start = min(xy_start, data_size-n_points*binning+1);
                 
-                % Endpoints of Pixel ranges
-                xy_end = xy_start + (n_points-1 ) * binning;
+                % Endpoints of Pixel ranges: the last binned block ends binning-1 pixels after its start
+                xy_end = xy_start + n_points*binning - 1;
 
                 % Upper limits of Pixel (X/Y)Start and n_points X & Y
                 xy_start_limit = data_size - binning + 1;
@@ -873,7 +872,7 @@ classdef Quant4DImport < matlab.apps.App
                 app.core.tmp_variables.FileSize = dir(app.ImportFilePath.Value).bytes;
 
                 % Display actual file size in bytes and GiB
-                app.ImportActualFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
+                app.ImportActualFilesize.Text = sprintf('%d bytes (%.2f GiB)',app.core.tmp_variables.FileSize,app.core.tmp_variables.FileSize/1024^3);
 
                 switch lower(fileExt)
                     case ".mib"
@@ -1031,6 +1030,11 @@ classdef Quant4DImport < matlab.apps.App
                                             'Select Data Type!');
                     
                     else
+                        if event.Source == app.ImportData && app.GPU.Value
+                            % a last look at the GPU's free memory (another program may have taken some
+                            % since the options were set): turns the GPU off, with a warning, if too little
+                            import_box_input(app, struct("Source", app.GPU, "EventName", "ValueChanged"))
+                        end
                         if event.Source == app.ImportData
                             % Import data; hide the Import window now so it does not cover
                             % the Preview window and progress dialog during the import
@@ -1503,7 +1507,7 @@ classdef Quant4DImport < matlab.apps.App
                                                     (app.DataHeader.Value + app.ImportFramesX.Value*app.ImportFramesY.Value*bytesize + app.DataFooter.Value) * app.ImportPixelsX.Value*app.ImportPixelsY.Value;
                     end
 
-                    app.ImportEstimatedFilesize.Text = sprintf('%d bytes, %.1f GiB',app.core.tmp_variables.EstSize,app.core.tmp_variables.EstSize/1024^3);
+                    app.ImportEstimatedFilesize.Text = sprintf('%d bytes (%.2f GiB)',app.core.tmp_variables.EstSize,app.core.tmp_variables.EstSize/1024^3);
 
                     if contains(app.ImportDataType.Value,'int')
                         if bytesize > 4

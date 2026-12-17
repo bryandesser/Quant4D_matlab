@@ -421,21 +421,21 @@
                                                 <ColumnSpacing>4</ColumnSpacing>
                                                 <ColumnWidth>{'1x'}</ColumnWidth>
                                                 <Padding>[0 0 0 4]</Padding>
-                                                <RowHeight>{'fit', 'fit', 'fit', 'fit', '1x'}</RowHeight>
+                                                <RowHeight>{'fit', 'fit', 'fit', '1x'}</RowHeight>
                                                 <RowSpacing>4</RowSpacing>
                                                 <Children>
                                                     <TextArea name='ImportFileMetadata' label='DatasetInfofromMetadataLabel'>
                                                         <Editable>'off'</Editable>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>5</Row>
+                                                            <Row>4</Row>
                                                         </Layout>
                                                     </TextArea>
                                                     <Label name='DatasetInfofromMetadataLabel'>
                                                         <HorizontalAlignment>'center'</HorizontalAlignment>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>4</Row>
+                                                            <Row>3</Row>
                                                         </Layout>
                                                         <Text>'Dataset info from metadata'</Text>
                                                         <VerticalAlignment>'bottom'</VerticalAlignment>
@@ -445,7 +445,7 @@
                                                         <ColumnWidth>{'fit', '1x'}</ColumnWidth>
                                                         <Layout>
                                                             <Column>1</Column>
-                                                            <Row>3</Row>
+                                                            <Row>2</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
                                                         <RowHeight>{'fit', 'fit'}</RowHeight>
@@ -487,111 +487,6 @@
                                                             </Label>
                                                         </Children>
                                                     </GridLayout>
-                                                    <GridLayout name='ImportDimensionGrid'>
-                                                        <ColumnSpacing>4</ColumnSpacing>
-                                                        <ColumnWidth>{'fit', '1x', 'fit', '1x'}</ColumnWidth>
-                                                        <Layout>
-                                                            <Column>1</Column>
-                                                            <Row>2</Row>
-                                                        </Layout>
-                                                        <Padding>[0 0 0 0]</Padding>
-                                                        <RowHeight>{24, 24}</RowHeight>
-                                                        <RowSpacing>4</RowSpacing>
-                                                        <Children>
-                                                            <NumericEditField name='ImportFramesY' label='YLabel'>
-                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
-                                                                <Layout>
-                                                                    <Column>4</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <Limits>[1 Inf]</Limits>
-                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
-                                                                <Tag>'Import Real'</Tag>
-                                                                <Tooltip>'Number of frames on Y axis (4th dimension of image stack)'</Tooltip>
-                                                                <Value>1</Value>
-                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
-                                                            </NumericEditField>
-                                                            <Label name='YLabel'>
-                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
-                                                                <Interpreter>'tex'</Interpreter>
-                                                                <Layout>
-                                                                    <Column>3</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <Text>'r_y'</Text>
-                                                            </Label>
-                                                            <NumericEditField name='ImportFramesX' label='XLabel'>
-                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
-                                                                <Layout>
-                                                                    <Column>2</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <Limits>[1 Inf]</Limits>
-                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
-                                                                <Tag>'Import Real'</Tag>
-                                                                <Tooltip>'Number of frames on X axis (3rd dimension of image stack)'</Tooltip>
-                                                                <Value>1</Value>
-                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
-                                                            </NumericEditField>
-                                                            <Label name='XLabel'>
-                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
-                                                                <Interpreter>'tex'</Interpreter>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>2</Row>
-                                                                </Layout>
-                                                                <Text>'r_x'</Text>
-                                                            </Label>
-                                                            <NumericEditField name='ImportPixelsY' label='YLabel_2'>
-                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
-                                                                <Layout>
-                                                                    <Column>4</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Limits>[1 Inf]</Limits>
-                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
-                                                                <Tag>'Import Diffraction'</Tag>
-                                                                <Tooltip>'Number of pixels on Y axis in each frame (2nd dimension of image stack)'</Tooltip>
-                                                                <Value>1</Value>
-                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
-                                                            </NumericEditField>
-                                                            <Label name='YLabel_2'>
-                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
-                                                                <Interpreter>'tex'</Interpreter>
-                                                                <Layout>
-                                                                    <Column>3</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Text>'k_y'</Text>
-                                                            </Label>
-                                                            <NumericEditField name='ImportPixelsX' label='XLabel_2'>
-                                                                <HorizontalAlignment>'center'</HorizontalAlignment>
-                                                                <Layout>
-                                                                    <Column>2</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Limits>[1 Inf]</Limits>
-                                                                <RoundFractionalValues>'on'</RoundFractionalValues>
-                                                                <Tag>'Import Diffraction'</Tag>
-                                                                <Tooltip>'Number of pixels on X axis in each frame (1st dimension of image stack)'</Tooltip>
-                                                                <Value>1</Value>
-                                                                <ValueChangedFcn>import_box_input</ValueChangedFcn>
-                                                                <ValueDisplayFormat>'%d'</ValueDisplayFormat>
-                                                            </NumericEditField>
-                                                            <Label name='XLabel_2'>
-                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
-                                                                <Interpreter>'tex'</Interpreter>
-                                                                <Layout>
-                                                                    <Column>1</Column>
-                                                                    <Row>1</Row>
-                                                                </Layout>
-                                                                <Text>'k_x'</Text>
-                                                            </Label>
-                                                        </Children>
-                                                    </GridLayout>
                                                     <GridLayout name='ImportDatasetStructureGrid'>
                                                         <ColumnSpacing>4</ColumnSpacing>
                                                         <ColumnWidth>{'fit', '1x'}</ColumnWidth>
@@ -600,9 +495,107 @@
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Padding>[0 0 0 0]</Padding>
-                                                        <RowHeight>{24, 24, 24, 24, 24, 24, 24, 24, 24}</RowHeight>
+                                                        <RowHeight>{24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24}</RowHeight>
                                                         <RowSpacing>2</RowSpacing>
                                                         <Children>
+                                                            <Label name='ImportFramesLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>11</Row>
+                                                                </Layout>
+                                                                <Text>'Frames (r_x, r_y)'</Text>
+                                                            </Label>
+                                                            <GridLayout name='ImportFramesGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', '1x'}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>11</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                <Children>
+                                                                    <NumericEditField name='ImportFramesY'>
+                                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[1 Inf]</Limits>
+                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                        <Tag>'Import Real'</Tag>
+                                                                        <Tooltip>'Number of frames on Y axis (4th dimension of image stack)'</Tooltip>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                        <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                                    </NumericEditField>
+                                                                    <NumericEditField name='ImportFramesX'>
+                                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[1 Inf]</Limits>
+                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                        <Tag>'Import Real'</Tag>
+                                                                        <Tooltip>'Number of frames on X axis (3rd dimension of image stack)'</Tooltip>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                        <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                                    </NumericEditField>
+                                                                </Children>
+                                                            </GridLayout>
+                                                            <Label name='ImportPixelsLabel'>
+                                                                <HorizontalAlignment>'right'</HorizontalAlignment>
+                                                                <Interpreter>'tex'</Interpreter>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>10</Row>
+                                                                </Layout>
+                                                                <Text>'Pixels (k_x, k_y)'</Text>
+                                                            </Label>
+                                                            <GridLayout name='ImportPixelsGrid'>
+                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                <ColumnWidth>{'1x', '1x'}</ColumnWidth>
+                                                                <Layout>
+                                                                    <Column>2</Column>
+                                                                    <Row>10</Row>
+                                                                </Layout>
+                                                                <Padding>[0 0 0 0]</Padding>
+                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                <Children>
+                                                                    <NumericEditField name='ImportPixelsY'>
+                                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>2</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[1 Inf]</Limits>
+                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                        <Tag>'Import Diffraction'</Tag>
+                                                                        <Tooltip>'Number of pixels on Y axis in each frame (2nd dimension of image stack)'</Tooltip>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                        <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                                    </NumericEditField>
+                                                                    <NumericEditField name='ImportPixelsX'>
+                                                                        <HorizontalAlignment>'center'</HorizontalAlignment>
+                                                                        <Layout>
+                                                                            <Column>1</Column>
+                                                                            <Row>1</Row>
+                                                                        </Layout>
+                                                                        <Limits>[1 Inf]</Limits>
+                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                        <Tag>'Import Diffraction'</Tag>
+                                                                        <Tooltip>'Number of pixels on X axis in each frame (1st dimension of image stack)'</Tooltip>
+                                                                        <Value>1</Value>
+                                                                        <ValueChangedFcn>import_box_input</ValueChangedFcn>
+                                                                        <ValueDisplayFormat>'%d'</ValueDisplayFormat>
+                                                                    </NumericEditField>
+                                                                </Children>
+                                                            </GridLayout>
                                                             <GridLayout name='ImportScanStepGrid'>
                                                                 <ColumnSpacing>4</ColumnSpacing>
                                                                 <ColumnWidth>{'1x', 56}</ColumnWidth>

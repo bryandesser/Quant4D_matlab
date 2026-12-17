@@ -99,10 +99,13 @@ classdef RealSpaceROITest < q4dtest.AppTestCase
             tc.verifyEqual(app.core.image_displays.Diffraction, diffraction);
         end
 
-        function pointSpinnersMoveTheRoi(tc)
+        function pointPositionFromTheEditFlapMovesTheRoi(tc)
+            % (the Frame X / Y spinners are hidden since 2026-12-17: the Edit flap has the position)
             tc.uiChoose(tc.App.RealROIShape, 'Point');
-            tc.uiType(tc.App.RealROIFrameX, 2);
-            tc.uiType(tc.App.RealROIFrameY, 3);
+            tc.uiPress(tc.App.roi_numbers.Edit);
+            tc.uiType(tc.App.roi_numbers.Cx, 2);
+            tc.uiType(tc.App.roi_numbers.Cy, 3);
+            tc.verifyEqual([tc.App.RealROIFrameX.Value tc.App.RealROIFrameY.Value], [2 3]);
             tc.verifyEqual(tc.App.core.annotations.RealROI.Real.Position, [2 3]);
             tc.verifyDiffraction("mean");
         end

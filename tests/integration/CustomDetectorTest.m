@@ -39,6 +39,18 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyEmpty(findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis"));
         end
 
+        function presetPolygonNeedsNoMouse(tc)
+            % app.core.tmp_variables.next_polygon: a polygon from preset vertices (used once), not drawpolygon
+            app = tc.App;
+            v = app.core.center + [-3 -2; 3 -2; 0 3];
+            app.core.tmp_variables.next_polygon = v;
+            tc.uiPress(app.CustomDetectorNewPolygon);
+            tc.verifyEqual(string(app.CustomDetectorTable.Data.Type), "Polygon");
+            tc.verifyEqual(app.core.annotations.Custom.A{1}.Position, v, "AbsTol", 1e-9);
+            tc.verifyFalse(isfield(app.core.tmp_variables, "next_polygon"), "used once");
+            tc.verifyTrue(any(app.core.masks.Custom.A(:)), "the mask covers the polygon");
+        end
+
         function idsRollOverPastZ(tc)
             for k = 1:27
                 tc.uiPress(tc.App.CustomDetectorNewCircle);
