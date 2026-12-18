@@ -94,9 +94,41 @@ display controls (brightness/contrast/gamma).
 
 Main Window
 ***********
-.. image:: ../_static/main_window.png
-    :align: center
-    :target: http://quant4d-matlab.readthedocs.io/en/latest/_images/main_window.png
+The main window shows the controls of the current mode. Each mode is shown below
+(use the arrows to step through them).
+
+.. carousel::
+    :show_controls:
+    :show_indicators:
+    :data-bs-interval: false
+
+    .. figure:: ../_static/main_window_preview.png
+
+        Import Preview: check individual diffraction frames before importing.
+
+    .. figure:: ../_static/main_window_alignment.png
+
+        Alignment: fit and calibrate the transmitted beam.
+
+    .. figure:: ../_static/main_window_annular.png
+
+        Annular/Round: BF and DF imaging with a round or annular detector.
+
+    .. figure:: ../_static/main_window_dpc.png
+
+        Segmented (DPC): segmented annular detector and DPC images.
+
+    .. figure:: ../_static/main_window_com.png
+
+        Center of Mass: CoM images from an annular or round detector.
+
+    .. figure:: ../_static/main_window_virtual.png
+
+        Virtual Aperture: a round aperture with rotational and mirror symmetry.
+
+    .. figure:: ../_static/main_window_custom.png
+
+        Custom Detectors: any number of masks combined into one detector.
 
 Use the **Detector** menu in the main window to select a mode. The
 **Dataset** menu opens Import and, once data is loaded, offers dataset
@@ -172,34 +204,33 @@ Windows Tab
 * **Bandpass Filter**: Low and high cut-offs for the iCoM/dCoM images, in px,
   1/Å or mrad; see :ref:`dpc_com`.
 
-Misc Tab
-^^^^^^^^
-.. image:: ../_static/settings_misc_tab.png
-    :align: left
-    :scale: 50%
+Settings Menu and Dataset Operations
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The options of the former **Misc** tab moved to where they are used:
 
-* **Detector coordinate options**: Polar or cartesian coordinates; locations
-  displayed in absolute or relative to transmitted beam center; pixel or angular
-  units.
-* **Swap byte order**: Swap big endian <-> little endian in case incorrectly
-  selected on import. Done in memory to avoid having to reimport the data.
-* **Swap Diffraction/Real-space X/Y**: Swap x,y axes for diffraction and/or
-  real-space in case incorrectly selected on import. This is most useful for
-  non-square datasets and CoM/DPC. Done in memory to avoid having to reimport
-  the data.
+* **Swap Byte Order**, **Swap Diffraction X/Y** and **Swap Real-space X/Y**
+  are in **File > Dataset Operations**. They swap big endian <-> little endian
+  or the x,y axes of the loaded data in memory, in case they were selected
+  incorrectly on import, without importing the data again. Swapping the axes is
+  most useful for non-square datasets and CoM/DPC.
+* **Detector coordinate options** (polar or Cartesian; relative to the
+  transmitted beam or absolute; pixel or angular units) are on the
+  **Custom Detectors** page.
+* **Calculation Policy** is in the **Settings** menu of the main window.
 
-Info and Variables Tabs
-^^^^^^^^^^^^^^^^^^^^^^^
-.. image:: ../_static/settings_info_tab.png
+Info Tab and Variables Window
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. image:: ../_static/settings_info_variables.png
     :align: right
     :scale: 50%
 
 * **Dataset info**: All information and parameters used for the currently loaded 
   dataset. 
-* **Debug > Show All Variables** toggles the **Variables** tab. The Debug menu
-  (with the UI recovery command) is only shown when Quant4D is launched with
-  ``Quant4D(true)``.
-* **Variables Tab**: Variables tree view allowing the user to view the value of
+* **Debug > Show All Variables** opens the **Variables** window beside
+  **Settings**. The Debug menu (with the UI recovery command) is only shown when
+  Quant4D is launched with ``Quant4D(true)``. Closing the window (or choosing
+  the menu item again) hides it.
+* **Variables window**: Variables tree view allowing the user to view the value of
   and relative path to all of the important and relevant variables. Top level
   tree nodes are first level children of the ``app``. For example, the
   ``ColorWheel`` widow listed under the ``figures`` node can be found at

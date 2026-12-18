@@ -25,6 +25,7 @@ extensions = [
     'sphinx_autodoc_typehints',
     'sphinxcontrib.video',
     'sphinx_new_tab_link',
+    'sphinx_carousel.carousel',
 ]
 
 napoleon_numpy_docstring = True
