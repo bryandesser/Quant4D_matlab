@@ -95,56 +95,55 @@ display controls (brightness/contrast/gamma).
 Main Window
 ***********
 The main window shows the controls of the current mode. Each mode is shown below
-(one screenshot per mode).
+(click a screenshot to enlarge it).
 
-.. figure:: ../_static/main_window_preview.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
+.. list-table::
+    :class: borderless
+    :widths: 25 25 25 25
 
-    **Import Preview: check individual diffraction frames before importing.**
+    * - .. image:: ../_static/main_window_preview.png
+          :width: 100%
+          :target: ../_static/main_window_preview.png
+          :class: no-scaled-link
 
-.. figure:: ../_static/main_window_alignment.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
+        **Import Preview**
+      - .. image:: ../_static/main_window_alignment.png
+          :width: 100%
+          :target: ../_static/main_window_alignment.png
+          :class: no-scaled-link
 
-    **Alignment: fit and calibrate the transmitted beam.**
+        **Alignment**
+      - .. image:: ../_static/main_window_annular.png
+          :width: 100%
+          :target: ../_static/main_window_annular.png
+          :class: no-scaled-link
 
-.. figure:: ../_static/main_window_annular.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
+        **Annular/Round**
+      - .. image:: ../_static/main_window_dpc.png
+          :width: 100%
+          :target: ../_static/main_window_dpc.png
+          :class: no-scaled-link
 
-    **Annular/Round: BF and DF imaging with a round or annular detector.**
+        **Segmented (DPC)**
+    * - .. image:: ../_static/main_window_com.png
+          :width: 100%
+          :target: ../_static/main_window_com.png
+          :class: no-scaled-link
 
-.. figure:: ../_static/main_window_dpc.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
+        **Center of Mass**
+      - .. image:: ../_static/main_window_virtual.png
+          :width: 100%
+          :target: ../_static/main_window_virtual.png
+          :class: no-scaled-link
 
-    **Segmented (DPC): segmented annular detector and DPC images.**
+        **Virtual Aperture**
+      - .. image:: ../_static/main_window_custom.png
+          :width: 100%
+          :target: ../_static/main_window_custom.png
+          :class: no-scaled-link
 
-.. figure:: ../_static/main_window_com.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
-
-    **Center of Mass: CoM images from an annular or round detector.**
-
-.. figure:: ../_static/main_window_virtual.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
-
-    **Virtual Aperture: a round aperture with rotational and mirror symmetry.**
-
-.. figure:: ../_static/main_window_custom.png
-    :align: center
-    :width: 70%
-    :class: no-scaled-link
-
-    **Custom Detectors: any number of masks combined into one detector.**
+        **Custom Detectors**
+      - 
 
 Use the **Detector** menu in the main window to select a mode. The
 **Dataset** menu opens Import and, once data is loaded, offers dataset
