@@ -135,6 +135,7 @@ classdef Quant4DSettings < matlab.apps.App
     properties (Access = public)
         core                            quant4d.Session
         EnabledListener                 event.listener
+        VariablesWindow                                                 % uifigure of Debug > Show All Variables
     end
 
     methods (Access = public)
@@ -151,12 +152,12 @@ classdef Quant4DSettings < matlab.apps.App
                 app.SettingsTabGroup.SelectedTab = app.DisplayTab;
             end
 
-            if tab == app.MathTab
-                names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
-                    "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
-            else
-                names = {"VariablesTab", "VariablesGrid", "VariablesTree", "VariablesTable"};
+            if tab ~= app.MathTab
+                show_variables_window(app, show)
+                return
             end
+            names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
+                "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
             source = cellfun(@(name) app.(name), names, "UniformOutput", false);
 
             % Make the page in its destination group. The App Designer peer
@@ -171,11 +172,6 @@ classdef Quant4DSettings < matlab.apps.App
             end
             for k = 1:numel(names)
                 app.(names{k}) = destination{k};
-            end
-            if page == app.VariablesTab
-                for rootNode = reshape(app.VariablesTree.Children, 1, [])
-                    app.core.variable_nodes.(rootNode.Text) = rootNode;
-                end
             end
             delete(tab)
             drawnow nocallbacks
@@ -227,6 +223,47 @@ classdef Quant4DSettings < matlab.apps.App
                         selected = selectedChild;
                     end
                 end
+            end
+        end
+
+        function show_variables_window(app, show)
+            % Debug > Show All Variables: a window of its own with the variable tree above
+            % and the selected value below. (A table added to the Settings window after it
+            % opens is never drawn, wherever it is placed, so this is not a Settings tab.)
+            % The window is made new each time it is shown and deleted when hidden.
+            if ~isempty(app.VariablesWindow) && isvalid(app.VariablesWindow)
+                delete(app.VariablesWindow)
+            end
+            app.VariablesWindow = [];
+            app.core.variable_nodes = struct();         % the old nodes go with the old tree
+            if ~show
+                return
+            end
+            S = app.Settings_Fig.Position;
+            w = uifigure("Name", "Variables", "Position", [S(1) + S(3) + 8, S(2), 420, S(4)], ...
+                "Icon", quant4d.windowIcon("settings"), ...
+                "CloseRequestFcn", @(~, ~) variables_window_closed(app));
+            if isprop(app.Settings_Fig, "Theme") && ~isempty(app.Settings_Fig.Theme)
+                try
+                    theme(w, app.Settings_Fig.Theme)
+                catch
+                end
+            end
+            grid = uigridlayout(w, [2 1], "RowHeight", {'1x', '1x'}, "ColumnWidth", {'1x'});
+            tree = uitree(grid, "SelectionChangedFcn", @(~, event) app.variable_viewer(event));
+            tree.Layout.Row = 1; tree.Layout.Column = 1;
+            table = uitable(grid, "ColumnName", {'Value'}, "ColumnWidth", {'1x'});
+            table.Layout.Row = 2; table.Layout.Column = 1;
+            app.VariablesWindow = w; app.VariablesTree = tree; app.VariablesTable = table;
+            drawnow
+        end
+
+        function variables_window_closed(app)
+            % Closing the Variables window is the same as unticking Debug > Show All Variables
+            show_variables_window(app, false)
+            menu = app.core.MainApp.debugShowAllVariablesMenu;
+            if isvalid(menu)
+                menu.Checked = "off";
             end
         end
 
@@ -1607,7 +1644,7 @@ classdef Quant4DSettings < matlab.apps.App
             % Returns:
             %    None
 
-            if app.VariablesTab.Parent ~= app.SettingsTabGroup
+            if isempty(app.VariablesWindow) || ~isvalid(app.VariablesWindow)
                 return
             end
 

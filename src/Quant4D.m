@@ -1620,6 +1620,12 @@ classdef Quant4D < matlab.apps.App
 
         function update_parity_menus(app)
             hasData = ~isempty(app.core.data);
+            previewing = string(app.Mode.Value) == "Preview";
+            if previewing
+                % as Python's selector: it names Import Preview, greyed, while previewing; the list
+                % itself never offers it (the Import window starts a preview, not this list)
+                app.ModeMenuButton.Text = "Import Preview ▾";
+            end
             for child = reshape(app.detector_menu.Children, 1, [])
                 mode = extractAfter(string(child.Tag), "DetectorMode");
                 current = mode == string(app.Mode.Value);
@@ -1630,6 +1636,7 @@ classdef Quant4D < matlab.apps.App
             end
             ready = app.core.enabled;
             app.ModeMenuButton.Visible = hasData;     % nothing to choose until a dataset is loaded
+            app.ModeMenuButton.Enable = ready && ~previewing;
             app.CalculationPolicyMenu.Enable = ready;
             % The Dataset Operations menu stays enabled (it opens), its entries need a dataset;
             % Preferences, like the other Settings entries, wait for the first dataset
@@ -3664,7 +3671,7 @@ classdef Quant4D < matlab.apps.App
 
             % Detector Mode UI, keep disabled in Import Preview Mode unless a dataset is loaded
             app.Mode.Enable = state && (~preview_mode || ~isempty(app.core.dataset_parameters));
-            app.ModeMenuButton.Enable = logical(state);
+            app.ModeMenuButton.Enable = logical(state) && ~preview_mode;   % greyed while previewing, as Python
 
             % Real-space ROI controls, keep disabled in Import Preview Mode
             set(app.RealPanel, "Enable",switch_on_off(app, state && ~preview_mode))
@@ -4984,6 +4991,12 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Import.Visible = "off";
             app.startingUp = false;
             refresh_enabled_windows(app)
+            if debug
+                % The menu set visible above does not always reach the window drawn during
+                % startup (it stays hidden until changed again), so change it once more now
+                app.DebugMenu.Visible = "off"; drawnow
+                app.DebugMenu.Visible = "on";
+            end
             debug_toc(app, [], "`startup_function` finished", debug_time)
         end
 
@@ -7740,15 +7753,11 @@ classdef Quant4D < matlab.apps.App
                         "About Quant4D", "Icon", "info");
                 case app.debugShowAllVariablesMenu
                     showing = ~logical(event.Source.Checked);
-                    if showing
-                        settings.Settings_Fig.Visible = "on";
-                    end
-                    settings.set_optional_tab(settings.VariablesTab, showing)
+                    settings.show_variables_window(showing)     % a window of its own
                     event.Source.Checked = showing;
                     if showing
-                        open_settings_tab(app, settings.VariablesTab)
-                        drawnow nocallbacks
                         settings.variable_viewer(event)
+                        figure(settings.VariablesWindow)
                     end
             end
         end
@@ -7847,6 +7856,8 @@ classdef Quant4D < matlab.apps.App
 
             % close the progress bar if its open
             try delete(app.core.tmp_variables.progress_dialog);catch;end
+            % and the Debug > Show All Variables window, which is not one of the image figures
+            try delete(app.core.SettingsApp.VariablesWindow); catch; end
 
             % make sure all figures are closed after the app is closed
 

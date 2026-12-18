@@ -2100,7 +2100,7 @@
                                     <Column>11</Column>
                                     <Row>1</Row>
                                 </Layout>
-                                <Text>'Import ▾'</Text>
+                                <Text>'Import Preview ▾'</Text>
                                 <Tooltip>'Select the diffraction detector mode'</Tooltip>
                             </Button>
                             <Button name='BrightnessButton'>

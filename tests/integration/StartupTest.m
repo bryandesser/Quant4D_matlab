@@ -12,7 +12,7 @@ classdef StartupTest < q4dtest.AppTestCase
             app = tc.App;
             tc.verifyTrue(isequal(Quant4D(), app));
             tc.verifyEqual(string(app.Mode.Visible), "off");
-            tc.verifyEqual(string(app.ModeMenuButton.Text), "Import ▾");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Import Preview ▾");
             tc.verifyEqual(app.ModeMenuButton.ContextMenu, app.detector_menu);
             tc.verifyEqual(app.RecoverUIMenu.Parent, app.DebugMenu);
             tc.verifyEqual(string(app.EmptyDatasetGrid.Visible), "on");
@@ -199,6 +199,21 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyFalse(isprop(app, "debugImportFileMenu") || isprop(app, "debugBreakpointMenu"));
             tc.importSynthetic();
             tc.verifyEqual(string(app.ModeMenuButton.Visible), "on");
+            mode = string(app.Mode.Value);
+            tc.verifyNotEqual(mode, "Preview");
+            tc.verifyEqual(string(app.ModeMenuButton.Enable), "on");
+            tc.verifyFalse(any(string(app.Mode.Items) == "Import Preview"), "Import Preview is only listed while previewing");
+
+            % as Python: the selector names Import Preview, greyed, while the Import window previews
+            tc.showWindow(app.ShowImportWindow);
+            tc.verifyEqual(string(app.Mode.Value), "Preview");
+            tc.verifyEqual(string(app.ModeMenuButton.Text), "Import Preview ▾");
+            tc.verifyEqual(string(app.ModeMenuButton.Enable), "off");
+            tc.uiPress(app.core.ImportApp.CancelImport);
+            tc.verifyEqual(string(app.Mode.Value), mode, "cancelling returns to the mode before the preview");
+            tc.verifyNotEqual(string(app.ModeMenuButton.Text), "Import Preview ▾");
+            tc.verifyEqual(string(app.ModeMenuButton.Enable), "on");
+            tc.verifyFalse(any(string(app.Mode.Items) == "Import Preview"));
             for menu = [app.PreferencesMenu app.SwapByteOrderMenu app.SwapDatasetMenu]
                 tc.verifyEqual(string(menu.Enable), "on", string(menu.Text));
             end

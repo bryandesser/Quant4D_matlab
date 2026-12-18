@@ -95,21 +95,21 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.showDebugMenu();
             settings = app.core.SettingsApp;
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
+            tc.verifyTrue(isempty(settings.VariablesWindow) || ~isvalid(settings.VariablesWindow));
             tc.verifyGreaterThan(settings.BlankTabGroup.Position(1), settings.Settings_Fig.Position(3));
 
             tc.uiPress(app.debugShowAllVariablesMenu);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
+            tc.verifyTrue(isvalid(settings.VariablesWindow));
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
             tc.uiPress(app.CustomDetectorNewCircle);       % A
             tc.uiPress(app.CustomDetectorNewBandpass);     % B
             tc.uiPress(app.CustomDetectorNewMath);         % C
             tc.verifyEqual(settings.MathTab.Parent, settings.SettingsTabGroup);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
+            tc.verifyTrue(isvalid(settings.VariablesWindow));
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.MathTab);
 
             tc.uiPress(app.debugShowAllVariablesMenu);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.BlankTabGroup);
+            tc.verifyTrue(isempty(settings.VariablesWindow) || ~isvalid(settings.VariablesWindow));
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.MathTab);
             settings.MathFormula.Value = {'A & ~B'};
             tc.uiPress(settings.Evaluate);
@@ -119,7 +119,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.uiPress(app.debugShowAllVariablesMenu);
             tc.uiPress(app.DetectorAlignmentMenu);
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
+            tc.verifyTrue(isvalid(settings.VariablesWindow));
             tc.uiPress(app.DetectorCustomMenu);
             tc.uiPress(app.CustomApertureMathsMenu);
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.MathTab);
@@ -132,7 +132,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
                            logical(app.core.masks.Custom.A) | logical(app.core.masks.Custom.B));
             tc.uiPress(app.CustomDetectorDeleteMask);
             tc.verifyEqual(settings.MathTab.Parent, settings.BlankTabGroup);
-            tc.verifyEqual(settings.VariablesTab.Parent, settings.SettingsTabGroup);
+            tc.verifyTrue(isvalid(settings.VariablesWindow));
             tc.verifyEqual(settings.SettingsTabGroup.SelectedTab, settings.DisplayTab);
         end
 
