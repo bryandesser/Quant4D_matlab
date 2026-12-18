@@ -95,40 +95,58 @@ display controls (brightness/contrast/gamma).
 Main Window
 ***********
 The main window shows the controls of the current mode. Each mode is shown below
-(use the arrows to step through them).
+(choose a tab to see each one).
 
-.. carousel::
-    :show_controls:
-    :show_indicators:
-    :data-bs-interval: false
+.. tab-set::
 
-    .. figure:: ../_static/main_window_preview.png
+    .. tab-item:: Import Preview
 
-        Import Preview: check individual diffraction frames before importing.
+        .. figure:: ../_static/main_window_preview.png
+            :align: center
 
-    .. figure:: ../_static/main_window_alignment.png
+            Import Preview: check individual diffraction frames before importing.
 
-        Alignment: fit and calibrate the transmitted beam.
+    .. tab-item:: Alignment
 
-    .. figure:: ../_static/main_window_annular.png
+        .. figure:: ../_static/main_window_alignment.png
+            :align: center
 
-        Annular/Round: BF and DF imaging with a round or annular detector.
+            Alignment: fit and calibrate the transmitted beam.
 
-    .. figure:: ../_static/main_window_dpc.png
+    .. tab-item:: Annular/Round
 
-        Segmented (DPC): segmented annular detector and DPC images.
+        .. figure:: ../_static/main_window_annular.png
+            :align: center
 
-    .. figure:: ../_static/main_window_com.png
+            Annular/Round: BF and DF imaging with a round or annular detector.
 
-        Center of Mass: CoM images from an annular or round detector.
+    .. tab-item:: Segmented (DPC)
 
-    .. figure:: ../_static/main_window_virtual.png
+        .. figure:: ../_static/main_window_dpc.png
+            :align: center
 
-        Virtual Aperture: a round aperture with rotational and mirror symmetry.
+            Segmented (DPC): segmented annular detector and DPC images.
 
-    .. figure:: ../_static/main_window_custom.png
+    .. tab-item:: Center of Mass
 
-        Custom Detectors: any number of masks combined into one detector.
+        .. figure:: ../_static/main_window_com.png
+            :align: center
+
+            Center of Mass: CoM images from an annular or round detector.
+
+    .. tab-item:: Virtual Aperture
+
+        .. figure:: ../_static/main_window_virtual.png
+            :align: center
+
+            Virtual Aperture: a round aperture with rotational and mirror symmetry.
+
+    .. tab-item:: Custom Detectors
+
+        .. figure:: ../_static/main_window_custom.png
+            :align: center
+
+            Custom Detectors: any number of masks combined into one detector.
 
 Use the **Detector** menu in the main window to select a mode. The
 **Dataset** menu opens Import and, once data is loaded, offers dataset
