@@ -3,8 +3,11 @@
 Changelog
 =========
 
-Unreleased
-----------
+3.5 (December 2026)
+-------------------
+
+`Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
+the same windows, controls, wording, shortcuts and defaults.
 
 * Interface parity with the Python version:
 
@@ -63,6 +66,30 @@ Unreleased
   capitalised, and the phase symbol φ in the CoM phase menus and buttons.
 * The File menu no longer has **Open py4DSTEM DataCube**: EMD and HDF5 files open
   through **Import Data**.
+* Real-space ROI: an **Edit** panel in the main window sets the ROI's centre,
+  size and angle, and a summary line describes the current ROI.
+* Real-space images are shown top-down, like the diffraction images (the
+  startup never set their axis directions).
+* Colormaps are the matplotlib ones (``quant4d.mplColormap``), as in Python;
+  diffraction images default to inferno.
+* Import Preview is oriented like the diffraction image, is in the detector
+  mode list only while previewing, and the mode button reads **Import
+  Preview**, greyed, meanwhile.
+* Import: **Pixels** and **Frames** rows with the size in brackets; a range ends
+  at the last binned pixel. Free GPU memory is checked again just before
+  importing.
+* Image statistics are laid out as in Python, with the population standard
+  deviation. The histogram is blue, without a box. The display choices sit
+  beside their buttons.
+* DPC lines are white; the annular radius boxes are wider and step in three
+  decimals; in CoM/DPC the real-space window opens on top; buttons that stay
+  on use the Python accent colour.
+* **Debug > Show All Variables** opens a Variables window of its own, closed
+  with the app; the Debug menu appears reliably with ``Quant4D(true)``.
+* Documentation: new screenshots, the main window modes as tabs, the Variables
+  window and the ROI Edit panel; a contributing guide, security policy and
+  issue/pull request templates.
+* Continuous integration measures code coverage and reports it to Codecov.
 
 3.4 (December 2026)
 -------------------
