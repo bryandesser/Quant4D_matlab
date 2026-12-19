@@ -14,4 +14,7 @@ python:
     #  path: .
     - requirements: docs/requirements.txt
 
-formats: all
+# epub is left out: sphinx-design tabs do not support the epub builder
+formats:
+  - htmlzip
+  - pdf
