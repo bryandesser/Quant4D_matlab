@@ -6,8 +6,100 @@ The graphical user interface (GUI) allows for intuitive interactions with
 4D-STEM data. The GUI consists of two main windows and several other windows as
 needed, as described below. 
 
-Import Window
-*************
+Main window
+-----------
+The main window shows the controls of the current mode. Each mode is shown below
+(choose a tab to see each one).
+
+.. tab-set::
+
+   .. tab-item:: Import Preview
+
+      .. figure:: ../_static/main_window_preview.png
+         :alt: Main window in Import Preview mode
+         :align: center
+         :width: 255px
+
+         **Import Preview:** Check individual diffraction frames before importing.
+
+   .. tab-item:: Alignment
+
+      .. figure:: ../_static/main_window_alignment.png
+         :alt: Main window in Alignment mode
+         :align: center
+         :width: 255px
+
+         **Alignment:** Fit and calibrate the transmitted beam.
+
+   .. tab-item:: Annular
+
+      .. figure:: ../_static/main_window_annular.png
+         :alt: Main window in Annular mode
+         :align: center
+         :width: 255px
+
+         **Annular:** BF and DF imaging with a round or annular detector.
+
+   .. tab-item:: Center of Mass
+
+      .. figure:: ../_static/main_window_com.png
+         :alt: Main window in Center of Mass mode
+         :align: center
+         :width: 255px
+
+         **Center of Mass:** CoM images from an annular or round detector.
+
+   .. tab-item:: Segmented (DPC)
+
+      .. figure:: ../_static/main_window_dpc.png
+         :alt: Main window in Segmented (DPC) mode
+         :align: center
+         :width: 255px
+
+         **Segmented (DPC):** Segmented annular detector and DPC images.
+
+   .. tab-item:: Virtual Aperture
+
+      .. figure:: ../_static/main_window_virtual.png
+         :alt: Main window in Virtual Aperture mode
+         :align: center
+         :width: 255px
+
+         **Virtual Aperture:** A round aperture with rotational and mirror symmetry.
+
+   .. tab-item:: Custom Detectors
+
+      .. figure:: ../_static/main_window_custom.png
+         :alt: Main window in Custom Detectors mode
+         :align: center
+         :width: 255px
+
+         **Custom Detectors:** Any number of masks combined into one detector.
+
+Use the **Detector** menu in the main window to select a mode. The
+**Dataset** menu opens Import and, once data is loaded, offers dataset
+information and dataset swapping.
+
+Use **Settings > Calculation Policy** to choose when images update. **Active**
+updates during interaction, **Reduced** updates when the interaction ends, and
+**Passive** updates on demand with Refresh (F5) or when changing detector mode.
+ 
+* **Import Preview**: for previewing individual diffraction frames before
+  importing the entire dataset.
+* **Alignment**: fit and calibrate transmitted beam centering and radius, 
+  including automatic alignment procedure. 
+* **Annular**: control simple annulus mask for BF/DF imaging.  
+* **Segmented (DPC)**: generate a segmented annular or round detector and compute
+  DPC-related images.
+* **Center of Mass**: compute CoM-related images from an annular or round detector 
+  mask. 
+* **Virtual Aperture**: control a round virtual aperture with rotational and/or
+  mirror symmetry operations. 
+* **Custom Detectors**: generate any number of additional detector masks or
+  import your own from file. 
+
+Import window
+-------------
 .. image:: ../_static/import_window.png
     :scale: 100%
     :width: 306
@@ -75,8 +167,8 @@ Import Options
   positions.
 * **Import Summary**: Summarized import options. 
 
-Preview Window
-**************
+Preview window
+--------------
 .. image:: ../_static/import_preview.png
     :scale: 75%
     :width: 549
@@ -92,99 +184,29 @@ positions in x and y, and the user can enter any given probe position as desired
 Image statistics automatically update and the user is given access to image
 display controls (brightness/contrast/gamma).
 
-Main Window
-***********
-The main window shows the controls of the current mode. Each mode is shown below
-(choose a tab to see each one).
+Settings window
+---------------
 
-.. tab-set::
+The Settings window has Display, Windows and Info tabs:
 
-   .. tab-item:: Import Preview
+.. list-table::
+   :widths: 33 33 34
 
-      .. figure:: ../_static/main_window_preview.png
-         :alt: Main window in Import Preview mode
-         :align: center
+   * - .. image:: ../_static/settings_display_tab.png
+          :width: 100%
+          :class: no-scaled-link
+     - .. image:: ../_static/settings_windows_tab.png
+          :width: 100%
+          :class: no-scaled-link
+     - .. image:: ../_static/settings_info_tab.png
+          :width: 100%
+          :class: no-scaled-link
+   * - **Display** tab
+     - **Windows** tab
+     - **Info** tab
 
-         **Import Preview:** Check individual diffraction frames before importing.
-
-   .. tab-item:: Alignment
-
-      .. figure:: ../_static/main_window_alignment.png
-         :alt: Main window in Alignment mode
-         :align: center
-
-         **Alignment:** Fit and calibrate the transmitted beam.
-
-   .. tab-item:: Annular/Round
-
-      .. figure:: ../_static/main_window_annular.png
-         :alt: Main window in Annular/Round mode
-         :align: center
-
-         **Annular/Round:** BF and DF imaging with a round or annular detector.
-
-   .. tab-item:: Segmented (DPC)
-
-      .. figure:: ../_static/main_window_dpc.png
-         :alt: Main window in Segmented (DPC) mode
-         :align: center
-
-         **Segmented (DPC):** Segmented annular detector and DPC images.
-
-   .. tab-item:: Center of Mass
-
-      .. figure:: ../_static/main_window_com.png
-         :alt: Main window in Center of Mass mode
-         :align: center
-
-         **Center of Mass:** CoM images from an annular or round detector.
-
-   .. tab-item:: Virtual Aperture
-
-      .. figure:: ../_static/main_window_virtual.png
-         :alt: Main window in Virtual Aperture mode
-         :align: center
-
-         **Virtual Aperture:** A round aperture with rotational and mirror symmetry.
-
-   .. tab-item:: Custom Detectors
-
-      .. figure:: ../_static/main_window_custom.png
-         :alt: Main window in Custom Detectors mode
-         :align: center
-
-         **Custom Detectors:** Any number of masks combined into one detector.
-
-Use the **Detector** menu in the main window to select a mode. The
-**Dataset** menu opens Import and, once data is loaded, offers dataset
-information and dataset swapping.
-
-Use **Settings > Calculation Policy** to choose when images update. **Active**
-updates during interaction, **Reduced** updates when the interaction ends, and
-**Passive** updates on demand with Refresh (F5) or when changing detector mode.
- 
-* **Import Preview**: for previewing individual diffraction frames before
-  importing the entire dataset.
-* **Alignment**: fit and calibrate transmitted beam centering and radius, 
-  including automatic alignment procedure. 
-* **Annular/Round**: control simple annulus mask for BF/DF imaging.  
-* **Segmented (DPC)**: generate a segmented annular/round detector and compute
-  DPC-related images.
-* **Center of Mass**: compute CoM-related images from an annular/round detector 
-  mask. 
-* **Virtual Aperture**: control a round virtual aperture with rotational and/or
-  mirror symmetry operations. 
-* **Custom Detectors**: generate any number of additional detector masks or
-  import your own from file. 
-
-Settings Window
-***************
 Display Tab
 ^^^^^^^^^^^
-.. image:: ../_static/settings_display_tab.png
-    :align: right
-    :scale: 50%
-
 * **Image**: Currently selected image window. Dropdown allows selection of any 
   currently available image window. 
 * **Show image**: Bring currently selected image window to the front (or show if
@@ -208,10 +230,6 @@ Display Tab
 
 Windows Tab
 ^^^^^^^^^^^
-.. image:: ../_static/settings_windows_tab.png
-    :align: right
-    :scale: 50%
-
 * **Show image windows** toggles each window. A highlighted button means the
   window is open.
 * **Vector field**: Add vector arrows to real-space images in DPC or CoM
@@ -243,27 +261,32 @@ The options of the former **Misc** tab moved to where they are used:
   **Custom Detectors** page.
 * **Calculation Policy** is in the **Settings** menu of the main window.
 
-Info Tab and Variables Window
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.. image:: ../_static/settings_info_variables.png
+Info Tab
+^^^^^^^^
+* **Dataset info**: All information and parameters used for the currently loaded
+  dataset, including the scan step.
+
+Variables
+^^^^^^^^^
+.. image:: ../_static/settings_variables_window.png
     :align: right
-    :scale: 50%
+    :width: 380px
+    :class: no-scaled-link
 
-* **Dataset info**: All information and parameters used for the currently loaded 
-  dataset. 
-* **Debug > Show All Variables** opens the **Variables** window beside
-  **Settings**. The Debug menu (with the UI recovery command) is only shown when
-  Quant4D is launched with ``Quant4D(true)``. Closing the window (or choosing
-  the menu item again) hides it.
-* **Variables window**: Variables tree view allowing the user to view the value of
-  and relative path to all of the important and relevant variables. Top level
-  tree nodes are first level children of the ``app``. For example, the
-  ``ColorWheel`` widow listed under the ``figures`` node can be found at
-  ``app.figures.ColorWheel``. All variables are displayed read-only at this
-  point. 
+**Debug > Show All Variables** opens the **Variables** window beside
+**Settings**. The Debug menu (with the UI recovery command) is only shown when
+Quant4D is launched with ``Quant4D(true)``. Closing the window (or choosing the
+menu item again) hides it. In the Python version the same tool is a **Variables**
+tab of the Settings window.
 
-Image Windows
-*************
+The window shows a tree view allowing the user to view the value of and relative
+path to all of the important and relevant variables. Top level tree nodes are
+first level children of the ``app``. For example, the ``ColorWheel`` window
+listed under the ``figures`` node can be found at ``app.figures.ColorWheel``.
+All variables are displayed read-only at this point.
+
+Image windows
+-------------
 .. |image_toolbar| image:: ../_static/image_toolbar.png
     :height: 2ex
 
@@ -288,8 +311,25 @@ about a fifth of the window wide. It is in calibrated units once the data are
 calibrated (mrad for diffraction, the scan step units for real space) and in
 pixels otherwise. Scale bars can be switched off in **Settings > Windows**.
 
-Save/Export Window
-******************
+Line profile
+------------
+Right-click an image and choose **Line Profile** to plot the intensity along a
+line drawn on it. The profile uses the numerical image, before display contrast,
+gamma or colour mapping. Move the line or either end to change the measurement,
+set the averaging **Width**, and use **Calibrated units** when the image has a
+scale. **Copy** puts the profile on the clipboard, and CSV, MAT and NPY exports
+are available. See :ref:`analysis_tools` for details.
+
+FFT of a region
+---------------
+Right-click an image and choose **FFT of Region** (or press Ctrl+F) to compute
+the Fourier transform of a rectangle that can be moved, resized and rotated. The
+spectrum can be shown as magnitude or phase, with optional Hann window, log
+scale and binning, and clicking it reads out the frequency, angle and spacing.
+See :ref:`analysis_tools` for details.
+
+Export Data window
+------------------
 The **Save/Export** window allows users to save images or export a cropped
 and/or binned subset of the original 4D-STEM dataset.
 
