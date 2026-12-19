@@ -212,7 +212,7 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
         end
 
         function chooseMode(tc, label)
-            %CHOOSEMODE  e.g. "Annular/Round", "Center of Mass", "Segmented (DPC)".
+            %CHOOSEMODE  e.g. "Annular", "Center of Mass", "Segmented (DPC)".
             tc.uiChoose(tc.App.Mode, char(label));
             drawnow
         end

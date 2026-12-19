@@ -2080,7 +2080,7 @@
                                 <Tooltip>'Import Data'</Tooltip>
                             </Button>
                             <DropDown name='Mode'>
-                                <Items>{'Import Preview', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
+                                <Items>{'Import Preview', 'Alignment', 'Annular', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
                                 <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
                                 <Layout>
                                     <Column>11</Column>
@@ -2128,7 +2128,7 @@
                     <Menu name='DetectorAnnularMenu'>
                         <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
                         <Tag>'DetectorModeAnnular'</Tag>
-                        <Text>'Annular/Round'</Text>
+                        <Text>'Annular'</Text>
                     </Menu>
                     <Menu name='DetectorCoMMenu'>
                         <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>

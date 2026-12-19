@@ -3,7 +3,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
     %   (Python: test_detector_modes.py, test_dpc_com_overlays.py, test_axis_direction.py).
 
     properties (TestParameter)
-        mode = {"Alignment", "Annular/Round", "Center of Mass", "Segmented (DPC)", ...
+        mode = {"Alignment", "Annular", "Center of Mass", "Segmented (DPC)", ...
                 "Virtual Aperture", "Custom Detectors"}
         detectorRotation = {0, 30, -75}
     end
@@ -23,13 +23,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
 
         function annularImageMatchesDrawnMask(tc)
             % BF/ADF came from summed annular bins incl. the bin starting AT the outer radius
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.uiType(tc.App.OuterAnnularRadiusSpinner, 0.5*tc.App.OuterAnnularRadiusSpinner.Limits(2));
             tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
         function annularRangeUpdatesSpinnersOverlayAndImage(tc)
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             app = tc.App;
             slider = app.AnnularRadiusRange;
             step = app.AnnularStep.Value/app.mradPx.Value;
@@ -78,20 +78,20 @@ classdef DetectorModesTest < q4dtest.AppTestCase
         function annularImageFollowsCalibrationChange(tc)
             % annular_images were cached on the beam centre only; changing the convergence
             % angle (mrad/px) or AnnularStep left stale bins
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.chooseMode("Alignment");
             tc.uiType(tc.App.Alpha, 7.3);
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.verifyRealMatchesMask(tc.App.core.masks.annular);
         end
 
         function annularCacheIsSharedAndInvalidatedByCalibration(tc)
             app = tc.App;
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             cache = app.core.images.annular_images;
             key = app.core.previous_values.annular_key;
             tc.verifyNotEmpty(cache.x);
-            for mode = ["Center of Mass", "Segmented (DPC)", "Annular/Round"]
+            for mode = ["Center of Mass", "Segmented (DPC)", "Annular"]
                 tc.chooseMode(mode);
                 tc.verifyEqual(app.core.previous_values.annular_key, key);
                 tc.verifyEqual(app.core.images.annular_images, cache);
@@ -100,7 +100,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             step = app.AnnularStep.Value/2;
             tc.uiType(app.AnnularStep, step);
             tc.uiType(app.Alpha, app.Alpha.Value*1.25);
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.verifyNotEqual(app.core.previous_values.annular_key, key);
             tc.verifyEqual(app.AnnularStep.Value, step);
             tc.verifyRealMatchesMask(app.core.masks.annular);
@@ -176,7 +176,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(string(settings.MomentWindowsLabel.Text), "Center of Mass");
             close(app.core.figures.iCoM);                       % hidden by the user
             tc.uiPress(settings.ShowCoMXWindow);                % shown by the user
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.chooseMode("Segmented (DPC)");
             tc.verifyEqual(string(app.core.figures.iCoM.Visible), "off");
             tc.verifyEqual(string(app.core.figures.CoMX.Visible), "on");
