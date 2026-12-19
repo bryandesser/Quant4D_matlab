@@ -1,10 +1,12 @@
 .. _index:
 
-Welcome to the Quant4D documentation
-====================================
+Welcome to the Quant4D (MATLAB) documentation
+=============================================
 
 `Quant4D` is an open source graphical interface for quickly and intuitively 
 opening, interacting with, and performing basic analysis of 4D-STEM data.
+It is developed with support from `Monash Centre for Electron Microscopy <https://www.monash.edu/researchinfrastructure/mcem>`_
+and `Monash Imaging Physics <https://www.monash.edu/science/schools/physics/research/imaging-physics>`_.
 
 .. image:: ../_static/screenshot.png
    :align: center
