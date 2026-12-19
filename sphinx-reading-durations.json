@@ -1,0 +1,21 @@
+{
+    "acknowledgement": 0.012,
+    "alignment": 0.005,
+    "analysis_tools": 0.007,
+    "annular_round": 0.005,
+    "api": 1.086,
+    "calibration": 0.013,
+    "changelog": 0.016,
+    "custom_apertures": 0.05,
+    "dpc_com": 0.025,
+    "export": 0.01,
+    "functionality": 0.003,
+    "graphical_user_interface": 0.052,
+    "index": 0.004,
+    "installation": 0.007,
+    "license": 0.003,
+    "parity_development": 0.012,
+    "rois": 0.007,
+    "shortcuts": 0.009,
+    "virtual_apertures": 0.002
+}

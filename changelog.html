@@ -1,0 +1,323 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Changelog &mdash; Quant4D 3.4 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/changelog.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=ed7fbdb4"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="License" href="license.html" />
+    <link rel="prev" title="API" href="api.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular/Round detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html#editing-an-roi-numerically">Editing an ROI numerically</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="analysis_tools.html">Line profiles and region FFTs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="parity_development.html">Python parity development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Changelog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#unreleased">Unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#december-2026">3.4 (December 2026)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">3.3 (December 2026)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">3.1 (December 2026)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#calibration">Calibration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#detectors-com-and-dpc">Detectors, CoM and DPC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#display-and-windows">Display and windows</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#export">Export</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fixes">Fixes</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">3.0 (December 2026)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Changelog</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/changelog.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="changelog">
+<span id="id1"></span><h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading"></a></h1>
+<section id="unreleased">
+<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Interface parity with the Python version:</p>
+<ul>
+<li><p>The toolbar mode menu appears once a dataset is loaded. Only the
+<strong>Import data</strong> button on the empty page is highlighted, not the toolbar
+icon.</p></li>
+<li><p>The Import window has <strong>Browse…</strong> and a <code class="docutils literal notranslate"><span class="pre">/path/to/dataset</span></code> placeholder,
+shows <strong>Swap dataset</strong> beside the GPU choice, and no longer has the file
+type buttons: the type follows from the extension and size, and the offset,
+header, footer, data type and byte order stay editable. The preview frame
+starts at X = 1, Y = 1.</p></li>
+<li><p><strong>Import Data</strong> (Ctrl+O) and <strong>Save Images</strong> (Ctrl+S) show their shortcuts in
+the File menu. <strong>Dataset Operations</strong> stays enabled, only its entries wait
+for a dataset, and <strong>Preferences</strong> waits for the first dataset. The Debug
+menu no longer has Import File and Breakpoint.</p></li>
+<li><p>Quitting asks for confirmation.</p></li>
+<li><p>Units (mrad, mrad/px, px) are shown inside the numeric boxes.</p></li>
+<li><p>Image statistics read min, max, sum, avg, std. Histogram bars have no
+outline and the gamma handle stays on top of them. The image and colormap
+choices are narrower.</p></li>
+<li><p>Drawing a polygon ROI no longer greys out the other windows.</p></li>
+<li><p>Sentence case in labels. Settings &gt; Windows reads <strong>Image windows</strong> and
+<strong>Center of Mass</strong>.</p></li>
+<li><p>Zooming needs Ctrl with +, =, - or _. Without Ctrl these keys change the
+line profile width. The arrow keys no longer pan: drag to pan.</p></li>
+<li><p><strong>Import</strong> is no longer in the detector mode menu (use the Import button or
+File &gt; Import Data).</p></li>
+<li><p>Scanning direction controls sit on one line, without the orange highlight;
+the DPC rungs box is on the right; degrees and mrad are shown inside the
+numeric boxes (scan direction, detector rotation, mirror rotation).</p></li>
+<li><p>Virtual aperture: <strong>Rotational symmetry</strong> label on the left, its choice on
+the right with the width of the mirror rotation box.</p></li>
+<li><p>Custom detectors: the intra-mask choice is narrower and shares a line with
+the rotate buttons and step; the seven mask tools sit on one line; the mask
+controls are no longer coloured. <strong>Evaluate</strong> works on the selected Math
+mask, or the last one if another mask is selected.</p></li>
+<li><p>Settings &gt; Windows: <strong>Wheel</strong> (with the colour wheel icon), <strong>Vector field</strong>,
+and fixed-width <strong>Set</strong> / <strong>Set all</strong> buttons.</p></li>
+<li><p>Export window: <strong>Browse…</strong> on the right of the folder box (no shading);
+<strong>Export summary</strong>; <strong>Cancel</strong> beside the green <strong>Export Dataset</strong> /
+<strong>Save Images</strong> button.</p></li>
+<li><p>A new dataset shows the mean diffraction pattern (not the sum).</p></li>
+<li><p>CoM/DPC opens the real-space, iCoM and dCoM windows; Custom Detectors the
+diffraction and real-space images. A window you showed or closed by hand
+stays that way when the mode changes. Outside DPC mode the windows,
+buttons and labels say CoM / Center of Mass.</p></li>
+<li><p>The Apps gallery shows the Quant4D icon (<code class="docutils literal notranslate"><span class="pre">resources/extensions.json</span></code>).</p></li>
+<li><p>Fixed: an error from the zoom keys in an image window before a dataset was
+loaded.</p></li>
+</ul>
+</li>
+<li><p>Window shortcuts Ctrl+Shift+1 and Ctrl+Shift+2 show the diffraction and
+real-space mask windows, as in the Python version.</p></li>
+<li><p>The Debug menu, including the UI recovery command, is only shown when Quant4D
+is launched with <code class="docutils literal notranslate"><span class="pre">Quant4D(true)</span></code>.</p></li>
+<li><p>Menu wording follows the Python version: no trailing ellipses, major words
+capitalised, and the phase symbol φ in the CoM phase menus and buttons.</p></li>
+<li><p>The File menu no longer has <strong>Open py4DSTEM DataCube</strong>: EMD and HDF5 files open
+through <strong>Import Data</strong>.</p></li>
+</ul>
+</section>
+<section id="december-2026">
+<h2>3.4 (December 2026)<a class="headerlink" href="#december-2026" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Open Import on demand, close active line profiles and FFTs when importing,
+and restore access to disabled windows through the UI recovery command.</p></li>
+<li><p>Align the startup windows to the display work area. Group the diffraction,
+real-space, and CoM/DPC window toggles in Settings.</p></li>
+<li><p>Move mode and calculation policy controls to the main toolbar, combine the
+annular radii into one range slider, and move coordinate controls to Custom
+Detectors.</p></li>
+<li><p>Open an FFT for the focused image with Ctrl+F, delete selected annotations
+with Delete, and show the averaging width on line profiles.</p></li>
+<li><p>Reuse image graphics and diffraction reductions during real-space ROI
+drags while preserving the diffraction values.</p></li>
+</ul>
+</section>
+<section id="id2">
+<h2>3.3 (December 2026)<a class="headerlink" href="#id2" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Added live line profiles and FFTs of image regions with CSV, MAT, and NPY
+scientific export. FFTs also export PNGs.</p></li>
+<li><p>Added line-scan plots, image context actions, custom mask duplication,
+and Dataset and Detector menus.</p></li>
+<li><p>The diffraction window defaults to the ROI mean. The reducer, ring
+boundaries, no-count CoM, CoM units and dCoM derivative follow Python
+Quant4D 1.1.0. These changes can affect values compared with MATLAB 3.2.</p></li>
+<li><p>EMPAD RAW v1 and v2 are inferred from exact frame sizes with editable
+settings. Nonfinite previews and read-only mapped data receive separate
+handling.</p></li>
+</ul>
+</section>
+<section id="id3">
+<h2>3.1 (December 2026)<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
+<p><cite>Quant4D</cite> 3.1 brings the MATLAB version level with the features added to the
+Python version up to its 0.4.2 release.</p>
+<section id="calibration">
+<h3>Calibration<a class="headerlink" href="#calibration" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Scan step</strong> in the Import window and in <strong>Settings &gt; Windows</strong>, scaled by
+partial import and export sampling, listed in the Info tab and written on
+export.</p></li>
+<li><p><strong>Accelerating voltage</strong> in the Import window (default 300 kV); the
+diffraction scale can be shown in mrad/px, 1/Å/px or px.</p></li>
+<li><p><strong>DM3/DM4 calibration</strong> sets the diffraction scale and scan step on import.</p></li>
+<li><p><strong>py4DSTEM EMD calibration</strong> (beam centre, mrad/px, convergence angle, scan
+step) sets the transmitted beam on import, allowing for partial import and
+binning.</p></li>
+<li><p><strong>Scale bars</strong> on the diffraction and real-space windows.</p></li>
+<li><p>The diffraction scale is shown to 4 decimal places.</p></li>
+<li><p>iCoM/dCoM <strong>bandpass</strong> limits in px, 1/Å or mrad. The filter now works in
+spatial frequency, so its radius is the same in both directions on
+non-square scans.</p></li>
+</ul>
+</section>
+<section id="detectors-com-and-dpc">
+<h3>Detectors, CoM and DPC<a class="headerlink" href="#detectors-com-and-dpc" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Centre axis</strong> button for Circle, Grid, Bandpass and Wedge custom detectors:
+drag the mask centre off the beam centre; right-click resets it.</p></li>
+<li><p>The first visit to CoM or DPC with a dataset runs AutoCurl, places the
+detector at the beam centre, and opens the phase/magnitude, iCoM and dCoM
+windows and <strong>Settings &gt; Windows</strong>.</p></li>
+<li><p>AutoCurl keeps the current flip when the field is symmetric.</p></li>
+<li><p><strong>Mask maths</strong> formulas are parsed instead of passed to <code class="docutils literal notranslate"><span class="pre">eval</span></code>; only the
+operators and functions listed in <a class="reference internal" href="custom_apertures.html"><span class="doc">Custom Detectors</span></a> are accepted.</p></li>
+</ul>
+</section>
+<section id="display-and-windows">
+<h3>Display and windows<a class="headerlink" href="#display-and-windows" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Histogram: gold <strong>γ</strong> handle to drag the gamma, axis 5 % past the image
+range, double-click to reset brightness, contrast and gamma.</p></li>
+<li><p>Keyboard shortcuts (F5, Ctrl+O, Ctrl+S) work from every window; image windows
+add +/- zoom and Home (see <a class="reference internal" href="shortcuts.html#shortcuts"><span class="std std-ref">Keyboard shortcuts</span></a>).</p></li>
+<li><p>The mask icon in the Display tab resets the mask opacity to 0 %.</p></li>
+<li><p>Double-click a disk in the diffraction window (Alignment page) to make it the
+transmitted beam.</p></li>
+<li><p>First window layout: windows open beside Settings at the top of the screen.</p></li>
+<li><p><strong>Fix Circle / Fix Square</strong> on the right-click menu of ellipse and rectangle
+ROIs.</p></li>
+<li><p><strong>Settings &gt; Windows</strong>: diffraction scale and scan step, both tabs laid out
+the same way; W/H is the display area.</p></li>
+<li><p>File sizes are shown in bytes and GiB.</p></li>
+</ul>
+</section>
+<section id="export">
+<h3>Export<a class="headerlink" href="#export" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>py4DSTEM EMD export</strong>: the dataset as a py4DSTEM DataCube with its
+calibration, the images selected in the Save Images tab and a record of the
+session. Files open with <code class="docutils literal notranslate"><span class="pre">py4DSTEM.read</span></code>.</p></li>
+<li><p>HDF5 export writes the dataset as <code class="docutils literal notranslate"><span class="pre">/data</span></code> with a <code class="docutils literal notranslate"><span class="pre">/metadata</span></code> group (scan
+step, voltage, export ranges, transmitted beam), like the Python version.
+Files exported by 3.0 (<code class="docutils literal notranslate"><span class="pre">/STEM4D</span></code>) still import.</p></li>
+</ul>
+</section>
+<section id="fixes">
+<h3>Fixes<a class="headerlink" href="#fixes" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Scale bars no longer raise listener errors when a second dataset is imported.</p></li>
+</ul>
+</section>
+</section>
+<section id="id4">
+<h2>3.0 (December 2026)<a class="headerlink" href="#id4" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Requires MATLAB R2026b; the app is saved in App Designer’s plain-text format
+(<code class="docutils literal notranslate"><span class="pre">Quant4D.m</span></code> and <code class="docutils literal notranslate"><span class="pre">Quant4D.xml</span></code>).</p></li>
+<li><p>Fixes: custom File-mask invert, Color Mix orientation, inverted point ROI,
+ROI max/std patterns, display of a constant image, re-saving a DPC mask TIFF
+stack, EMPAD file-size check, histogram bin edges, NaN zeroing in the
+preview, the Import window hides as soon as Import Data is clicked, and
+closing a progress window cancels a cancellable task.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api.html" class="btn btn-neutral float-left" title="API" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="license.html" class="btn btn-neutral float-right" title="License" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
