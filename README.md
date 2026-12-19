@@ -1,10 +1,12 @@
-# Welcome to the Quant4D documentation
+# Welcome to the Quant4D (MATLAB) documentation
 <img src="src/icons/windows/app.png" alt="Quant4D MATLAB app icon" width="112" align="right">
 
 [![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.15493503.svg)](https://doi.org/10.5281/zenodo.15493503) [![MATLAB tests](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml) [![codecov](https://codecov.io/gh/bryandesser/Quant4D_matlab/graph/badge.svg)](https://codecov.io/gh/bryandesser/Quant4D_matlab) [![GitHub Pages](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml) [![Automatic push actions](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)
 
 Quant4D is an open source graphical interface for quickly and intuitively
 opening, interacting with, and performing basic analysis of 4D-STEM data.
+It is developed with support from [Monash Centre for Electron Microscopy](https://www.monash.edu/researchinfrastructure/mcem)
+and [Monash Imaging Physics](https://www.monash.edu/science/schools/physics/research/imaging-physics).
 
 ![image](docs/_static/screenshot.png)
 
