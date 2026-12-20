@@ -8172,6 +8172,13 @@ classdef Quant4D < matlab.apps.App
             if ~isvalid(app) || isempty(app.core) || isempty(app.core.data)
                 return
             end
+            % busy (an import or a calculation under a progress dialog, whose redraws let the
+            % timer run): the state may be half set up, so wait for the next tick
+            busy = ~app.core.enabled || (isfield(app.core.tmp_variables, "progress_dialog") && ...
+                isa(app.core.tmp_variables.progress_dialog, "handle") && isvalid(app.core.tmp_variables.progress_dialog));
+            if busy
+                return
+            end
             try
                 text = string(quant4d.internal.stateJson("encode", capture_state(app)));
                 if isfield(app.core.tmp_variables, "autosaved") && app.core.tmp_variables.autosaved == text
