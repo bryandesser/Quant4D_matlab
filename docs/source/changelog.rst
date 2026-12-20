@@ -6,6 +6,11 @@ Changelog
 Unreleased
 ----------
 
+* **Batch processing**: ``quant4d.batch(session, files, outFolder)`` runs a
+  session's analysis over many datasets: each is imported with the session's
+  settings, the beam is found again, and the chosen images, a session file per
+  dataset and a CSV log are written, with the same names as Python Quant4D's
+  ``quant4d batch``. A file that fails is skipped and logged.
 * **Publication export**: annotated images can be PNG, SVG or PDF, with a
   scale bar, the colour wheel (CoM phase), an inset of the detector mask and a
   label from a template (``{mode} {inner}-{outer} {unit}, {voltage} kV``).

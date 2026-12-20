@@ -383,3 +383,24 @@ which image windows are open, under a name (kept with
 ``getpref("Quant4D", "Layouts")``); choose the name in **Window > Layouts** to
 arrange the windows that way again. **Default** is the arrangement made at
 startup; **Delete Layout** removes one.
+
+Batch processing
+****************
+``quant4d.batch`` runs one analysis (a session file, or ``app.capture_state()``)
+over many datasets, without dialogs::
+
+    log = quant4d.batch("analysis.q4d.json", "scans/*.bin", "results", ...
+                        Images=["Real" "CoMPh"], Formats=["tif" "png"]);
+
+Each file is imported with the session's import settings; the transmitted beam
+is found again in each file (``RefindBeam=false`` keeps the session's beam
+centre), and the detectors keep their place relative to it. The chosen images
+(by default every image of the mode) are saved to the output folder as
+``<file>_<image>.tif`` (raw) and/or ``.png`` (as displayed), with
+``<file>.q4d.json`` holding the analysis of each file and ``batch_log.csv``
+listing each file's outcome, beam centre, outputs and any message. A file that
+fails is skipped (``OnError="stop"`` stops the run instead). Image names are
+Python's (``Dfrn`` for the diffraction pattern), so the files are those Python
+Quant4D's ``quant4d batch`` writes. By default a Quant4D with hidden windows is
+started for the run and closed afterwards; ``App=app`` uses a running one (the
+last file then stays loaded). See ``help quant4d.batch``.

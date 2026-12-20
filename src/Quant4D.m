@@ -275,6 +275,8 @@ classdef Quant4D < matlab.apps.App
         session_path string = strings(0, 1)                             % the session file last saved or opened
         undo_history struct = struct("undo", {strings(0, 1)}, "redo", {strings(0, 1)}, "current", "", "pending", "", "dataset", "")
         background_timers = []                                          % autosave and undo timers (stopped in close_function)
+        quiet_dialogs (1,1) logical = false                             % batch runs: notification_dialog records instead of asking
+        dialog_messages string = strings(0, 1)                          % what notification_dialog was asked to show while quiet
     end
 
     properties (SetAccess = private)
@@ -294,6 +296,9 @@ classdef Quant4D < matlab.apps.App
             % Ask "Are you sure you want to quit?"; the default answer is Cancel.
             % A window that cannot show the dialog (not ready, being deleted) quits.
             quit = true;
+            if app.quiet_dialogs
+                return                  % a batch run closing the app it made
+            end
             try
                 answer = uiconfirm(app.Quant4D_Fig, "Are you sure you want to quit?", "Quit Quant4D", ...
                     "Options", ["Quit" "Cancel"], "DefaultOption", 2, "CancelOption", 2, "Icon", "question");
@@ -3049,6 +3054,15 @@ classdef Quant4D < matlab.apps.App
             end
 
             selection = "";
+
+            % a batch run: no dialog, the message goes to the batch log
+            if app.quiet_dialogs
+                app.dialog_messages(end+1, 1) = strip(string(title_name) + ": " + replace(string(msg), newline, " "));
+                if icon == "list"
+                    selection = [];
+                end
+                return
+            end
 
             % Quant4D's title-bar icon rather than MATLAB's on the dialog
             restore_icon = quant4d.dialogIcon(); %#ok<NASGU>
@@ -8589,6 +8603,203 @@ classdef Quant4D < matlab.apps.App
     % Analysis state: capture and apply the whole analysis (sessions, undo, layouts, batch)
     methods (Access = public)
 
+        function [centre, radius] = find_beam(app)
+            % The transmitted beam in the current diffraction pattern, without asking (batch runs):
+            % the circle imfindcircles finds nearest the pattern's centre, as auto_align takes.
+            % centre is 1-based [x y]; both are [] when no circle is found.
+            centre = [];
+            radius = [];
+            try
+                image = app.core.images.Diffraction * (-1)^app.core.SettingsApp.DispColorMapInvert.Value;
+                range = [1 round(max(app.core.dataset_parameters.n_pixels)/2)];
+                state = warning("off");
+                restore = onCleanup(@() warning(state));
+                [c, r] = imfindcircles(image, range);
+                if isempty(c)
+                    [c, r] = imfindcircles(imgaussfilt(image, 5), range);
+                end
+            catch
+                return
+            end
+            if isempty(c)
+                return
+            end
+            c = fliplr(c);
+            [~, k] = min(sqrt(sum((c - app.core.common_parameters.diffraction_center).^2, 2)));
+            centre = c(k, :);
+            radius = r(k);
+        end
+
+        function log = run_batch(app, state, files, out, opts)
+            % Run analysis `state` (see capture_state) over `files`, into folder `out`; see
+            % quant4d.batch for the options and the files written. Returns the log table.
+            arguments
+                app
+                state (1,1) struct
+                files string
+                out (1,1) string
+                opts.Images string = strings(1, 0)
+                opts.Formats string = "tif"
+                opts.RefindBeam (1,1) logical = true
+                opts.OnError (1,1) string {mustBeMember(opts.OnError, ["skip" "stop"])} = "skip"
+                opts.Progress = []
+                opts.Hide (1,1) logical = false
+            end
+            formats = replace(lower(erase(opts.Formats, ".")), "tiff", "tif");
+            if isempty(formats) || ~all(ismember(formats, ["tif" "png"]))
+                error("Quant4D:batch", "Formats must be ""tif"" and/or ""png""");
+            end
+            if ~isfolder(out)
+                mkdir(out);
+            end
+            files = reshape(files, 1, []);
+            columns = ["file" "status" "seconds" "beam_x" "beam_y" "outputs" "message"];
+            rows = strings(0, numel(columns));
+            quiet = app.quiet_dialogs;
+            app.quiet_dialogs = true;
+            restore = onCleanup(@() set_quiet(app, quiet));
+            for i = 1:numel(files)
+                if ~isempty(opts.Progress) && isequal(opts.Progress(i - 1, numel(files), files(i)), false)
+                    break
+                end
+                app.dialog_messages = strings(0, 1);
+                row = [files(i) "" "" "" "" "" ""];
+                started = tic;
+                try
+                    [outputs, beam] = batch_one(app, state, files(i), out, opts.Images, formats, opts.RefindBeam, opts.Hide);
+                    row(2) = "ok";
+                    row(4:5) = compose("%.3f", beam);
+                    row(6) = strjoin(outputs, ";");
+                catch problem
+                    row(2) = "error";
+                    app.dialog_messages = [string(problem.message); app.dialog_messages];
+                end
+                row(3) = compose("%.2f", toc(started));
+                row(7) = strjoin(unique(app.dialog_messages(strlength(app.dialog_messages) > 0), "stable"), " | ");
+                rows(end+1, :) = row; %#ok<AGROW>
+                if row(2) == "error" && opts.OnError == "stop"
+                    break
+                end
+            end
+            write_batch_log(fullfile(out, "batch_log.csv"), columns, rows);
+            log = array2table(rows, "VariableNames", columns);
+            if ~isempty(opts.Progress)
+                opts.Progress(numel(files), numel(files), "");
+            end
+
+            function set_quiet(app, value)
+                if isvalid(app)
+                    app.quiet_dialogs = value;
+                end
+            end
+        end
+
+        function [outputs, beam] = batch_one(app, state, file, out, images, formats, refind, hide)
+            % One file of run_batch: import, find the beam, apply, save
+            if ~isfile(file)
+                error("Quant4D:batch", "file not found");
+            end
+            % import with the session's settings, as open_session does
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(file);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+            ds = getfield_or(state, "dataset", struct());
+            if isstruct(ds) && isfield(ds, "import") && isstruct(ds.import)
+                imp.apply_import_settings(ds.import)
+            end
+            jobs = {};
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+            end
+            app.core.tmp_variables.after_import = [jobs, {@(a) a.mark_batch_import()}];
+            app.core.tmp_variables.batch_imported = false;
+            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
+            if isfield(app.core.tmp_variables, "after_import")
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+            end
+            if ~app.core.tmp_variables.batch_imported || isempty(app.core.data)
+                error("Quant4D:batch", "the import did not finish (check the session's import settings against this file)");
+            end
+            if hide
+                hide_windows(app)
+            end
+
+            % the beam where it is in this file; the detectors keep their place relative to it
+            use = state;
+            if refind && isfield(state, "calibration") && isfield(state.calibration, "beam_centre_px")
+                centre = find_beam(app);
+                if isempty(centre)
+                    app.dialog_messages(end+1, 1) = "beam not found: the session's beam centre was used";
+                else
+                    found = centre - 1;                          % the JSON's 0-based pixels
+                    use = quant4d.internal.rescaleState(state, getfield_or(state.calibration, "mrad_per_px", 0), found);
+                    use.calibration.beam_centre_px = found;
+                end
+            end
+            apply_state(app, use);
+            drawnow
+
+            % the images: those asked for (Python names accepted), or every computed one of the mode
+            if isempty(images)
+                ids = string(app.core.ExportApp.SaveImageList.ItemsData);
+            else
+                ids = arrayfun(@(i) quant4d.internal.stateNames("image", "fromJson", i), reshape(images, 1, []));
+            end
+            ids = ids(arrayfun(@(i) isfield(app.core.images, i) && ~isempty(app.core.images.(i)), ids));
+            if isempty(ids)
+                error("Quant4D:batch", "no images were computed");
+            end
+            [~, stem] = fileparts(file);
+            exporter = app.core.ExportApp;
+            text = exporter.state_text();
+            outputs = strings(1, 0);
+            for id = ids
+                base = fullfile(out, stem + "_" + quant4d.internal.stateNames("image", "toJson", id));
+                if ismember("tif", formats)
+                    t = Tiff(char(base + ".tif"), "w");
+                    im = single(app.core.images.(id).');
+                    tags = struct("ImageLength", size(im, 1), "ImageWidth", size(im, 2), ...
+                        "Photometric", Tiff.Photometric.MinIsBlack, "BitsPerSample", 32, "SamplesPerPixel", 1, ...
+                        "SampleFormat", Tiff.SampleFormat.IEEEFP, "PlanarConfiguration", Tiff.PlanarConfiguration.Chunky, ...
+                        "Compression", Tiff.Compression.None);
+                    if strlength(text) > 0
+                        tags.ImageDescription = char(text);
+                    end
+                    t.setTag(tags);
+                    t.write(im);
+                    t.close();
+                    outputs(end+1) = base + ".tif"; %#ok<AGROW>
+                end
+                if ismember("png", formats)
+                    imwrite(exporter.displayed_rgb(id), char(base + ".png"), exporter.png_metadata(id, text){:});
+                    outputs(end+1) = base + ".png"; %#ok<AGROW>
+                end
+            end
+            session = fullfile(out, stem + ".q4d.json");
+            write_session_file(session, quant4d.internal.stateJson("encode", capture_state(app)));
+            outputs(end+1) = session;
+            outputs = arrayfun(@(p) string(regexprep(char(p), '^.*[\\/]', '')), outputs);
+            beam = [app.TransBeamX.Value app.TransBeamY.Value] - 1;
+        end
+
+        function mark_batch_import(app)
+            % import_finished job of a batch run: the file was imported
+            app.core.tmp_variables.batch_imported = true;
+        end
+
+        function hide_windows(app)
+            % A batch run that made its own app: keep its windows off the screen
+            figs = struct2cell(app.core.figures);
+            figs = [{app.Quant4D_Fig}; figs(:)];
+            for k = 1:numel(figs)
+                if isgraphics(figs{k})
+                    figs{k}.Visible = "off";
+                end
+            end
+        end
+
         function v = app_version(~)
             % The installed Quant4D version ("development version" when run from the source)
             v = "development version";
@@ -9283,4 +9494,24 @@ if isvalid(app)
     catch
     end
 end
+end
+
+function write_batch_log(path, columns, rows)
+% batch_log.csv of a batch run: a header, then one row per file (fields quoted as needed)
+fid = fopen(path, "w", "n", "UTF-8");
+if fid < 0
+    error("Quant4D:batch", "Cannot write %s", path);
+end
+closer = onCleanup(@() fclose(fid));
+fprintf(fid, "%s\n", strjoin(csv_quote(columns), ","));
+for k = 1:size(rows, 1)
+    fprintf(fid, "%s\n", strjoin(csv_quote(rows(k, :)), ","));
+end
+end
+
+function out = csv_quote(values)
+out = string(values);
+out(ismissing(out)) = "";
+needs = contains(out, [",", """", newline, char(13)]);
+out(needs) = """" + replace(out(needs), """", """""") + """";
 end
