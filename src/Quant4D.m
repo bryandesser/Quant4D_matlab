@@ -8480,7 +8480,7 @@ classdef Quant4D < matlab.apps.App
                 jobs = app.core.tmp_variables.after_import;
                 app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
                 for k = 1:numel(jobs)
-                    jobs{k}(app)
+                    jobs{k}(app);
                 end
             end
         end
