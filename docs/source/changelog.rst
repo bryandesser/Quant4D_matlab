@@ -6,6 +6,15 @@ Changelog
 Unreleased
 ----------
 
+* **Sessions**: **File > Save Session** / **Open Session** keep the whole
+  analysis in a ``.q4d.json`` file with the dataset's path and import
+  settings; opening one imports the dataset if needed. The Python version uses
+  the same files. The analysis is autosaved every two minutes (**File >
+  Restore Autosaved Session**).
+* **Edit > Undo / Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z) for the calibration,
+  detector, mask and ROI settings, 50 steps.
+* **Window > Layouts**: save the window arrangement under a name and return to
+  it, or to the startup arrangement.
 * **File > Open Recent** lists the last ten datasets. A file imported before,
   and unchanged since, gets the settings of that import filled in.
 * **Help > Keyboard Shortcuts** (Ctrl+/) lists every shortcut, with a search box.

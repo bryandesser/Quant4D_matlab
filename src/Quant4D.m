@@ -271,6 +271,10 @@ classdef Quant4D < matlab.apps.App
         recent_menu                                                     % matlab.ui.container.Menu : File > Open Recent (refresh_recent_menu)
         shortcuts_window                                                % matlab.ui.Figure : Help > Keyboard Shortcuts (show_shortcuts)
         shortcuts_menu                                                  % matlab.ui.container.Menu : Help > Keyboard Shortcuts
+        session_menus struct = struct()                                 % File > Open/Save Session, Restore Autosaved Session; Edit > Undo/Redo; Window > Layouts (setup_session_menus)
+        session_path string = strings(0, 1)                             % the session file last saved or opened
+        undo_history struct = struct("undo", {strings(0, 1)}, "redo", {strings(0, 1)}, "current", "", "pending", "", "dataset", "")
+        background_timers = []                                          % autosave and undo timers (stopped in close_function)
     end
 
     properties (SetAccess = private)
@@ -3300,6 +3304,13 @@ classdef Quant4D < matlab.apps.App
                         show_shortcuts(app)     % Ctrl+/ : the shortcut list (no menu accelerator can be "/")
                         return
                     end
+                    if key == "z" && shifted || key == "y" && ~shifted && source ~= app.Quant4D_Fig
+                        redo_step(app)          % Ctrl+Shift+Z (no accelerator has Shift); Ctrl+Y elsewhere
+                        return
+                    elseif key == "z" && ~shifted && source ~= app.Quant4D_Fig && ~can_select_text(source.CurrentObject)
+                        undo_step(app)          % in the main window the Edit menu's accelerator does it
+                        return
+                    end
                     switch key
                         case "o"
                             if ~shifted && source == app.Quant4D_Fig
@@ -4963,6 +4974,8 @@ classdef Quant4D < matlab.apps.App
 
             % File > Open Recent and Help > Keyboard Shortcuts
             setup_extra_menus(app)
+            % Sessions, Edit > Undo/Redo, Window > Layouts, autosave
+            setup_session_menus(app)
 
             % make main app UI visible
             debug_time2 = tic;
@@ -7870,6 +7883,10 @@ classdef Quant4D < matlab.apps.App
                 return
             end
 
+            % last autosave of the analysis, and the autosave and undo timers
+            try autosave_session(app); catch; end
+            try stop(app.background_timers); delete(app.background_timers); catch; end
+
             % close the progress bar if its open
             try delete(app.core.tmp_variables.progress_dialog);catch;end
             % and the Debug > Show All Variables window, which is not one of the image figures
@@ -7914,6 +7931,443 @@ classdef Quant4D < matlab.apps.App
         % ...and 2 other components
         function show_window(app, event)
             app.core.SettingsApp.show_window(event)
+        end
+    end
+
+    % Sessions (.q4d.json, shared with Python Quant4D), undo/redo and window layouts
+    methods (Access = public)
+
+        function setup_session_menus(app)
+            % File > Open Session..., Save Session..., Restore Autosaved Session; Edit > Undo, Redo;
+            % Window > Layouts; the autosave (every 2 min) and undo (every 0.5 s) timers
+            m = struct();
+            anchor = app.SaveImagesMenu;
+            m.open = uimenu(app.FileMenu, "Text", "Open Session...", "Separator", "on", ...
+                "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app));
+            m.save = uimenu(app.FileMenu, "Text", "Save Session...", "Tag", "SaveSessionMenu", ...
+                "MenuSelectedFcn", @(~,~) save_session(app));
+            m.restore = uimenu(app.FileMenu, "Text", "Restore Autosaved Session", ...
+                "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app));
+            place_before([m.open m.save m.restore], anchor)
+            app.FileMenu.MenuSelectedFcn = @(~,~) enable_session_menus(app);
+
+            m.edit = uimenu(app.Quant4D_Fig, "Text", "Edit", "Tag", "EditMenu");
+            m.undo = uimenu(m.edit, "Text", "Undo", "Accelerator", "Z", "Tag", "UndoMenu", ...
+                "Enable", "off", "MenuSelectedFcn", @(~,~) undo_step(app));
+            m.redo = uimenu(m.edit, "Text", "Redo (Ctrl+Shift+Z)", "Accelerator", "Y", "Tag", "RedoMenu", ...
+                "Enable", "off", "MenuSelectedFcn", @(~,~) redo_step(app));
+            try
+                % top-level menus show in the order of the figure's children (last first): Edit after File
+                kids = app.Quant4D_Fig.Children;
+                isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
+                menus = flip(kids(isMenu));
+                menus(menus == m.edit) = [];
+                k = find(menus == app.FileMenu, 1);
+                menus = [menus(1:k); m.edit; menus(k+1:end)];
+                kids(isMenu) = flip(menus);
+                app.Quant4D_Fig.Children = kids;
+            catch
+            end
+
+            windowMenu = app.ShowAllImagesMenu.Parent;
+            m.layouts = uimenu(windowMenu, "Text", "Layouts", "Tag", "LayoutsMenu");
+            place_before(m.layouts, app.ShowAllImagesMenu)
+            app.ShowAllImagesMenu.Separator = "on";
+            app.session_menus = m;
+            refresh_layouts_menu(app)
+            enable_session_menus(app)
+
+            if isempty(app.background_timers)
+                app.background_timers = [ ...
+                    timer("Name", "Quant4D autosave", "ExecutionMode", "fixedSpacing", "Period", 120, ...
+                          "StartDelay", 120, "BusyMode", "drop", "TimerFcn", @(~,~) call_if_valid(app, @autosave_session)), ...
+                    timer("Name", "Quant4D undo", "ExecutionMode", "fixedSpacing", "Period", 0.5, ...
+                          "StartDelay", 1, "BusyMode", "drop", "TimerFcn", @(~,~) call_if_valid(app, @record_undo))];
+                start(app.background_timers)
+            end
+
+            function place_before(new, before)
+                % menus show in reverse order of their parent's children
+                order = flip(before.Parent.Children);
+                for item = reshape(new, 1, [])
+                    order(order == item) = [];
+                end
+                k = find(order == before, 1);
+                if isempty(k)
+                    return
+                end
+                order = [order(1:k-1); reshape(new, [], 1); order(k:end)];
+                before.Parent.Children = flip(order);
+            end
+        end
+
+        function enable_session_menus(app)
+            m = app.session_menus;
+            if ~isfield(m, "save")
+                return
+            end
+            m.save.Enable = ~isempty(app.core.data);
+            m.restore.Enable = isfile(autosave_path(app));
+        end
+
+        function path = save_session(app, path)
+            % Save the analysis (capture_state) and where its dataset is to a .q4d.json file;
+            % asks where when `path` is not given. Returns the path written ("" if none).
+            arguments
+                app
+                path string = strings(0, 1)
+            end
+            if isempty(app.core.data)
+                notification_dialog(app, "warn", "Import a dataset first: a session is the analysis of a dataset.", "No Dataset")
+                path = "";
+                return
+            end
+            if isempty(path)
+                [folder, name] = fileparts(string(app.core.dataset_parameters.file_path));
+                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
+                    folder = string(getpref("Quant4D", "SessionFolder"));
+                end
+                [file, folder] = uiputfile({'*.q4d.json', 'Quant4D session (*.q4d.json)'; '*.json', 'JSON'}, ...
+                                           "Save Session", fullfile(folder, name + ".q4d.json"));
+                if isequal(file, 0)
+                    path = "";
+                    return
+                end
+                path = string(fullfile(folder, file));
+            end
+            if ~endsWith(lower(path), ".json")
+                path = path + ".q4d.json";
+            end
+            write_session_file(path, quant4d.internal.stateJson("encode", capture_state(app)));
+            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
+            app.session_path = path;
+        end
+
+        function ok = open_session(app, path, opts)
+            % Open a session file: apply it to the loaded dataset, or import the session's dataset
+            % (opts.dataset instead, if given) with the session's import settings and apply it then.
+            % A dataset that has moved is looked for beside the session file, then asked for
+            % (unless opts.ask is false).
+            arguments
+                app
+                path string = strings(0, 1)
+                opts.dataset string = strings(0, 1)
+                opts.ask (1,1) logical = true
+            end
+            ok = false;
+            if isempty(path)
+                folder = pwd;
+                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
+                    folder = getpref("Quant4D", "SessionFolder");
+                end
+                [file, folder] = uigetfile({'*.q4d.json;*.json', 'Quant4D session (*.q4d.json)'}, "Open Session", folder);
+                if isequal(file, 0)
+                    return
+                end
+                path = string(fullfile(folder, file));
+            end
+            try
+                state = quant4d.internal.stateJson("decode", fileread(path));
+            catch problem
+                notification_dialog(app, "warn", "The session could not be opened:" + newline + problem.message, "Open Session");
+                return
+            end
+            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
+            ds = getfield_or(state, "dataset", struct());
+            if ~isstruct(ds)
+                ds = struct();
+            end
+            target = string(getfield_or(ds, "path", ""));
+            if ~isempty(opts.dataset)
+                target = opts.dataset;
+            end
+            if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target)
+                ok = apply_session_now(app, state, path);
+                return
+            end
+            target = find_session_dataset(path, target, opts.ask);
+            if strlength(target) == 0
+                notification_dialog(app, "warn", "The session's dataset was not found:" + newline + ...
+                    string(getfield_or(ds, "path", "(none recorded)")), "Open Session");
+                return
+            end
+
+            % import it with the session's settings, then apply the session (import_finished)
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(target);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+            if isfield(ds, "import") && isstruct(ds.import)
+                imp.apply_import_settings(ds.import)
+            end
+            job = @(a) apply_session_now(a, state, path);
+            jobs = {};
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+            end
+            app.core.tmp_variables.after_import = [jobs, {job}];
+            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
+            if isfield(app.core.tmp_variables, "after_import")
+                % the import did not run (e.g. settings the file cannot have): forget the job
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+                notification_dialog(app, "warn", "The session's dataset could not be imported with the " + ...
+                    "session's settings; check them in the Import window.", "Open Session");
+                return
+            end
+            ok = true;
+
+            function tf = same_file(a, b)
+                tf = strlength(a) > 0 && strlength(b) > 0 && isfile(a) && isfile(b);
+                if tf
+                    da = dir(a); db = dir(b);
+                    tf = strcmp(fullfile(da.folder, da.name), fullfile(db.folder, db.name));
+                end
+            end
+        end
+
+        function ok = apply_session_now(app, state, path)
+            ok = false;
+            try
+                apply_state(app, state);
+            catch problem
+                notification_dialog(app, "warn", "The session does not fit the dataset:" + newline + problem.message, "Open Session");
+                return
+            end
+            app.session_path = string(path);
+            ok = true;
+        end
+
+        function path = autosave_path(~)
+            % Quant4D_autosave.q4d.json in MATLAB's preferences folder
+            path = string(fullfile(prefdir, "Quant4D_autosave.q4d.json"));
+        end
+
+        function saved = autosave_session(app)
+            % Save the analysis to autosave_path if it changed since the last autosave
+            saved = false;
+            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data)
+                return
+            end
+            try
+                text = string(quant4d.internal.stateJson("encode", capture_state(app)));
+                if isfield(app.core.tmp_variables, "autosaved") && app.core.tmp_variables.autosaved == text
+                    return
+                end
+                write_session_file(autosave_path(app), text);
+                app.core.tmp_variables.autosaved = text;
+                saved = true;
+            catch problem
+                warning("Quant4D:autosave", "Autosave failed: %s", problem.message)
+            end
+        end
+
+        function ok = restore_autosave(app)
+            ok = false;
+            if ~isfile(autosave_path(app))
+                notification_dialog(app, "warn", "There is no autosaved session.", "Restore Autosaved Session");
+                return
+            end
+            ok = open_session(app, autosave_path(app));
+        end
+
+        %% Undo / redo: snapshots of the calibration, detector, mask and ROI settings
+        function added = record_undo(app)
+            % Take a snapshot when the state has settled (the same at two checks in a row, so a
+            % drag is one step); called by the undo timer. Returns true when a step was added.
+            added = false;
+            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data) || ~app.core.enabled || ...
+                    (isfield(app.core.tmp_variables, "restoring_undo") && app.core.tmp_variables.restoring_undo)
+                return
+            end
+            try
+                [text, dataset] = undo_snapshot(app);
+            catch
+                return
+            end
+            h = app.undo_history;
+            if dataset ~= h.dataset
+                h = struct("undo", {strings(0, 1)}, "redo", {strings(0, 1)}, "current", text, "pending", text, "dataset", dataset);
+                app.undo_history = h;
+                update_undo_menus(app)
+                return
+            end
+            if text ~= h.pending
+                h.pending = text;              % changed: wait until it stays put
+                app.undo_history = h;
+                return
+            end
+            if text ~= h.current
+                h.undo(end+1, 1) = h.current;
+                h.undo = h.undo(max(1, end-49):end);     % 50 steps
+                h.redo = strings(0, 1);
+                h.current = text;
+                added = true;
+            end
+            app.undo_history = h;
+            if added
+                update_undo_menus(app)
+            end
+        end
+
+        function ok = undo_step(app)
+            ok = step(app, "undo");
+        end
+
+        function ok = redo_step(app)
+            ok = step(app, "redo");
+        end
+
+        function update_undo_menus(app)
+            m = app.session_menus;
+            if ~isfield(m, "undo") || ~isvalid(m.undo)
+                return
+            end
+            h = app.undo_history;
+            m.undo.Enable = ~isempty(h.undo);
+            m.redo.Enable = ~isempty(h.redo);
+            what = "";
+            if ~isempty(h.undo), what = changed_section(h.undo(end), h.current); end
+            m.undo.Text = strtrim("Undo " + what);
+            what = "";
+            if ~isempty(h.redo), what = changed_section(h.current, h.redo(end)); end
+            m.redo.Text = strtrim("Redo " + what) + " (Ctrl+Shift+Z)";
+        end
+
+        %% Window > Layouts (MATLAB preference "Quant4D"/"Layouts")
+        function names = layout_names(~)
+            layouts = load_layouts();
+            names = sort(string(fieldnames(layouts)));
+            names = reshape(names, 1, []);
+        end
+
+        function save_layout(app, name)
+            name = strtrim(string(name));
+            if strlength(name) == 0 || name == "Default"
+                error("Quant4D:layout", "A layout cannot be called ""%s""", name)
+            end
+            layouts = load_layouts();
+            key = matlab.lang.makeValidName(name);
+            layouts.(key) = struct("name", name, "windows", capture_window_state(app));
+            setpref("Quant4D", "Layouts", jsonencode(layouts));
+            refresh_layouts_menu(app)
+        end
+
+        function ok = apply_layout(app, name)
+            ok = false;
+            name = string(name);
+            if name == "Default"
+                arrange_workspace(app)          % the arrangement made at startup
+                ok = true;
+                return
+            end
+            layouts = load_layouts();
+            key = matlab.lang.makeValidName(name);
+            if ~isfield(layouts, key)
+                return
+            end
+            wins = layouts.(key).windows;
+            if isempty(app.core.data)
+                % no dataset: move the windows but leave which are shown alone
+                for f = string(fieldnames(wins))'
+                    if isfield(wins.(f), "shown"), wins.(f) = rmfield(wins.(f), "shown"); end
+                end
+            end
+            apply_window_state(app, wins)
+            ok = true;
+        end
+
+        function delete_layout(app, name)
+            layouts = load_layouts();
+            key = matlab.lang.makeValidName(string(name));
+            if isfield(layouts, key)
+                layouts = rmfield(layouts, key);
+                setpref("Quant4D", "Layouts", jsonencode(layouts));
+            end
+            refresh_layouts_menu(app)
+        end
+
+        function refresh_layouts_menu(app)
+            m = app.session_menus;
+            if ~isfield(m, "layouts") || ~isvalid(m.layouts)
+                return
+            end
+            delete(m.layouts.Children)
+            uimenu(m.layouts, "Text", "Default", "MenuSelectedFcn", @(~,~) apply_layout(app, "Default"));
+            layouts = load_layouts();
+            keys = string(fieldnames(layouts));
+            names = strings(size(keys));
+            for k = 1:numel(keys)
+                names(k) = string(layouts.(keys(k)).name);
+            end
+            names = sort(names);
+            for name = reshape(names, 1, [])
+                uimenu(m.layouts, "Text", name, "MenuSelectedFcn", @(~,~) apply_layout(app, name));
+            end
+            uimenu(m.layouts, "Text", "Save Current Layout...", "Separator", "on", ...
+                "MenuSelectedFcn", @(~,~) ask_layout_name(app));
+            del = uimenu(m.layouts, "Text", "Delete Layout", "Enable", ~isempty(names));
+            for name = reshape(names, 1, [])
+                uimenu(del, "Text", name, "MenuSelectedFcn", @(~,~) delete_layout(app, name));
+            end
+        end
+    end
+
+    methods (Access = private)
+        function [text, dataset] = undo_snapshot(app)
+            state = capture_state(app, ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
+            ds = getfield_or(state, "dataset", struct());
+            dataset = string(jsonencode(struct("path", getfield_or(ds, "path", ""), ...
+                "size_bytes", getfield_or(ds, "size_bytes", []), "mtime", getfield_or(ds, "mtime", []))));
+            state = rmfield(state, intersect(fieldnames(state), {'dataset', 'app_version'}));
+            text = string(quant4d.internal.stateJson("encode", state));
+        end
+
+        function ok = step(app, direction)
+            record_undo(app);                    % a change not yet recorded is the step to undo
+            record_undo(app);
+            h = app.undo_history;
+            from = h.(direction);
+            ok = ~isempty(from);
+            if ~ok
+                return
+            end
+            other = setdiff(["undo" "redo"], direction);
+            h.(other)(end+1, 1) = h.current;
+            target = from(end);
+            h.(direction) = from(1:end-1);
+            app.undo_history = h;
+            app.core.tmp_variables.restoring_undo = true;
+            cleanup = onCleanup(@() set_restoring(app, false));
+            apply_state(app, quant4d.internal.stateJson("decode", target), ...
+                        ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
+            clear cleanup
+            try
+                settled = undo_snapshot(app);    % as the app has it now (rounding may differ slightly)
+            catch
+                settled = target;
+            end
+            app.undo_history.current = settled;
+            app.undo_history.pending = settled;
+            update_undo_menus(app)
+
+            function set_restoring(app, value)
+                if isvalid(app)
+                    app.core.tmp_variables.restoring_undo = value;
+                end
+            end
+        end
+
+        function ask_layout_name(app)
+            answer = inputdlg("Name of this layout:", "Save Layout");
+            if isempty(answer) || strlength(strtrim(string(answer{1}))) == 0
+                return
+            end
+            try
+                save_layout(app, answer{1})
+            catch problem
+                notification_dialog(app, "warn", problem.message, "Save Layout");
+            end
         end
     end
 
@@ -8037,6 +8491,7 @@ classdef Quant4D < matlab.apps.App
             add(ctrl + "Shift+1", "Window > Diffraction mask", "Every window");
             add(ctrl + "Shift+2", "Window > Real-space mask", "Every window");
             add(ctrl + "/", "Help > Keyboard Shortcuts (this list)", "Every window");
+            add(ctrl + "Shift+Z", "Edit > Redo", "Every window");
             add("F1", "Help > Quant4D Help", "Every window");
             add("F5", "Update the images (Refresh)", "Every window");
             add(ctrl + "F", "FFT of Region", "Image windows");
@@ -8735,4 +9190,89 @@ if isprop(component, "Limits")
     value = min(max(value, component.Limits(1)), component.Limits(2));
 end
 component.Value = value;
+end
+
+
+function write_session_file(path, text)
+% Write a session file all at once: a half-written file never replaces a good one
+tmp = path + ".part";
+fid = fopen(tmp, "w", "n", "UTF-8");
+if fid < 0
+    error("Quant4D:session", "Cannot write %s", path)
+end
+fwrite(fid, char(text), "char");
+fclose(fid);
+movefile(tmp, path, "f");
+end
+
+
+function target = find_session_dataset(sessionPath, recorded, ask)
+% The session's dataset: where it was, beside the session file, or where the user says
+target = "";
+recorded = string(recorded);
+if strlength(recorded) && isfile(recorded)
+    target = recorded;
+    return
+end
+folder = fileparts(string(sessionPath));
+if strlength(recorded)
+    [~, name, ext] = fileparts(recorded);
+    beside = fullfile(folder, name + ext);
+    if isfile(beside)
+        target = string(beside);
+        return
+    end
+end
+if ask
+    [file, where] = uigetfile("*.*", "Where is " + recorded + "?", folder);
+    if ~isequal(file, 0)
+        target = string(fullfile(where, file));
+    end
+end
+end
+
+
+function layouts = load_layouts()
+% The saved window layouts (MATLAB preference "Quant4D"/"Layouts")
+layouts = struct();
+if ispref("Quant4D", "Layouts")
+    try
+        layouts = jsondecode(char(getpref("Quant4D", "Layouts")));
+    catch
+        layouts = struct();
+    end
+end
+if ~isstruct(layouts) || isempty(layouts)
+    layouts = struct();
+end
+end
+
+
+function name = changed_section(a, b)
+% The first analysis section that differs between undo snapshots a and b
+labels = dictionary(["calibration" "mode" "annular" "virtual" "custom" "roi"], ...
+    ["Calibration" "Detector Mode" "Annular Detector" "Virtual Aperture" "Custom Detectors" "Real-space ROI"]);
+name = "";
+try
+    sa = jsondecode(char(a)); sb = jsondecode(char(b));
+catch
+    return
+end
+for key = keys(labels)'
+    if ~isequaln(getfield_or(sa, key, []), getfield_or(sb, key, []))
+        name = labels(key);
+        return
+    end
+end
+end
+
+
+function call_if_valid(app, fn)
+% Run fn(app) from a timer, unless the app has closed; a timer must never raise
+if isvalid(app)
+    try
+        fn(app);
+    catch
+    end
+end
 end

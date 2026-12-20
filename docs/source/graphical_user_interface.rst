@@ -347,3 +347,39 @@ optionally be appended to the filename for convenience.
 * **Real-space Partial Export**: real-space can be subsampled to reduce file 
   size; an ROI can be selected by changing the starting location
   (x\ :sub:`1`\, y\ :sub:`1`\) and the total number of pixels (X, Y).
+
+Sessions, undo and layouts
+**************************
+**File > Save Session** writes the whole analysis to a ``.q4d.json`` file: the
+calibration (beam centre, scale, convergence angle, scan direction and step),
+the detector mode with the annular, virtual aperture and custom detector
+settings, the real-space ROI, the display settings of each image and where the
+windows are, together with the dataset's path and the settings it was imported
+with (the data themselves are not in the file). **File > Open Session** puts it
+all back: on the loaded dataset at once, otherwise after importing the
+session's dataset with the session's import settings. A dataset that has moved
+is looked for beside the session file, and then Quant4D asks where it is. The
+Python version reads and writes the same files. While a dataset is loaded the
+analysis is also saved every two minutes, and on quitting, to
+``Quant4D_autosave.q4d.json`` in MATLAB's preferences folder (``prefdir``);
+**File > Restore Autosaved Session** opens it. From the command line,
+``app.save_session(path)``, ``app.open_session(path)``, ``app.capture_state()``
+and ``app.apply_state(state)`` do the same.
+
+Only part of the custom detectors comes back in this version: the masks are
+recreated with their settings, and Circle masks with their geometry; other
+mask shapes are recreated at their default place (a warning says which), and a
+**Math** mask's formula is not restored.
+
+**Edit > Undo** (Ctrl+Z) and **Redo** (Ctrl+Y, or Ctrl+Shift+Z from any window)
+step back and forth through changes of the calibration, the detector mode and
+its settings, the custom detectors and the real-space ROI, up to 50 steps. A
+change is recorded once it has stayed the same for half a second, so a drag is
+one step. Display settings and window positions are not undone, and the
+history starts again with each dataset.
+
+**Window > Layouts > Save Current Layout** keeps where every window is and
+which image windows are open, under a name (kept with
+``getpref("Quant4D", "Layouts")``); choose the name in **Window > Layouts** to
+arrange the windows that way again. **Default** is the arrangement made at
+startup; **Delete Layout** removes one.
