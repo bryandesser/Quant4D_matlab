@@ -268,6 +268,9 @@ classdef Quant4D < matlab.apps.App
         custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
         roi_numbers struct = struct()                                   % the real-space ROI's number fields, Edit button and flap (setup_real_roi_numbers)
+        recent_menu                                                     % matlab.ui.container.Menu : File > Open Recent (refresh_recent_menu)
+        shortcuts_window                                                % matlab.ui.Figure : Help > Keyboard Shortcuts (show_shortcuts)
+        shortcuts_menu                                                  % matlab.ui.container.Menu : Help > Keyboard Shortcuts
     end
 
     properties (SetAccess = private)
@@ -2117,6 +2120,8 @@ classdef Quant4D < matlab.apps.App
             show_scan_step(app)
             app.core.SettingsApp.show_diffraction_scale()
             refresh_scale_bars(app)
+
+            import_finished(app)
         end
 
         function err = read_file(app, event)
@@ -3291,6 +3296,10 @@ classdef Quant4D < matlab.apps.App
                         menu = app.ShowRealSpaceMaskMenu;
                     end
                 else
+                    if key == "slash" && ~shifted
+                        show_shortcuts(app)     % Ctrl+/ : the shortcut list (no menu accelerator can be "/")
+                        return
+                    end
                     switch key
                         case "o"
                             if ~shifted && source == app.Quant4D_Fig
@@ -4041,6 +4050,10 @@ classdef Quant4D < matlab.apps.App
                     y = event.Position(2);
                     value = strtrim(sprintf('%14.7g',app.core.images.(event.Target.Parent.UserData.id)(x,y)));
                     data_tip = sprintf('Value: \\bf%s\n\\rmX: \\bf%g\\rm, Y: \\bf%g', value, x, y);
+                    calibrated = calibrated_text(app, string(event.Target.Parent.UserData.id), x, y);
+                    if strlength(calibrated)
+                        data_tip = sprintf('%s\n%s', data_tip, calibrated);
+                    end
                 end
 
                 % Select image in Display/contrast panel unless DisplayLock
@@ -4947,6 +4960,9 @@ classdef Quant4D < matlab.apps.App
             debug_time2 = tic;
             reset_Quant4D(app, struct("Source", "startup_function", "EventName",[]))
             debug_toc(app, [], "reset_Quant4D finished", debug_time2)
+
+            % File > Open Recent and Help > Keyboard Shortcuts
+            setup_extra_menus(app)
 
             % make main app UI visible
             debug_time2 = tic;
@@ -7898,6 +7914,213 @@ classdef Quant4D < matlab.apps.App
         % ...and 2 other components
         function show_window(app, event)
             app.core.SettingsApp.show_window(event)
+        end
+    end
+
+    % File > Open Recent, Help > Keyboard Shortcuts and the calibrated cursor readout
+    methods (Access = public)
+
+        function setup_extra_menus(app)
+            % Create File > Open Recent (after Import Data) and Help > Keyboard Shortcuts
+            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
+                app.recent_menu = uimenu(app.FileMenu, "Text", "Open Recent", "Tag", "OpenRecentMenu");
+                move_menu_after(app.recent_menu, app.ImportDatasetMenu)
+            end
+            refresh_recent_menu(app)
+            if isempty(app.shortcuts_menu) || ~isvalid(app.shortcuts_menu)
+                app.shortcuts_menu = uimenu(app.HelpMenu, "Text", "Keyboard Shortcuts (Ctrl+/)", ...
+                    "Tag", "KeyboardShortcutsMenu", "MenuSelectedFcn", @(~,~) show_shortcuts(app));
+                move_menu_after(app.shortcuts_menu, app.Quant4DHelpMenu)
+            end
+
+            function move_menu_after(menu, previous)
+                % Children are listed last-shown first
+                order = flip(menu.Parent.Children);
+                order(order == menu) = [];
+                k = find(order == previous, 1);
+                if isempty(k)
+                    k = numel(order);
+                end
+                order = [order(1:k); menu; order(k+1:end)];
+                menu.Parent.Children = flip(order);
+            end
+        end
+
+        function refresh_recent_menu(app)
+            % Rebuild File > Open Recent from the stored list (quant4d.internal.recentFiles)
+            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
+                return
+            end
+            delete(app.recent_menu.Children)
+            entries = quant4d.internal.recentFiles("list");
+            for k = 1:numel(entries)
+                path = string(entries(k).path);
+                [~, name, ext] = fileparts(path);
+                uimenu(app.recent_menu, "Text", sprintf("%d  %s%s", k, name, ext), ...
+                    "Tooltip", path, "UserData", path, "Enable", isfile(path), ...
+                    "MenuSelectedFcn", @(~,~) open_recent(app, path));
+            end
+            if isempty(entries)
+                uimenu(app.recent_menu, "Text", "(No recent files)", "Enable", "off");
+            end
+            uimenu(app.recent_menu, "Text", "Clear Recent", "Separator", "on", ...
+                "Enable", ~isempty(entries), "Tag", "ClearRecentMenu", ...
+                "MenuSelectedFcn", @(~,~) clear_recent(app));
+        end
+
+        function open_recent(app, path)
+            % Open the Import window on a recent file; a file imported before (and unchanged)
+            % gets its earlier import settings filled in
+            path = string(path);
+            if ~isfile(path)
+                notification_dialog(app, "warn", "File: '" + path + "' is not found!", 'File Unfound!');
+                refresh_recent_menu(app)
+                return
+            end
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(path);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+        end
+
+        function clear_recent(app)
+            quant4d.internal.recentFiles("clear");
+            refresh_recent_menu(app)
+        end
+
+        function import_finished(app)
+            % A dataset was imported: add it to File > Open Recent and run the jobs waiting for it
+            % (app.core.tmp_variables.after_import: function handles taking the app, e.g. a
+            % session waiting for its dataset)
+            try
+                quant4d.internal.recentFiles("note", capture_dataset_state(app));
+                refresh_recent_menu(app)
+            catch problem
+                warning("Quant4D:recentFiles", "Could not update the recent files: %s", problem.message)
+            end
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+                for k = 1:numel(jobs)
+                    jobs{k}(app)
+                end
+            end
+        end
+
+        function list = shortcut_list(app)
+            % Every keyboard shortcut: the menu accelerators (read from the menus, so the list
+            % follows them) and the keys handled by key listeners. A table with Key, Action, Where.
+            if ismac
+                ctrl = "Cmd+";
+            else
+                ctrl = "Ctrl+";
+            end
+            keys = strings(0, 1); actions = strings(0, 1); where = strings(0, 1);
+            function add(key, action, place)
+                keys(end+1, 1) = key; actions(end+1, 1) = action; where(end+1, 1) = place;
+            end
+            menus = findall(app.Quant4D_Fig, "Type", "uimenu");
+            for m = reshape(menus, 1, [])
+                if strlength(string(m.Accelerator))
+                    path = string(m.Text);
+                    p = m.Parent;
+                    while isa(p, "matlab.ui.container.Menu")
+                        path = string(p.Text) + " > " + path;
+                        p = p.Parent;
+                    end
+                    add(ctrl + upper(string(m.Accelerator)), strrep(path, "&", ""), "Every window");
+                end
+            end
+            add(ctrl + "Shift+O", "File > Swap Dataset", "Every window");
+            add(ctrl + "Shift+S", "File > Save the images again (auto-save)", "Every window");
+            add(ctrl + "Shift+1", "Window > Diffraction mask", "Every window");
+            add(ctrl + "Shift+2", "Window > Real-space mask", "Every window");
+            add(ctrl + "/", "Help > Keyboard Shortcuts (this list)", "Every window");
+            add("F1", "Help > Quant4D Help", "Every window");
+            add("F5", "Update the images (Refresh)", "Every window");
+            add(ctrl + "F", "FFT of Region", "Image windows");
+            add("Delete", "Remove the selected annotation; a real-space selection returns to Full Image", "Image windows");
+            add("Delete", "Remove the selected mask (detector table focused)", "Custom Detectors");
+            add(ctrl + "+ / " + ctrl + "=", "Zoom in", "Image windows");
+            add(ctrl + "- / " + ctrl + "_", "Zoom out", "Image windows");
+            add("Home", "Show the whole image", "Image windows");
+            add("+ / -", "Line profile averaging width", "Line profile");
+            add("Escape", "Close the analysis window", "Analysis windows");
+            list = table(keys, actions, where, 'VariableNames', {'Key', 'Action', 'Where'});
+            list = unique(list, "rows", "stable");
+        end
+
+        function show_shortcuts(app)
+            % Help > Keyboard Shortcuts: a searchable list of every shortcut
+            if ~isempty(app.shortcuts_window) && isvalid(app.shortcuts_window)
+                figure(app.shortcuts_window)
+                return
+            end
+            list = shortcut_list(app);
+            fig = uifigure("Name", "Keyboard Shortcuts", "Position", [200 200 560 440], ...
+                           "Tag", "KeyboardShortcuts");
+            try quant4d.figureTheme(fig); catch; end
+            grid = uigridlayout(fig, [2 1], "RowHeight", {22, '1x'});
+            search = uieditfield(grid, "Placeholder", "Search shortcuts", "Tag", "ShortcutSearch");
+            tbl = uitable(grid, "Data", list, "ColumnWidth", {130, 'auto', 120}, ...
+                          "RowName", {}, "Tag", "ShortcutTable");
+            search.ValueChangingFcn = @(~, event) filter(event.Value);
+            search.ValueChangedFcn = @(source, ~) filter(source.Value);
+            fig.WindowKeyPressFcn = @(~, event) close_on_escape(event);
+            app.shortcuts_window = fig;
+
+            function filter(text)
+                text = lower(strtrim(string(text)));
+                if strlength(text) == 0
+                    tbl.Data = list;
+                    return
+                end
+                keep = contains(lower(list.Key), text) | contains(lower(list.Action), text) | ...
+                       contains(lower(list.Where), text);
+                tbl.Data = list(keep, :);
+            end
+            function close_on_escape(event)
+                if string(event.Key) == "escape"
+                    delete(fig)
+                end
+            end
+        end
+
+        function text = calibrated_text(app, id, x, y)
+            % Where image pixel (x, y) of window `id` is in physical units, as Python Quant4D's
+            % cursor readout (callbacks/readout.py): "" when that space is not calibrated.
+            %   diffraction: k=(kx, ky) mrad  |k|=... mrad  phi=...deg  d=... A (from the voltage)
+            %   real space : r=(x, y) unit (the scan position)
+            text = "";
+            id = string(id);
+            if isempty(app.core.dataset_parameters) || ~isfield(app.core.image_axes, id)
+                return
+            end
+            space = app.core.image_axes.(id).UserData.space;
+            if ~ismember(space, ["Diffraction" "Real"])
+                return
+            end
+            [per_pixel, units] = space_scale(app, space);
+            if isempty(per_pixel) || units == "px"
+                return
+            end
+            g = @(v) sprintf("%.4g", v);
+            if space == "Diffraction"
+                kx = (double(x) - app.TransBeamX.Value) * per_pixel;
+                ky = (double(y) - app.TransBeamY.Value) * per_pixel;
+                k = hypot(kx, ky);
+                text = "k=(" + g(kx) + ", " + g(ky) + ") mrad  |k|=" + g(k) + " mrad  φ=" + ...
+                       sprintf("%.1f", atan2d(ky, kx)) + "°";
+                kV = getfield_or(app.core.dataset_parameters, "kV", 0);
+                if k > 0 && ~isempty(kV) && kV > 0
+                    d = quant4d.electronWavelength(double(kV)) / (k * 1e-3);    % small angles: d = λ/θ
+                    text = text + "  d=" + g(d) + " Å";
+                end
+            else
+                [~, unitText] = quant4d.scanUnits(units);
+                text = "r=(" + g((double(x) - 1) * per_pixel) + ", " + g((double(y) - 1) * per_pixel) + ") " + unitText;
+            end
         end
     end
 

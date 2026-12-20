@@ -5,10 +5,15 @@ Keyboard shortcuts
 These shortcuts work from every `Quant4D` window: the main window, **Settings**,
 **Import**, **Save/Export** and the image windows.
 
+**Help > Keyboard Shortcuts** (Ctrl+/, ⌘/ on macOS) lists them all in a
+window with a search box; the menu shortcuts in it are read from the menus.
+
 =================  ===========================================
 Key                Action
 =================  ===========================================
+F1                 Open the help (**Help > Quant4D Help**)
 F5                 Update the images (as the Refresh button)
+Ctrl+/ (⌘/)        List the shortcuts (**Help > Keyboard Shortcuts**)
 Ctrl+O (⌘O)        Open the **Import** window (**File > Import Data**)
 Ctrl+S (⌘S)        Open the **Save/Export** window (**File > Save Images**)
 Ctrl+Q (⌘Q)        Quit, after a confirmation (**File > Quit**)

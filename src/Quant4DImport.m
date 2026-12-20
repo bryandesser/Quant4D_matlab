@@ -97,6 +97,114 @@ classdef Quant4DImport < matlab.apps.App
 
     methods (Access = public)
 
+        function apply_import_settings(app, imp)
+            % Fill the Import window in with the settings of an earlier import of the same file
+            % (the "import" part of the analysis state's dataset section; positions 0-based)
+            %
+            % Parameters:
+            %    app (Quant4DImport)
+            %    imp (struct) : axis_order, byte_order, data_type, offset, frame_header,
+            %                   frame_footer, detector, scan, sub_image, memory, kV, scan_step,
+            %                   scan_units, detector_part, scan_part
+            %
+            % Returns:
+            %    None
+
+            function fire(component, value)
+                % Set a field and run the Import window's update, as if the user had typed it
+                try
+                    component.Value = value;
+                catch
+                    return          % outside its limits or not one of its items: leave it
+                end
+                import_box_input(app, struct("Source", component, "Value", component.Value, ...
+                                             "EventName", "ValueChanged"))
+            end
+            function v = num(name, default)
+                v = default;
+                if isfield(imp, name) && ~isempty(imp.(name))
+                    v = double(imp.(name));
+                end
+            end
+            function v = txt(name, default)
+                v = default;
+                if isfield(imp, name) && ~isempty(imp.(name))
+                    v = string(imp.(name));
+                end
+            end
+
+            sub = txt("sub_image", "");
+            if strlength(sub) && any(strcmp(app.SubDataset.Items, sub))
+                app.SubDataset.Value = char(sub);
+                import_file_type(app, struct("Source", app.SubDataset, "Value", app.SubDataset.Value, ...
+                                             "EventName", "ValueChanged"))
+            end
+            dtype = quant4d.internal.stateNames("dtype", "fromJson", txt("data_type", "unknown"));
+            if any(strcmp(app.ImportDataType.ItemsData, dtype))
+                app.ImportDataType.Value = char(dtype);
+            end
+            if any(txt("byte_order", "") == ["l" "b"])
+                app.ImportByteOrder.Value = char(txt("byte_order", "l"));
+            end
+            if any(strcmp(app.ImportAxisOrder.ItemsData, txt("axis_order", "kr"))) || ...
+                    any(strcmp(app.ImportAxisOrder.Items, txt("axis_order", "kr")))
+                app.ImportAxisOrder.Value = char(txt("axis_order", "kr"));
+            end
+            app.DatasetOffset.Value = num("offset", app.DatasetOffset.Value);
+            app.DataHeader.Value = num("frame_header", app.DataHeader.Value);
+            app.DataFooter.Value = num("frame_footer", app.DataFooter.Value);
+            kV = num("kV", []);
+            if ~isempty(kV) && kV > 0
+                app.ImportVoltage.Value = kV;
+            end
+            units = quant4d.scanUnits(txt("scan_units", "pixels"));
+            if any(strcmp(app.ImportScanUnits.ItemsData, units)) || any(strcmp(app.ImportScanUnits.Items, units))
+                app.ImportScanUnits.Value = char(units);
+                if units ~= "pixels"
+                    app.ImportScanStep.Value = num("scan_step", app.ImportScanStep.Value);
+                end
+            end
+
+            % Sizes first (they reset the partial ranges), then the partial ranges
+            detector = reshape(num("detector", []), 1, []);
+            scan = reshape(num("scan", []), 1, []);
+            if numel(detector) == 2
+                app.ImportPixelsY.Value = detector(2);
+                fire(app.ImportPixelsX, detector(1))
+            end
+            if numel(scan) == 2
+                app.ImportFramesY.Value = scan(2);
+                fire(app.ImportFramesX, scan(1))
+            end
+            part = [];
+            if isfield(imp, "detector_part"), part = imp.detector_part; end
+            if isstruct(part) && ~isempty(part)
+                fire(app.ImportPartialPixels, true)
+                fire(app.DiffractionPartialImportPixelsDist, double(part.binning))
+                fire(app.DiffractionPartialImportXStart, double(part.start(1)) + 1)
+                fire(app.DiffractionPartialImportYStart, double(part.start(2)) + 1)
+                fire(app.DiffractionPartialImportX, double(part.size(1)))
+                fire(app.DiffractionPartialImportY, double(part.size(2)))
+            end
+            part = [];
+            if isfield(imp, "scan_part"), part = imp.scan_part; end
+            if isstruct(part) && ~isempty(part)
+                fire(app.ImportPartialFrames, true)
+                fire(app.RealPartialImportFramesDist, double(part.sampling))
+                fire(app.RealPartialImportXStart, double(part.start(1)) + 1)
+                fire(app.RealPartialImportYStart, double(part.start(2)) + 1)
+                fire(app.RealPartialImportX, double(part.size(1)))
+                fire(app.RealPartialImportY, double(part.size(2)))
+            end
+            memory = txt("memory", "Physical Memory");
+            fire(app.ImportByteOrder, app.ImportByteOrder.Value)     % also recomputes the memory choice
+            if app.MemoryType.Enable && any(strcmp(app.MemoryType.Items, memory))
+                fire(app.MemoryType, char(memory))
+            end
+            app.ImportSummary.Value = [reshape(string(app.ImportSummary.Value), [], 1); ""; ...
+                "Settings from the last import of this file were filled in."];
+        end
+
         function enabled_changed(app)
             % Enable/disable this window like the main window does
             %
@@ -908,6 +1016,19 @@ classdef Quant4DImport < matlab.apps.App
 
             % Further file info
             import_file_type(app, event)
+
+            % A file imported before, unchanged since: fill in the settings it was imported with
+            % (File > Open Recent; see quant4d.internal.recentFiles)
+            if new_file && isfile(app.ImportFilePath.Value)
+                try
+                    entry = quant4d.internal.recentFiles("remembered", app.ImportFilePath.Value);
+                    if ~isempty(entry)
+                        apply_import_settings(app, entry.import)
+                    end
+                catch problem
+                    warning("Quant4D:recentFiles", "Could not fill in the last import settings: %s", problem.message)
+                end
+            end
 
             app.update_import_buttons()
             if app.core.MainApp.Mode.Value == "Preview"

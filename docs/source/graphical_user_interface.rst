@@ -26,6 +26,13 @@ the user knows the file structure.
 * ``.mib`` file metadata are scanned for the relevant parameters. 
 * Calibrations stored in ``.dm3/.dm4`` files and in py4DSTEM EMD files are
   applied on import; see :ref:`calibration`.
+* **File > Open Recent** lists the last ten datasets imported. Choosing one
+  opens this window on it. When a file is selected that was imported before and
+  has not changed since (same size and modification time), the settings of that
+  import are filled in: data type, byte order, axis order, offset, header and
+  footer, sizes, partial-import ranges, memory, voltage and scan step. The
+  summary says so. **Clear Recent** empties the list. The list is shared by
+  every MATLAB session of the user (``getpref("Quant4D", "RecentFiles")``).
 
 Parameters
 ^^^^^^^^^^
@@ -279,6 +286,14 @@ upper righthand corner that allows the user to export (save, copy, or copy as
 vector graphic), query pixel intensities, pan, zoom in/out, and reset the field
 of view. Zoom also works from the keyboard (see :ref:`shortcuts`); pan by dragging.
 
+The data tip (the toolbar's pixel query) shows the pixel and its value, and
+where that pixel is in physical units once the space is calibrated: in
+diffraction windows the scattering vector from the beam centre,
+``k=(kx, ky) mrad  |k|=… mrad  φ=…°``, and the lattice spacing it corresponds to
+(``d=… Å``, from the accelerating voltage); in real-space windows the probe
+position in the scan step's units, ``r=(x, y) nm``. Positions count from the
+first pixel (0 there), as in the Python version.
+
 When the windows first open, they are placed beside the **Settings** window at
 the top of the screen: the diffraction windows in one column and the real-space
 windows in a second, each staggered behind the one before.
@@ -331,4 +346,4 @@ optionally be appended to the filename for convenience.
   (x\ :sub:`1`\, y\ :sub:`1`\) and the total number of pixels (X, Y).
 * **Real-space Partial Export**: real-space can be subsampled to reduce file 
   size; an ROI can be selected by changing the starting location
-  (x\ :sub:`1`\, y\ :sub:`1`\) and the total number of pixels (X, Y).
+  (x\ :sub:`1`\, y\ :sub:`1`\) and the total number of pixels (X, Y).

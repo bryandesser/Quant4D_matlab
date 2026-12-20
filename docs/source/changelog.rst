@@ -6,6 +6,15 @@ Changelog
 Unreleased
 ----------
 
+* **File > Open Recent** lists the last ten datasets. A file imported before,
+  and unchanged since, gets the settings of that import filled in.
+* **Help > Keyboard Shortcuts** (Ctrl+/) lists every shortcut, with a search box.
+* Data tips in calibrated image windows add the scattering vector (mrad), its
+  angle and the lattice spacing (Å) in diffraction, and the probe position in
+  scan units in real space.
+* ``Quant4D.capture_state`` / ``apply_state`` read and set the whole analysis
+  (calibration, detector settings, masks, ROI, display, windows) in the JSON
+  layout of the Python version, for sessions, undo and batch processing.
 * Interface parity with the Python version:
 
   * The toolbar mode menu appears once a dataset is loaded. Only the
