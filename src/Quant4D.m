@@ -8329,9 +8329,11 @@ classdef Quant4D < matlab.apps.App
             end
             uimenu(m.layouts, "Text", "Save Current Layout", "Separator", "on", ...
                 "MenuSelectedFcn", @(~,~) ask_layout_name(app));
-            del = uimenu(m.layouts, "Text", "Delete Layout", "Enable", ~isempty(names));
-            for name = reshape(names, 1, [])
-                uimenu(del, "Text", name, "MenuSelectedFcn", @(~,~) delete_layout(app, name));
+            if ~isempty(names)            % an empty submenu would be an entry that does nothing
+                del = uimenu(m.layouts, "Text", "Delete Layout");
+                for name = reshape(names, 1, [])
+                    uimenu(del, "Text", name, "MenuSelectedFcn", @(~,~) delete_layout(app, name));
+                end
             end
         end
     end
