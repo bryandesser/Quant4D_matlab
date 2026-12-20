@@ -8773,7 +8773,8 @@ classdef Quant4D < matlab.apps.App
                     outputs(end+1) = base + ".tif"; %#ok<AGROW>
                 end
                 if ismember("png", formats)
-                    imwrite(exporter.displayed_rgb(id), char(base + ".png"), exporter.png_metadata(id, text){:});
+                    meta = exporter.png_metadata(id, text);
+                    imwrite(exporter.displayed_rgb(id), char(base + ".png"), meta{:});
                     outputs(end+1) = base + ".png"; %#ok<AGROW>
                 end
             end

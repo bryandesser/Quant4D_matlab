@@ -438,7 +438,8 @@ classdef Quant4DExport < matlab.apps.App
                             save_annotated(app, id, [imgfile '.' char(app.AnnotFormat.Value)], ...
                                 app.SaveImageDPI.Value, export_options(app));
                         else
-                            imwrite(displayed_rgb(app, id), [imgfile '.png'], png_metadata(app, id, state){:})
+                            meta = png_metadata(app, id, state);
+                            imwrite(displayed_rgb(app, id), [imgfile '.png'], meta{:})
                         end
                     end
 
@@ -515,8 +516,9 @@ classdef Quant4DExport < matlab.apps.App
             row.Layout.Row = 4;
             row.Layout.Column = [1 2];
             uilabel(row, "Text", "Panel columns");
+            panel = last_panel(app);
             app.PanelColumns = uispinner(row, "Limits", [1 12], "RoundFractionalValues", "on", ...
-                                         "Value", quant4d.panelSpec(last_panel(app)).columns);
+                                         "Value", panel.columns);
             app.SavePanelButton = uibutton(row, "Text", "Save Figure Panel…", ...
                 "Tooltip", "Tile the selected images into one figure, labelled a, b, c, ...", ...
                 "ButtonPushedFcn", @(~,~) panel_dialog(app));
@@ -641,7 +643,8 @@ classdef Quant4DExport < matlab.apps.App
                     % print() refuses figures that hold UI components (R2025a+): export the axes
                     exportgraphics(ax, path, "Resolution", dpi);
                     if fmt == "png"
-                        imwrite(imread(path), path, png_metadata(app, id){:});
+                        meta = png_metadata(app, id);
+                        imwrite(imread(path), path, meta{:});
                     end
             end
         end

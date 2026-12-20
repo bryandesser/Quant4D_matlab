@@ -100,7 +100,8 @@ classdef FigureExportAppTest < q4dtest.AppTestCase
             path = fullfile(tc.TempDir, "panel.png");
             e.save_panel(path, spec);
             tc.verifyTrue(isfile(path));
-            tc.verifyEqual(e.last_panel().columns, 2);
+            panel = e.last_panel();
+            tc.verifyEqual(panel.columns, 2);
             tc.verifyError(@() e.build_panel(struct("ids", "Nope")), "Quant4D:panel");
         end
     end
