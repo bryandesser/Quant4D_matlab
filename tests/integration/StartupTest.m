@@ -221,7 +221,7 @@ classdef StartupTest < q4dtest.AppTestCase
 
         function quitAsksFirst(tc)
             app = tc.App;
-            q4dtest.dialogs("reset")
+            q4dtest.dialogs("reset");
             q4dtest.dialogs("queue", "quest", "Cancel");
             close(app.Quant4D_Fig);
             tc.verifyTrue(isvalid(app) && isvalid(app.Quant4D_Fig), "Cancel keeps the app open");
