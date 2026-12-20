@@ -1,0 +1,107 @@
+classdef FigureExportAppTest < q4dtest.AppTestCase
+    %FIGUREEXPORTAPPTEST  Annotated export: overlays, the analysis in the saved files, figure
+    %   panels (Python: tests/integration/test_figure_export.py).
+
+    methods (TestMethodSetup)
+        function load(tc)
+            tc.importSynthetic();
+            tc.showWindow(tc.App.ShowSaveWindow);
+            tc.App.core.ExportApp.SaveDirectoryPath.Value = char(tc.TempDir);
+            tc.App.core.images.Real = reshape(single(1:prod(tc.SCAN)), tc.SCAN);
+            tc.App.core.SettingsApp.plot_image(tc.event(tc.App.UpdateImages), "Real");
+            tc.App.core.ExportApp.SaveImageDPI.Value = 72;
+        end
+    end
+
+    methods (Test)
+        function controlsFollowTheAnnotatedChoice(tc)
+            e = tc.App.core.ExportApp;
+            tc.verifyNotEmpty(findobj(e.Save_Fig, "Tag", "AnnotatedExportBox"));
+            e.SaveImagePNG.Value = true;
+            e.SaveImageAnnotations.Value = false;
+            e.enable_annotated_controls();
+            tc.verifyEqual(string(e.OverlayLabel.Enable), "off");
+            e.SaveImageAnnotations.Value = true;
+            e.enable_annotated_controls();
+            tc.verifyEqual(string(e.AnnotFormat.Enable), "on");
+        end
+
+        function labelFields(tc)
+            f = tc.App.core.ExportApp.label_fields("Real");
+            for name = ["image" "mode" "inner" "outer" "unit" "date" "mrad_per_px"]
+                tc.verifyTrue(isfield(f, name), name);
+            end
+            tc.verifyEqual(f.mode, string(tc.App.Mode.Value));
+        end
+
+        function overlaysAreRemovedAfterSaving(tc)
+            e = tc.App.core.ExportApp;
+            ax = tc.App.core.image_axes.Real;
+            n = numel(ax.Children);
+            opts = struct("scale_bar", false, "wheel", true, "inset", true, "label", true, "template", "{mode}");
+            c = e.add_overlays("Real", opts);
+            tc.verifyNotEmpty(findobj(ax, "Tag", "ExportOverlay"));
+            delete(c);
+            tc.verifyEmpty(findobj(ax, "Tag", "ExportOverlay"));
+            tc.verifyEqual(numel(ax.Children), n);
+            f = fullfile(tc.TempDir, "annotated.png");
+            e.save_annotated("Real", f, 72, opts);
+            tc.verifyTrue(isfile(f));
+            tc.verifyEqual(numel(ax.Children), n);
+        end
+
+        function scaleBarSettingIsRestored(tc)
+            e = tc.App.core.ExportApp;
+            box = tc.App.core.component("RealScaleBar");
+            box.Value = false;
+            c = e.add_overlays("Real", struct("scale_bar", true));
+            delete(c);
+            tc.verifyFalse(box.Value);
+        end
+
+        function vectorFormats(tc)
+            e = tc.App.core.ExportApp;
+            for fmt = ["svg" "pdf"]
+                f = fullfile(tc.TempDir, "annotated." + fmt);
+                e.save_annotated("Real", f, 72, struct("label", true, "template", "{image}"));
+                tc.verifyTrue(isfile(f), fmt);
+            end
+        end
+
+        function pngAndTiffCarryTheAnalysis(tc)
+            e = tc.App.core.ExportApp;
+            e.SaveTabGroup.SelectedTab = e.SaveImagesTab;
+            e.SaveImageTIFF.Value = true;
+            e.SaveImagePNG.Value = true;
+            e.SaveImageAnnotations.Value = false;
+            e.SaveImageList.Value = {'Real'};
+            tc.uiPress(e.SaveExport);
+            items = string(e.SaveImageList.Items);
+            base = fullfile(tc.TempDir, items(string(e.SaveImageList.ItemsData) == "Real"));
+            info = imfinfo(base + ".png");
+            text = string({info.OtherText{:, 2}});
+            keys = string({info.OtherText{:, 1}});
+            state = jsondecode(char(text(keys == "Quant4D")));
+            tc.verifyEqual(state.schema_version, 1);
+            tc.verifyTrue(isfield(state, "annular"));
+            tiff = imfinfo(base + ".tif");
+            tc.verifyEqual(jsondecode(tiff.ImageDescription), state);
+        end
+
+        function panel(tc)
+            e = tc.App.core.ExportApp;
+            spec = struct("ids", ["Real" "Diffraction" "Nope"], "columns", 2, "dpi", 50);
+            f = e.build_panel(spec);
+            c = onCleanup(@() delete(f));
+            tiles = findobj(f, "Type", "axes");
+            tc.verifyNumElements(tiles, 2, "the missing image is left out");
+            labels = string(get(findobj(f, "Type", "text", "-regexp", "String", "^[ab]$"), "String"));
+            tc.verifyEqual(sort(labels), ["a"; "b"]);
+            path = fullfile(tc.TempDir, "panel.png");
+            e.save_panel(path, spec);
+            tc.verifyTrue(isfile(path));
+            tc.verifyEqual(e.last_panel().columns, 2);
+            tc.verifyError(@() e.build_panel(struct("ids", "Nope")), "Quant4D:panel");
+        end
+    end
+end

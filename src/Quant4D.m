@@ -8589,6 +8589,19 @@ classdef Quant4D < matlab.apps.App
     % Analysis state: capture and apply the whole analysis (sessions, undo, layouts, batch)
     methods (Access = public)
 
+        function v = app_version(~)
+            % The installed Quant4D version ("development version" when run from the source)
+            v = "development version";
+            try
+                info = matlab.addons.installedAddons;
+                k = find(info.Name == "Quant4D", 1);
+                if ~isempty(k)
+                    v = string(info.Version(k));
+                end
+            catch
+            end
+        end
+
         function state = capture_state(app, sections)
             % The app's analysis state as a struct, in the JSON schema shared with Python Quant4D
             % (callbacks/state.py): positions are 0-based pixels and frames, names are Python's
@@ -8852,18 +8865,6 @@ classdef Quant4D < matlab.apps.App
     end
 
     methods (Access = private)
-
-        function v = app_version(~)
-            v = "development version";
-            try
-                info = matlab.addons.installedAddons;
-                k = find(info.Name == "Quant4D", 1);
-                if ~isempty(k)
-                    v = string(info.Version(k));
-                end
-            catch
-            end
-        end
 
         function ds = capture_dataset_state(app)
             % Where the dataset came from and how it was imported

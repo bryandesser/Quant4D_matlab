@@ -6,6 +6,12 @@ Changelog
 Unreleased
 ----------
 
+* **Publication export**: annotated images can be PNG, SVG or PDF, with a
+  scale bar, the colour wheel (CoM phase), an inset of the detector mask and a
+  label from a template (``{mode} {inner}-{outer} {unit}, {voltage} kV``).
+  **Save Figure Panel** tiles the selected images into one labelled figure with
+  a shared scale bar. Saved PNGs and TIFFs carry the analysis that made them
+  (PNG text chunk ``Quant4D``, TIFF ImageDescription), as in Python Quant4D.
 * **Measure** and **Region Statistics** in the image windows' right-click
   menu: a line's calibrated length, direction and (in mrad) lattice spacing; a
   rectangle's pixel count, area, sum, mean, std, median, min and max. Both copy
