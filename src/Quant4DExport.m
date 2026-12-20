@@ -739,7 +739,7 @@ classdef Quant4DExport < matlab.apps.App
                     exportgraphics(f, path, "Resolution", spec.dpi);
                     if fmt == "png"
                         meta = {'Software', char("Quant4D " + app.core.MainApp.app_version()), ...
-                                'Quant4D panel', char(ascii_json(jsonencode(panel_json(spec))))};
+                                'Quant4DPanel', char(ascii_json(jsonencode(panel_json(spec))))};
                         state = state_text(app);
                         if strlength(state) > 0
                             meta = [meta {'Quant4D', char(state)}];

@@ -95,8 +95,8 @@ classdef FigureExportAppTest < q4dtest.AppTestCase
             c = onCleanup(@() delete(f));
             tiles = findobj(f, "Type", "axes");
             tc.verifyNumElements(tiles, 2, "the missing image is left out");
-            labels = string(get(findobj(f, "Type", "text", "-regexp", "String", "^[ab]$"), "String"));
-            tc.verifyEqual(sort(labels), ["a"; "b"]);
+            texts = string(get(findall(f, "Type", "text"), "String"));
+            tc.verifyEqual(sort(texts(ismember(texts, ["a" "b"]))), ["a"; "b"]);
             path = fullfile(tc.TempDir, "panel.png");
             e.save_panel(path, spec);
             tc.verifyTrue(isfile(path));

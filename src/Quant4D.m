@@ -2793,8 +2793,10 @@ classdef Quant4D < matlab.apps.App
                 % Function to kill the timer and keep windows disabled when
                 % progress windows is closed
 
-                stop(tmr);
-                delete(tmr);
+                if isvalid(tmr)          % a failed import may have deleted it already
+                    stop(tmr);
+                    delete(tmr);
+                end
                 app.enable_windows(false)
             end
         end

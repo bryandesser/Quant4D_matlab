@@ -70,6 +70,10 @@ classdef SessionAppTest < q4dtest.AppTestCase
             tc.importSynthetic();
             tc.chooseMode("Virtual Aperture");
             stop(tc.App.background_timers)          % the test takes the snapshots itself
+            % the timer may have recorded the mode change already: start the history here
+            h = tc.App.undo_history;
+            h.dataset = "";
+            tc.App.undo_history = h;
             settle = @() [tc.App.record_undo(), tc.App.record_undo()];
             settle(); settle();
             tc.verifyEqual(string(tc.App.session_menus.undo.Enable), "off");
