@@ -11,6 +11,7 @@ classdef ImageAnalysis < handle
         SourceImage
         ReadScale
         ReadMetadata
+        ReadVoltage
         SourceShape
         Listeners = event.listener.empty
         Plot
@@ -27,8 +28,18 @@ classdef ImageAnalysis < handle
     end
 
     methods
-        function tool = ImageAnalysis(ax, mode, image, readScale, readMetadata)
+        function tool = ImageAnalysis(ax, mode, image, readScale, readMetadata, readVoltage)
+            % mode: "Line Profile", "FFT of Region", "Measure" or "Region Statistics"
+            arguments
+                ax
+                mode (1,1) string
+                image
+                readScale
+                readMetadata
+                readVoltage = @() []
+            end
             tool.Mode = mode;
+            tool.ReadVoltage = readVoltage;
             tool.Source = ancestor(ax, "figure");
             tool.ReadScale = readScale;
             tool.ReadMetadata = readMetadata;
@@ -79,6 +90,39 @@ classdef ImageAnalysis < handle
             end
         end
 
+        function r = result(tool)
+            % The last result: the profile, the FFT, or the measurement / statistics and their rows
+            r = tool.Result;
+        end
+
+        function text = tableText(tool, sep)
+            % Measure / Region Statistics: the table as text, one "quantity<sep>value" per line
+            rows = tool.Result.rows;
+            text = strjoin(rows(:,1) + sep + rows(:,2), newline) + newline;
+        end
+
+        function copyTable(tool)
+            clipboard("copy", char(tool.tableText(sprintf('\t'))))
+        end
+
+        function exportTable(tool, path)
+            if nargin < 2
+                [file, folder] = uiputfile('*.csv', "Save " + tool.Mode);
+                if isequal(file, 0) || ~isvalid(tool)
+                    return
+                end
+                path = fullfile(folder, file);
+            end
+            fid = fopen(path, "w", "n", "UTF-8");
+            if fid < 0
+                uialert(tool.Figure, "Cannot write " + path, "Export failed")
+                return
+            end
+            closer = onCleanup(@() fclose(fid));
+            fprintf(fid, '# Quant4D %s of %s\n', lower(tool.Mode), tool.Source.Name);
+            fprintf(fid, '%s', tool.tableText(","));
+        end
+
         function delete(tool)
             if tool.Closing
                 return
@@ -113,6 +157,18 @@ classdef ImageAnalysis < handle
                 KeyPressFcn=@(~,event) tool.key(event));
             view = uigridlayout(tool.Figure, [3 1]);
             view.RowHeight = {'1x', 26, 25};
+            if tool.isMeasure()
+                % a table of quantities (Measure, Region Statistics)
+                tool.Figure.Position(3:4) = [380 330];
+                tool.Plot = uitable(view, ColumnName={'Quantity', 'Value'}, RowName={}, ...
+                    ColumnWidth={'1x', 150}, Tag="MeasureTable");
+                bar = uigridlayout(view, [1 3], Padding=[0 0 0 0], ColumnWidth={'1x' 70 80});
+                uilabel(bar, Text="");
+                uibutton(bar, Text="Copy", ButtonPushedFcn=@(~,~) tool.copyTable());
+                uibutton(bar, Text="CSV…", ButtonPushedFcn=@(~,~) tool.exportTable());
+                tool.Controls.Info = uilabel(view);
+                return
+            end
             tool.Axes = uiaxes(view);
             if tool.Mode == "Line Profile"
                 bar = uigridlayout(view, [1 6], Padding=[0 0 0 0], ...
@@ -174,6 +230,14 @@ classdef ImageAnalysis < handle
                 tool.ROI = drawline(ax, Position=endpoints, Color=color, Tag="LineProfileROI");
                 tool.ProfileArrow = patch(ax, NaN(1,3), NaN(1,3), color, ...
                     EdgeColor="none", PickableParts="none", HitTest="off", Tag="LineProfileArrow");
+            elseif tool.Mode == "Measure"
+                halfLength = max(0.5, extent(1)/4);
+                tool.ROI = drawline(ax, Position=center + [-halfLength 0; halfLength 0], ...
+                    Color=[1 0.84 0.31], Tag="MeasureROI");
+            elseif tool.Mode == "Region Statistics"
+                roiSize = max(2, floor(min(extent)/4))*[1 1];
+                tool.ROI = drawrectangle(ax, Position=[center-roiSize/2 roiSize], ...
+                    Rotatable=true, Color=[1 0.84 0.31], Tag="RegionStatsROI");
             else
                 roiSize = min(extent, max(8, floor(extent/2)));
                 tool.ROI = drawrectangle(ax, Position=[center-roiSize/2 roiSize], ...
@@ -185,7 +249,7 @@ classdef ImageAnalysis < handle
             if tool.Closing || tool.Adjusting
                 return
             end
-            if tool.Mode == "Line Profile" && any(string(tool.Source.CurrentModifier) == "shift") && ...
+            if ismember(tool.Mode, ["Line Profile" "Measure"]) && any(string(tool.Source.CurrentModifier) == "shift") && ...
                     ~isempty(event.PreviousPosition) && ~isempty(event.CurrentPosition)
                 position = event.CurrentPosition;
                 unchanged = all(position == event.PreviousPosition, 2);
@@ -220,7 +284,9 @@ classdef ImageAnalysis < handle
                 delete(tool)
                 return
             end
-            if tool.Mode == "Line Profile"
+            if tool.isMeasure()
+                tool.updateMeasure(position)
+            elseif tool.Mode == "Line Profile"
                 if final
                     delta = position(2,:) - position(1,:);
                     lengthPx = hypot(delta(1), delta(2));
@@ -263,6 +329,54 @@ classdef ImageAnalysis < handle
                     "rotation_deg", rotation, "periodic_hann", hann, "subtract_mean", removeMean));
                 tool.renderFFT()
             end
+        end
+
+        function tf = isMeasure(tool)
+            tf = ismember(tool.Mode, ["Measure" "Region Statistics"]);
+        end
+
+        function updateMeasure(tool, position)
+            % The table of Measure (a line) or Region Statistics (a rectangle); positions are shown
+            % 0-based, as in the Python version and the session files
+            [scale, units] = tool.ReadScale();
+            if isempty(scale) || string(units) == "px"
+                scale = 1;
+                units = "px";
+            end
+            units = string(units);
+            fmt = @(v) string(sprintf('%.6g', v));
+            if tool.Mode == "Measure"
+                p = position - 1;
+                r = quant4d.measureLine(p(1,:), p(2,:), scale, units, tool.ReadVoltage());
+                rows = ["Start x, y (px)", sprintf('%.2f, %.2f', p(1,1), p(1,2));
+                        "End x, y (px)",   sprintf('%.2f, %.2f', p(2,1), p(2,2));
+                        "Δx (px)", fmt(r.dx); "Δy (px)", fmt(r.dy); "Length (px)", fmt(r.length_px)];
+                if isfield(r, "length")
+                    rows = [rows; "Length (" + units + ")", fmt(r.length);
+                            "Δx, Δy (" + units + ")", fmt(r.dx*scale) + ", " + fmt(r.dy*scale)];
+                end
+                rows = [rows; "Angle (°, from +x towards +y)", fmt(r.angle_deg)];
+                if isfield(r, "d_A")
+                    rows = [rows; "d = λ/θ (Å)", fmt(r.d_A)];
+                end
+                tool.Result = struct("measure", r, "rows", rows);
+            else
+                center = position(1:2) + position(3:4)/2 - 1;
+                rotation = -tool.ROI.RotationAngle;
+                mask = quant4d.rectMask(tool.SourceShape, center, position(3:4), rotation);
+                st = quant4d.regionStats(tool.SourceImage, mask);
+                rows = ["Centre x, y (px)", sprintf('%.2f, %.2f', center(1), center(2));
+                        "Width × height (px)", sprintf('%.2f × %.2f', position(3), position(4));
+                        "Rotation (°)", fmt(rotation); "Pixels", fmt(st.pixels)];
+                if units ~= "px"
+                    rows = [rows; "Area (" + units + "²)", fmt(st.pixels*scale^2)];
+                end
+                for name = ["sum" "mean" "std" "median" "min" "max"]
+                    rows = [rows; upper(extractBefore(name, 2)) + extractAfter(name, 1), fmt(st.(name))]; %#ok<AGROW>
+                end
+                tool.Result = struct("stats", st, "rows", rows);
+            end
+            tool.Plot.Data = table(rows(:,1), rows(:,2), 'VariableNames', {'Quantity', 'Value'});
         end
 
         function updateProfileAnnotation(tool, position, width)

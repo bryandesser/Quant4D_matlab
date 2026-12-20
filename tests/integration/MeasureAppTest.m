@@ -1,0 +1,55 @@
+classdef MeasureAppTest < q4dtest.AppTestCase
+    %MEASUREAPPTEST  Measure and Region Statistics in the image windows' right-click menu, and
+    %   the median/min choices of the diffraction window's pattern list
+    %   (Python: tests/integration/test_measure_tools.py).
+
+    methods (TestMethodSetup)
+        function load(tc)
+            tc.importSynthetic();
+        end
+    end
+
+    methods (Test)
+        function menuHasTheTools(tc)
+            menu = tc.App.core.image_axes.Diffraction.ContextMenu;
+            tc.verifyNotEmpty(findobj(menu, Tag="Measure"));
+            tc.verifyNotEmpty(findobj(menu, Tag="RegionStats"));
+        end
+
+        function measureALine(tc)
+            tc.App.open_image_analysis("Diffraction", "Measure");
+            tool = tc.App.core.analysis.Diffraction.Measure;
+            tool.ROI.Position = [5 5; 11 13];                    % 1-based: 6 x 8 px
+            tool.refresh(tc.App.analysis_image("Diffraction"), true);     % as a move of the line does
+            r = tool.result();
+            tc.verifyEqual(r.measure.length_px, 10, "AbsTol", 1e-9);
+            tc.verifySubstring(char(tool.tableText(sprintf('\t'))), sprintf('Length (px)\t10'));
+            delete(tool)
+            tc.verifyFalse(isvalid(tool));
+        end
+
+        function regionStatisticsAndCsv(tc)
+            tc.App.open_image_analysis("Diffraction", "Region Statistics");
+            tool = tc.App.core.analysis.Diffraction.RegionStatistics;
+            r = tool.result();
+            image = tc.App.analysis_image("Diffraction");
+            p = tool.ROI.Position;
+            mask = quant4d.rectMask(size(image), p(1:2) + p(3:4)/2 - 1, p(3:4), -tool.ROI.RotationAngle);
+            tc.verifyEqual(r.stats.pixels, nnz(mask));
+            tc.verifyEqual(r.stats.mean, mean(double(image(mask))), "AbsTol", 1e-9);
+            path = fullfile(tc.TempDir, "stats.csv");
+            tool.exportTable(path);
+            text = fileread(path);
+            tc.verifySubstring(text, 'Mean,');
+            tc.verifySubstring(text, 'Pixels,');
+        end
+
+        function patternListHasMedianAndMin(tc)
+            items = string(tc.App.diffraction_dropdown.Items);
+            tc.verifyTrue(all(ismember(["median" "min"], items)));
+            tc.App.configure_pattern_modes(true);           % a point ROI: one frame
+            tc.verifyFalse(any(ismember(["median" "min"], string(tc.App.diffraction_dropdown.Items))));
+            tc.App.configure_pattern_modes(false);
+        end
+    end
+end

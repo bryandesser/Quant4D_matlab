@@ -1779,7 +1779,8 @@ classdef Quant4D < matlab.apps.App
             end
             ax = app.core.image_axes.(id);
             tools.(kind) = quant4d.ImageAnalysis(ax, mode, image, ...
-                @() space_scale(app, ax.UserData.space), @() analysis_provenance(app, id));
+                @() space_scale(app, ax.UserData.space), @() analysis_provenance(app, id), ...
+                @() getfield_or(app.core.dataset_parameters, "kV", []));
             tool = tools.(kind);
             tool.Figure.WindowKeyPressFcn = @(fig, event) shortcut_key(app, fig, event);
             app.core.analysis.(id) = tools;
@@ -1789,6 +1790,8 @@ classdef Quant4D < matlab.apps.App
             available = app.core.enabled && ~isempty(analysis_image(app, id));
             set(findobj(menu, "Tag", "LineProfile"), "Enable", available)
             set(findobj(menu, "Tag", "RegionFFT"), "Enable", available)
+            set(findobj(menu, "Tag", "Measure"), "Enable", available)
+            set(findobj(menu, "Tag", "RegionStats"), "Enable", available)
             set(findobj(menu, "Tag", "ResetImageView"), "Enable", ~isempty(app.core.data))
             roi = findobj(menu, "Tag", "DeleteRealROI");
             if ~isempty(roi)
@@ -3821,9 +3824,9 @@ classdef Quant4D < matlab.apps.App
             % Dropdown on the diffraction window, top left: how the patterns in the
             % real-space ROI are combined (sum, mean, max, std, ...)
             app.diffraction_dropdown = uidropdown(app.core.figures.Diffraction, ...
-                "Items", {'sum', 'mean', 'max', 'std', 'sqrt', 'ln', 'log10'}, ...
+                "Items", {'sum', 'mean', 'median', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'}, ...
                 "Value", 'mean', ...
-                "Tooltip", "Set how patterns are combined in real space. NOTE: max() and std() can be significantly slower when interactiving with a real space ROI!", ...
+                "Tooltip", "Set how patterns are combined in real space. NOTE: median(), max(), min() and std() can be significantly slower when interacting with a real space ROI!", ...
                 "ValueChangedFcn", @app.move_real_ROI, ...
                 "Position", [0, app.core.figures.Diffraction.Position(4) - 22, 65, 22]);
 
@@ -4034,6 +4037,10 @@ classdef Quant4D < matlab.apps.App
                         MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "Line Profile"));
                     uimenu(menu, Text="FFT of Region", Tag="RegionFFT", ...
                         MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "FFT of Region"));
+                    uimenu(menu, Text="Measure", Tag="Measure", ...
+                        MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "Measure"));
+                    uimenu(menu, Text="Region Statistics", Tag="RegionStats", ...
+                        MenuSelectedFcn=@(~,~) open_image_analysis(app, id, "Region Statistics"));
                     if space == "Real"
                         uimenu(menu, Text="Delete Real-space ROI", Tag="DeleteRealROI", ...
                             MenuSelectedFcn=@(~,~) mock_UI_callbacks(app, app.RealROIShape, "full"));
@@ -4722,7 +4729,7 @@ classdef Quant4D < matlab.apps.App
 
         function configure_pattern_modes(app, singleFrame)
             dropdown = app.diffraction_dropdown;
-            allModes = {'sum', 'mean', 'max', 'std', 'sqrt', 'ln', 'log10'};
+            allModes = {'sum', 'mean', 'median', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'};
             pointModes = {'sum', 'sqrt', 'ln', 'log10'};
             mode = dropdown.Value;
             if singleFrame && ~isequal(dropdown.Items, pointModes)

@@ -6,6 +6,12 @@ Changelog
 Unreleased
 ----------
 
+* **Measure** and **Region Statistics** in the image windows' right-click
+  menu: a line's calibrated length, direction and (in mrad) lattice spacing; a
+  rectangle's pixel count, area, sum, mean, std, median, min and max. Both copy
+  their table or save it as CSV.
+* The diffraction window's pattern list adds **median** and **min** (greyed
+  out for a point ROI, as mean, max and std).
 * **Sessions**: **File > Save Session** / **Open Session** keep the whole
   analysis in a ``.q4d.json`` file with the dataset's path and import
   settings; opening one imports the dataset if needed. The Python version uses

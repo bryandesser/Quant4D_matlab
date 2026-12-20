@@ -1,11 +1,12 @@
 .. _analysis_tools:
 
-Line profiles and region FFTs
-=============================
+Line profiles, region FFTs and measurements
+===========================================
 
-Right-click an image and choose **Line Profile** or **FFT of Region**.
+Right-click an image and choose **Line Profile**, **FFT of Region**,
+**Measure** or **Region Statistics**.
 The tools use the numerical image before display contrast, gamma, or
-colour mapping. An image can have one profile and one FFT open together.
+colour mapping. An image can have one of each tool open together.
 Choose an open tool again to bring its window forward.
 
 Line profile
@@ -40,6 +41,33 @@ on the spectrum to read the frequency components, radius, angle in the
 rectangle frame, and spacing where the signal supports it. Frequency
 uses cycles per pixel unless the real-space source has an enabled
 physical calibration.
+
+Measure
+-------
+
+Right-click an image and choose **Measure**. Move the line or either end;
+Shift snaps it to 45-degree steps, as the line profile. The window gives
+the end points (zero-based pixels, as in the Python version), Δx, Δy and
+the length in pixels. Once the image is calibrated it also gives the
+length and Δx, Δy in its units (nm, mrad, ...). The direction is in degrees
+from +x towards +y, which points down as in the image. On a diffraction
+pattern in mrad, ``d = λ/θ`` is the lattice spacing whose reflection lies
+that far from the centre (λ from the accelerating voltage).
+
+Region Statistics
+-----------------
+
+Right-click an image and choose **Region Statistics**. Move, resize or
+rotate the rectangle. The window gives its centre, size and rotation and the
+number of pixels whose centres are inside. Along each of the rectangle's
+axes the start edge is inside and the end edge outside, so an n-pixel-wide
+rectangle takes n pixel centres. With a calibration, the window also gives
+the area. It gives the sum, mean, standard deviation (N − 1), median,
+minimum and maximum of the image there. Pixels that are not finite are left
+out.
+
+Both windows have **Copy** (tab-separated, for a spreadsheet) and **CSV…**.
+They give the same numbers as the Python version.
 
 Analysis exports
 ----------------
