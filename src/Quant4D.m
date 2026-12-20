@@ -7901,6 +7901,582 @@ classdef Quant4D < matlab.apps.App
         end
     end
 
+    % Analysis state: capture and apply the whole analysis (sessions, undo, layouts, batch)
+    methods (Access = public)
+
+        function state = capture_state(app, sections)
+            % The app's analysis state as a struct, in the JSON schema shared with Python Quant4D
+            % (callbacks/state.py): positions are 0-based pixels and frames, names are Python's
+            % (quant4d.internal.stateNames).
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    sections (string) : the sections to read; all by default ("calibration" "mode"
+            %        "annular" "virtual" "custom" "roi" "display" "windows")
+            %
+            % Returns:
+            %    state (struct) : schema_version, app, dataset and the sections asked for
+            arguments
+                app
+                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
+            end
+            state = struct("schema_version", 1, "app", "Quant4D (MATLAB)", "app_version", app_version(app));
+            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
+                return
+            end
+            state.dataset = capture_dataset_state(app);
+            for name = sections
+                switch name
+                    case "calibration"
+                        d = app.core.dataset_parameters;
+                        bandpass = [];
+                        if isfield(app.core.common_parameters, "bandpass")
+                            bandpass = app.core.common_parameters.bandpass;
+                        end
+                        state.calibration = struct( ...
+                            "beam_centre_px", [app.TransBeamX.Value app.TransBeamY.Value] - 1, ...
+                            "beam_radius_px", app.TransBeamR.Value, ...
+                            "convergence_mrad", app.Alpha.Value, "mrad_per_px", app.mradPx.Value, ...
+                            "ring_step_mrad", app.AnnularStep.Value, "kV", getfield_or(d, "kV", []), ...
+                            "scan_step", getfield_or(d, "scan_step", []), ...
+                            "scan_units", getfield_or(d, "scan_units", ""), ...
+                            "bandpass", bandpass, "bandpass_units", "px");
+                    case "mode"
+                        state.mode = quant4d.internal.stateNames("mode", "toJson", string(app.Mode.Value));
+                    case "annular"
+                        r = app.AnnularRadiusRange.Value;
+                        state.annular = struct("inner_px", r(1), "outer_px", r(2), ...
+                            "ring_width_px", app.AnnularStep.Value/max(app.mradPx.Value, eps), ...
+                            "segments", app.NSeg.Value, "rungs", app.NRung.Value, ...
+                            "rotation_deg", app.DetectorRotationSlider.Value, ...
+                            "scan_dir_deg", mod(app.ScanDirectionSlider.Value, 360), ...
+                            "scan_y_flip", logical(app.FlipScanDirectionY.Value), ...
+                            "scan_dir_unlocked", logical(app.ScanDirectionLock.Value));
+                    case "virtual"
+                        c = app.core.common_parameters.virtual_aperture_center;
+                        if ~isempty(c)
+                            c = double(c) - 1;
+                        end
+                        state.virtual = struct("centre_px", c, "radius_px", app.VirtualApertureR.Value, ...
+                            "symmetry", double(app.VirtualApertureSymmetry.Value), ...
+                            "invert", logical(app.VirtualApertureInvert.Value), ...
+                            "mirror", logical(app.VirtualApertureMirror.Value), ...
+                            "mirror_angle_deg", app.VirtualApertureMirrorRotation.Value, ...
+                            "rotation_step", double(app.VirtualApertureRotationStep.Value));
+                    case "custom"
+                        state.custom = capture_custom_state(app);
+                    case "roi"
+                        g = real_roi_geometry(app);
+                        if ~isempty(g)
+                            g.center = g.center - 1;
+                            if isfield(g, "vertices")
+                                g.vertices = g.vertices - 1;
+                            end
+                        end
+                        fileMask = [];
+                        if string(app.RealROIShape.Value) == "file" && isfield(app.core.images, "RealROIFile")
+                            fileMask = app.core.images.RealROIFile;
+                        end
+                        state.roi = struct("shape", string(app.RealROIShape.Value), ...
+                            "invert", logical(app.RealROIInvert.Value), "geometry", g, ...
+                            "pattern", string(app.diffraction_dropdown.Value), "file_mask", fileMask);
+                    case "display"
+                        disp = struct();
+                        for id = reshape(app.core.ui_groups.image_id, 1, [])
+                            u = app.core.image_axes.(id).UserData;
+                            entry = struct("cmap", getfield_or(u, "colormap", "gray"), ...
+                                "invert", logical(getfield_or(u, "invert", false)), ...
+                                "maskOpa", getfield_or(u, "mask_opacity", 0), ...
+                                "brightness", getfield_or(u, "brightness", 50), ...
+                                "contrast", getfield_or(u, "contrast", 50), ...
+                                "gamma", getfield_or(u, "gamma", 1), ...
+                                "vecField", double(getfield_or(u, "vector_field", 0)));
+                            color = getfield_or(u, "vector_color", []);
+                            if numel(color) == 3
+                                entry.vecColor = sprintf("#%02x%02x%02x", round(255*color));
+                            end
+                            disp.(quant4d.internal.stateNames("image", "toJson", id)) = entry;
+                        end
+                        state.display = disp;
+                    case "windows"
+                        state.windows = capture_window_state(app);
+                end
+            end
+        end
+
+        function apply_state(app, state, sections)
+            % Set the app from an analysis state (see capture_state), then update the images.
+            %
+            % The dataset is not loaded here: the state is applied to the dataset that is open, which
+            % must have the detector size the state was made for.  Custom masks are restored for
+            % Circle, Polygon and Math types (other types are listed in a warning and skipped).
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    state (struct) : an analysis state (quant4d.internal.stateJson("decode", text))
+            %    sections (string) : the sections to set; by default all the state has
+            %
+            % Raises:
+            %    Quant4D:state : no dataset, another detector size, or an unknown mode
+            arguments
+                app
+                state struct
+                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
+            end
+            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
+                error("Quant4D:state", "Import a dataset first")
+            end
+            state = quant4d.internal.migrateState(state);
+            check_state_shape(app, state)
+            sections = sections(arrayfun(@(s) isfield(state, s) && ~isempty(state.(s)), sections));
+            geometry = ["calibration" "mode" "annular" "virtual" "custom" "roi"];
+
+            if ismember("calibration", sections)
+                c = state.calibration;
+                set_if(app.Alpha, getfield_or(c, "convergence_mrad", []))
+                r = getfield_or(c, "beam_radius_px", []);
+                if ~isempty(r)
+                    app.TransBeamR.Limits(2) = max(app.TransBeamR.Limits(2), r);
+                    app.TransBeamR.Value = r;
+                    app.TransBeamRSpinner.Value = r;
+                end
+                b = getfield_or(c, "beam_centre_px", []);
+                if numel(b) == 2
+                    app.TransBeamX.Value = clip(b(1) + 1, app.TransBeamX.Limits(1), app.TransBeamX.Limits(2));
+                    app.TransBeamY.Value = clip(b(2) + 1, app.TransBeamY.Limits(1), app.TransBeamY.Limits(2));
+                end
+                set_if(app.AnnularStep, getfield_or(c, "ring_step_mrad", []))
+                kV = getfield_or(c, "kV", []);
+                if ~isempty(kV)
+                    app.core.dataset_parameters.kV = kV;
+                end
+                step = getfield_or(c, "scan_step", []);
+                units = getfield_or(c, "scan_units", "");
+                if ~isempty(step) && strlength(string(units)) > 0
+                    app.core.dataset_parameters.scan_step = step;
+                    app.core.dataset_parameters.scan_units = string(units);
+                    app.core.dataset_parameters.scan_step_file = step/max(1, getfield_or(app.core.dataset_parameters, "frames_sampling", 1));
+                end
+                band = getfield_or(c, "bandpass", []);
+                if numel(band) == 2
+                    app.core.common_parameters.bandpass = reshape(band, 1, 2);
+                end
+                app.core.common_parameters.transmitted_beam_init = true;   % first-visit defaults must not replace the state's radii
+                transmitted_beam_callbacks(app, struct("Source", app.TransBeamX, "EventName", "ValueChanged", "Value", app.TransBeamX.Value))
+            end
+            if ismember("annular", sections)
+                a = state.annular;
+                lim = app.AnnularRadiusRange.Limits;
+                radii = sort(clip([getfield_or(a, "inner_px", 0) getfield_or(a, "outer_px", lim(2))], lim(1), lim(2)));
+                app.AnnularRadiusRange.Value = radii;
+                set_if(app.NSeg, getfield_or(a, "segments", []))
+                set_if(app.NRung, getfield_or(a, "rungs", []))
+                set_if(app.DetectorRotationSlider, getfield_or(a, "rotation_deg", []))
+                set_if(app.DetectorRotationSpinner, getfield_or(a, "rotation_deg", []))
+                sd = getfield_or(a, "scan_dir_deg", []);
+                if ~isempty(sd)
+                    sd = mod(sd, 360);
+                    if sd > app.ScanDirectionSlider.Limits(2)       % a slider of -180..180
+                        sd = sd - 360;
+                    end
+                    app.ScanDirectionSlider.Value = sd;
+                    app.ScanDirectionSpinner.Value = sd;
+                end
+                app.FlipScanDirectionY.Value = logical(getfield_or(a, "scan_y_flip", false));
+                app.ScanDirectionLock.Value = logical(getfield_or(a, "scan_dir_unlocked", app.ScanDirectionLock.Value));
+                app.core.common_parameters.com_radius_init = true;            % CoM must not reset the inner radius
+                app.core.common_parameters.scan_direction_initialized = true; % nor auto-align the scan direction
+            end
+            if ismember("virtual", sections)
+                v = state.virtual;
+                c = getfield_or(v, "centre_px", []);
+                if numel(c) == 2
+                    app.core.common_parameters.virtual_aperture_center = reshape(c, 1, 2) + 1;
+                end
+                set_if(app.VirtualApertureR, getfield_or(v, "radius_px", []))
+                sym = getfield_or(v, "symmetry", []);
+                if ~isempty(sym) && ismember(sym, app.VirtualApertureSymmetry.ItemsData)
+                    app.VirtualApertureSymmetry.Value = sym;
+                end
+                app.VirtualApertureInvert.Value = logical(getfield_or(v, "invert", false));
+                app.VirtualApertureMirror.Value = logical(getfield_or(v, "mirror", false));
+                set_if(app.VirtualApertureMirrorRotation, getfield_or(v, "mirror_angle_deg", []))
+                set_if(app.VirtualApertureMirrorRotationSpinner, getfield_or(v, "mirror_angle_deg", []))
+                stepValue = getfield_or(v, "rotation_step", []);
+                if ~isempty(stepValue) && ismember(double(stepValue), app.VirtualApertureRotationStep.ItemsData)
+                    app.VirtualApertureRotationStep.Value = double(stepValue);
+                end
+            end
+            if ismember("mode", sections)
+                mode = quant4d.internal.stateNames("mode", "fromJson", string(state.mode));
+                if ~ismember(mode, string(app.Mode.ItemsData))
+                    error("Quant4D:state", "Unknown detector mode %s", state.mode)
+                end
+                mock_UI_callbacks(app, app.Mode, mode)      % draws the mode from the values set above
+            elseif any(ismember(["calibration" "annular" "virtual"], sections))
+                mock_UI_callbacks(app, app.Mode)
+            end
+            if ismember("custom", sections)
+                apply_custom_state(app, state.custom)
+            end
+            if ismember("roi", sections)
+                apply_roi_state(app, state.roi)
+            end
+            if ismember("display", sections)
+                apply_display_state(app, state.display)
+            end
+            if ismember("windows", sections)
+                apply_window_state(app, state.windows)
+            end
+            if any(ismember(geometry, sections))
+                mock_UI_callbacks(app, app.UpdateImages)
+            end
+        end
+
+        function set_real_roi_geometry(app, g)
+            % Set the real-space ROI from numbers (1-based frames, as real_roi_geometry returns them),
+            % then update as a drag would
+            typ = string(app.RealROIShape.Value);
+            if ~isfield(app.core.annotations, "RealROI") || ~isfield(app.core.annotations.RealROI, "Real") || isempty(g)
+                return
+            end
+            roi = app.core.annotations.RealROI.Real;
+            if isempty(roi) || ~isvalid(roi)
+                return
+            end
+            s = real_roi_rotation_sign(app);
+            switch typ
+                case "point"
+                    roi.Position = round(reshape(g.center, 1, 2));
+                case "rectangle"
+                    sz = max(reshape(g.size, 1, 2), 1e-3);
+                    roi.Position = [reshape(g.center, 1, 2) - sz/2, sz];
+                    roi.RotationAngle = mod(s*getfield_or(g, "angle", 0), 360);
+                case "ellipse"
+                    roi.Center = reshape(g.center, 1, 2);
+                    roi.SemiAxes = max(reshape(g.size, 1, 2), 2e-3)/2;
+                    roi.RotationAngle = mod(s*getfield_or(g, "angle", 0), 360);
+                case "poly"
+                    roi.Position = reshape(g.vertices, [], 2);
+                otherwise
+                    return
+            end
+            move_real_ROI(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+            refresh_real_roi_numbers(app)
+        end
+    end
+
+    methods (Access = private)
+
+        function v = app_version(~)
+            v = "development version";
+            try
+                info = matlab.addons.installedAddons;
+                k = find(info.Name == "Quant4D", 1);
+                if ~isempty(k)
+                    v = string(info.Version(k));
+                end
+            catch
+            end
+        end
+
+        function ds = capture_dataset_state(app)
+            % Where the dataset came from and how it was imported
+            d = app.core.dataset_parameters;
+            path = string(getfield_or(d, "file_path", ""));
+            info = dir(path);
+            sizeBytes = []; mtime = [];
+            if isscalar(info)
+                sizeBytes = info.bytes;
+                mtime = posixtime(datetime(info.datenum, "ConvertFrom", "datenum", "TimeZone", "local"));
+            end
+            pixels = reshape(double(getfield_or(d, "n_pixels_total", [0 0])), 1, []);
+            frames = reshape(double(getfield_or(d, "n_frames_total", [0 0])), 1, []);
+            pxStart = reshape(double(getfield_or(d, "pixels_start", [1 1])), 1, []) - 1;
+            frStart = reshape(double(getfield_or(d, "frames_start", [1 1])), 1, []) - 1;
+            nPx = reshape(double(getfield_or(d, "n_pixels", pixels)), 1, []);
+            nFr = reshape(double(getfield_or(d, "n_frames", frames)), 1, []);
+            binning = double(getfield_or(d, "pixels_binning", 1));
+            sampling = double(getfield_or(d, "frames_sampling", 1));
+            detectorPart = [];
+            if any(pxStart ~= 0) || ~isequal(nPx, pixels) || binning ~= 1
+                detectorPart = struct("start", pxStart, "size", nPx, "binning", binning);
+            end
+            scanPart = [];
+            if any(frStart ~= 0) || ~isequal(nFr, frames) || sampling ~= 1
+                scanPart = struct("start", frStart, "size", nFr, "sampling", sampling);
+            end
+            axisOrder = "kr";
+            if ~isempty(app.core.ImportApp) && isvalid(app.core.ImportApp)
+                axisOrder = string(app.core.ImportApp.ImportAxisOrder.Value);   % (not kept in dataset_parameters)
+            end
+            imp = struct("axis_order", axisOrder, ...
+                "byte_order", string(getfield_or(d, "byte_orer", "l")), ...
+                "data_type", quant4d.internal.stateNames("dtype", "toJson", string(getfield_or(d, "data_type", "single"))), ...
+                "offset", getfield_or(d, "offset", 0), "frame_header", getfield_or(d, "header", 0), ...
+                "frame_footer", getfield_or(d, "footer", 0), "detector", pixels, "scan", frames, ...
+                "sub_image", string(getfield_or(d, "subimage", "")), ...
+                "memory", string(getfield_or(d, "memory_type", "Physical Memory")), ...
+                "kV", getfield_or(d, "kV", []), "scan_step", getfield_or(d, "scan_step_file", 1), ...
+                "scan_units", string(getfield_or(d, "scan_units", "pixels")), ...
+                "detector_part", detectorPart, "scan_part", scanPart);
+            ds = struct("path", path, "size_bytes", sizeBytes, "mtime", mtime, "import", imp);
+        end
+
+        function c = capture_custom_state(app)
+            % The custom masks: the table's settings for every mask, and the geometry of Circle and
+            % Polygon masks (other types keep their settings only; see apply_custom_state)
+            masks = {};
+            data = app.CustomDetectorTable.Data;
+            for k = 1:height(data)
+                id = string(data.ID(k));
+                entry = struct("id", id, "type", string(data.Type(k)), "label", string(data.Label(k)), ...
+                    "color", [1 0 0], "enabled", logical(data.Enable(k)), "shown", logical(data.Show(k)), ...
+                    "weight", double(data.Weight(k)), "mirrored", false, "inverted", false, ...
+                    "intra", "Union", "formula", "1", "p1", [], "p2", [], "r1", [], "r2", [], ...
+                    "vertices", [], "file_mask", [], "axis", [], "axisFree", false);
+                if isfield(app.core.annotations, "Custom") && isfield(app.core.annotations.Custom, id)
+                    roi = app.core.annotations.Custom.(id);
+                    u = roi{1}.UserData;
+                    entry.color = reshape(double(getfield_or(u, "Color", [1 0 0])), 1, 3);
+                    entry.mirrored = logical(getfield_or(u, "Mirrored", false));
+                    entry.inverted = logical(getfield_or(u, "Inverted", false));
+                    entry.intra = string(getfield_or(u, "IntraMask", "Union"));
+                    entry.axisFree = logical(getfield_or(u, "AxisFree", false));
+                    if isfield(u, "Formula")
+                        entry.formula = string(u.Formula);
+                    end
+                    switch entry.type
+                        case "Circle"
+                            entry.p1 = roi{1}.Center - 1;
+                            entry.r1 = roi{1}.Radius;
+                        case "Polygon"
+                            entry.vertices = roi{1}.Position - 1;
+                    end
+                end
+                if entry.type == "File" && isfield(app.core.masks, "CustomFile") && isfield(app.core.masks.CustomFile, id)
+                    entry.file_mask = double(app.core.masks.CustomFile.(id));
+                end
+                masks{end+1} = entry; %#ok<AGROW>
+            end
+            c = struct("combine", string(app.CustomDetectorInterMask.Value), "masks", {masks});
+        end
+
+        function apply_custom_state(app, c)
+            % Restore custom masks: every mask is created as the user would ("New ..."), then its
+            % table settings are set.  Circle geometry is set through the details table; other
+            % shapes keep the position a new mask starts at, and a warning lists them.
+            if ~isstruct(c)
+                return
+            end
+            if string(app.Mode.Value) ~= "Custom"
+                return
+            end
+            % remove the masks there are now
+            while height(app.CustomDetectorTable.Data) > 0
+                app.CustomDetectorTable.Selection = 1;
+                custom_detector_callbacks(app, struct("Source", app.CustomDetectorDeleteMask, "EventName", "ButtonPushed"))
+            end
+            if isfield(c, "combine") && ismember(string(c.combine), string(app.CustomDetectorInterMask.Items))
+                app.CustomDetectorInterMask.Value = char(c.combine);
+            end
+            masks = c.masks;
+            if isstruct(masks)
+                masks = num2cell(masks);
+            end
+            buttons = struct("Circle", app.CustomDetectorNewCircle, "Grid", app.CustomDetectorNewGrid, ...
+                "GridNoCenter", app.CustomDetectorNewGridNoCenter, "Bandpass", app.CustomDetectorNewBandpass, ...
+                "Wedge", app.CustomDetectorNewWedge, "Math", app.CustomDetectorNewMath);
+            skipped = strings(0);
+            for k = 1:numel(masks)
+                m = masks{k};
+                typ = string(m.type);
+                if ~isfield(buttons, typ)
+                    skipped(end+1) = string(m.id) + " (" + typ + ")"; %#ok<AGROW>
+                    continue
+                end
+                custom_detector_callbacks(app, struct("Source", buttons.(typ), "EventName", "ButtonPushed"))
+                row = height(app.CustomDetectorTable.Data);
+                app.CustomDetectorTable.Data.Label(row) = string(getfield_or(m, "label", m.id));
+                app.CustomDetectorTable.Data.Enable(row) = logical(getfield_or(m, "enabled", true));
+                app.CustomDetectorTable.Data.Show(row) = logical(getfield_or(m, "shown", true));
+                app.CustomDetectorTable.Data.Weight(row) = double(getfield_or(m, "weight", 1));
+                id = string(app.CustomDetectorTable.Data.ID(row));
+                roi = app.core.annotations.Custom.(id);
+                roi{1}.UserData.Inverted = logical(getfield_or(m, "inverted", false));
+                roi{1}.UserData.Mirrored = logical(getfield_or(m, "mirrored", false));
+                roi{1}.UserData.IntraMask = char(getfield_or(m, "intra", "Union"));
+                if typ == "Circle" && numel(getfield_or(m, "p1", [])) == 2
+                    roi{1}.Center = reshape(m.p1, 1, 2) + 1;
+                    roi{1}.Radius = getfield_or(m, "r1", roi{1}.Radius);
+                elseif typ ~= "Math"
+                    skipped(end+1) = id + " (" + typ + ": default position)"; %#ok<AGROW>
+                end
+                app.core.annotations.Custom.(id) = roi;
+                app.CustomDetectorTable.Selection = row;
+                mock_UI_callbacks(app, app.CustomDetectorTable)
+            end
+            if ~isempty(skipped)
+                warning("Quant4D:state", "Custom masks not fully restored: %s", strjoin(skipped, ", "))
+            end
+        end
+
+        function apply_roi_state(app, r)
+            if ~isstruct(r)
+                return
+            end
+            pattern = getfield_or(r, "pattern", "");
+            if strlength(string(pattern)) > 0 && ismember(string(pattern), string(app.diffraction_dropdown.Items))
+                app.diffraction_dropdown.Value = char(pattern);
+            end
+            shape = string(getfield_or(r, "shape", "full"));
+            if shape == "file"
+                mask = getfield_or(r, "file_mask", []);
+                if isempty(mask)
+                    shape = "full";
+                else
+                    app.core.images.RealROIFile = double(mask);
+                end
+            end
+            app.RealROIInvert.Value = logical(getfield_or(r, "invert", false)) && shape ~= "full";
+            if shape == "file"
+                % the shape callback would ask for a file: draw from the mask kept above
+                app.RealROIShape.Value = "file";
+                draw_real_ROI(app, struct("Source", app.RealROIShape, "EventName", "ValueChanged"), "file");
+                return
+            end
+            mock_UI_callbacks(app, app.RealROIShape, shape)     % draws a fresh ROI of that shape
+            g = getfield_or(r, "geometry", []);
+            if isstruct(g)
+                g.center = reshape(double(g.center), 1, []) + 1;
+                if isfield(g, "vertices") && ~isempty(g.vertices)
+                    g.vertices = double(g.vertices) + 1;
+                end
+                set_real_roi_geometry(app, g)
+            end
+        end
+
+        function apply_display_state(app, disp)
+            if ~isstruct(disp)
+                return
+            end
+            names = fieldnames(disp);
+            for k = 1:numel(names)
+                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                if ~isfield(app.core.image_axes, id)
+                    continue
+                end
+                e = disp.(names{k});
+                ax = app.core.image_axes.(id);
+                u = ax.UserData;
+                u.colormap = char(getfield_or(e, "cmap", getfield_or(u, "colormap", "gray")));
+                u.invert = logical(getfield_or(e, "invert", false));
+                u.mask_opacity = getfield_or(e, "maskOpa", 0);
+                u.brightness = getfield_or(e, "brightness", 50);
+                u.contrast = getfield_or(e, "contrast", 50);
+                u.gamma = getfield_or(e, "gamma", 1);
+                u.vector_field = logical(getfield_or(e, "vecField", 0));
+                hex = string(getfield_or(e, "vecColor", ""));
+                if strlength(hex) == 7
+                    u.vector_color = double([hex2dec(extractBetween(hex, 2, 3)) hex2dec(extractBetween(hex, 4, 5)) ...
+                                             hex2dec(extractBetween(hex, 6, 7))])/255;
+                end
+                ax.UserData = u;
+                cm = quant4d.mplColormap(u.colormap);
+                if u.invert
+                    cm = flipud(cm);
+                end
+                colormap(ax, cm)
+                if isfield(app.core.images, id) && ~isempty(app.core.images.(id))
+                    app.core.SettingsApp.plot_image(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"), id)
+                end
+            end
+            mock_UI_callbacks(app, app.core.SettingsApp.DisplayImage)   % the Display tab shows the selected image's values
+        end
+
+        function w = capture_window_state(app)
+            w = struct();
+            figs = window_figures(app);
+            names = fieldnames(figs);
+            for k = 1:numel(names)
+                f = figs.(names{k});
+                w.(names{k}) = struct("shown", f.Visible == "on", "geometry", f.Position);
+            end
+        end
+
+        function apply_window_state(app, wins)
+            if ~isstruct(wins)
+                return
+            end
+            figs = window_figures(app);
+            names = fieldnames(wins);
+            for k = 1:numel(names)
+                if ~isfield(figs, names{k})
+                    continue
+                end
+                e = wins.(names{k});
+                f = figs.(names{k});
+                g = getfield_or(e, "geometry", []);
+                if numel(g) == 4
+                    f.Position = reshape(double(g), 1, 4);
+                end
+                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                if isfield(e, "shown") && isfield(app.core.figures, id)
+                    if logical(e.shown)
+                        f.Visible = "on";
+                    else
+                        f.Visible = "off";
+                    end
+                end
+            end
+        end
+
+        function figs = window_figures(app)
+            % The windows a layout covers, under the JSON's names
+            figs = struct();
+            for id = reshape(app.core.ui_groups.image_id, 1, [])
+                if isfield(app.core.figures, id) && isvalid(app.core.figures.(id))
+                    figs.(quant4d.internal.stateNames("image", "toJson", id)) = app.core.figures.(id);
+                end
+            end
+            figs.Main = app.Quant4D_Fig;
+            others = struct("SettingsWindow", "SettingsApp", "ImportWindow", "ImportApp", "SaveWindow", "ExportApp");
+            for name = string(fieldnames(others)).'
+                a = app.core.(others.(name));
+                if ~isempty(a) && isvalid(a)
+                    props = properties(a);
+                    fig = props(endsWith(props, "_Fig") | endsWith(props, "UIFigure"));
+                    if ~isempty(fig)
+                        figs.(name) = a.(fig{1});
+                    end
+                end
+            end
+        end
+
+        function check_state_shape(app, state)
+            if ~isfield(state, "dataset") || ~isstruct(state.dataset) || ~isfield(state.dataset, "import")
+                return
+            end
+            imp = state.dataset.import;
+            part = getfield_or(imp, "detector_part", []);
+            binning = 1;
+            if isstruct(part)
+                want = reshape(double(part.size), 1, []);
+                binning = double(getfield_or(part, "binning", 1));
+            else
+                want = reshape(double(getfield_or(imp, "detector", [])), 1, []);
+            end
+            if numel(want) ~= 2 || binning ~= 1
+                return
+            end
+            have = reshape(double(app.core.dataset_parameters.n_pixels), 1, []);
+            if ~isequal(want, have)
+                error("Quant4D:state", "The state was made for a %d x %d detector; this dataset's " + ...
+                    "patterns are %d x %d.", want(1), want(2), have(1), have(2))
+            end
+        end
+    end
+
     % App creation
     methods (Access = public)
 
@@ -7913,4 +8489,27 @@ classdef Quant4D < matlab.apps.App
             end
         end
     end
+end
+function v = getfield_or(s, name, default)
+% s.(name) when s is a struct with that field and it is not empty or a lone NaN (null in a
+% session's JSON); otherwise `default`
+v = default;
+if isstruct(s) && isfield(s, name)
+    x = s.(name);
+    if ~isempty(x) && ~(isnumeric(x) && isscalar(x) && isnan(x))
+        v = x;
+    end
+end
+end
+
+function set_if(component, value)
+% component.Value = value (clipped to its limits) unless value is empty
+if isempty(value)
+    return
+end
+value = double(value);
+if isprop(component, "Limits")
+    value = min(max(value, component.Limits(1)), component.Limits(2));
+end
+component.Value = value;
 end
