@@ -7959,13 +7959,13 @@ classdef Quant4D < matlab.apps.App
     methods (Access = public)
 
         function setup_session_menus(app)
-            % File > Open Session..., Save Session..., Restore Autosaved Session; Edit > Undo, Redo;
+            % File > Open Session, Save Session, Restore Autosaved Session; Edit > Undo, Redo;
             % Window > Layouts; the autosave (every 2 min) and undo (every 0.5 s) timers
             m = struct();
             anchor = app.SaveImagesMenu;
-            m.open = uimenu(app.FileMenu, "Text", "Open Session...", "Separator", "on", ...
+            m.open = uimenu(app.FileMenu, "Text", "Open Session", "Separator", "on", ...
                 "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app));
-            m.save = uimenu(app.FileMenu, "Text", "Save Session...", "Tag", "SaveSessionMenu", ...
+            m.save = uimenu(app.FileMenu, "Text", "Save Session", "Tag", "SaveSessionMenu", ...
                 "MenuSelectedFcn", @(~,~) save_session(app));
             m.restore = uimenu(app.FileMenu, "Text", "Restore Autosaved Session", ...
                 "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app));
@@ -8325,7 +8325,7 @@ classdef Quant4D < matlab.apps.App
             for name = reshape(names, 1, [])
                 uimenu(m.layouts, "Text", name, "MenuSelectedFcn", @(~,~) apply_layout(app, name));
             end
-            uimenu(m.layouts, "Text", "Save Current Layout...", "Separator", "on", ...
+            uimenu(m.layouts, "Text", "Save Current Layout", "Separator", "on", ...
                 "MenuSelectedFcn", @(~,~) ask_layout_name(app));
             del = uimenu(m.layouts, "Text", "Delete Layout", "Enable", ~isempty(names));
             for name = reshape(names, 1, [])
