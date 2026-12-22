@@ -125,6 +125,20 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEmpty(c.detector);
         end
 
+        function sessionOfAnotherImportIsNotTheSame(tc)
+            % feedback 2026-12-22: Open Session imports again when the file was imported otherwise
+            loaded = struct("detector", [64 64], "scan", [32 32], "detector_part", [], ...
+                "scan_part", [], "sub_image", "", "axis_order", "kr");
+            tc.verifyTrue(quant4d.internal.sameImport(loaded, jsondecode(jsonencode(loaded))));
+            tc.verifyTrue(quant4d.internal.sameImport(loaded, struct("detector", [64; 64])));
+            part = loaded;
+            part.scan_part = struct("start", [0 0], "size", [16 16], "sampling", 1);
+            tc.verifyFalse(quant4d.internal.sameImport(loaded, part));
+            other = loaded;
+            other.detector = [128 128];
+            tc.verifyFalse(quant4d.internal.sameImport(loaded, other));
+        end
+
         function savePathHasOneKindOfSeparator(tc)
             % feedback 2026-12-22: "C:/data/run1\" showed in the Save window
             s = filesep;

@@ -5166,8 +5166,13 @@ classdef Quant4D < matlab.apps.App
                 target = opts.dataset;
             end
             if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target)
-                ok = apply_session_now(app, state, path);
-                return
+                % the same file: applied now if imported the same way (size, parts, sub-image);
+                % another import of it is imported again with the session's settings
+                loaded = capture_dataset_state(app);
+                if quant4d.internal.sameImport(loaded.import, quant4d.internal.getfieldOr(ds, "import", struct()))
+                    ok = apply_session_now(app, state, path);
+                    return
+                end
             end
             target = quant4d.internal.findSessionDataset(path, target, opts.ask);
             if strlength(target) == 0
