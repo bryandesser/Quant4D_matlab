@@ -904,10 +904,11 @@ classdef Quant4DExport < matlab.apps.App
                     directory = uigetdir(app.SaveDirectoryPath.Value, 'Select Directory to Save Images');
                     app.core.MainApp.raise_windows(app.core.figures.Save);
                     if directory
-                        app.SaveDirectoryPath.Value = directory;
+                        app.SaveDirectoryPath.Value = quant4d.internal.cleanPath(directory);
                     end
 
                 case app.SaveDirectoryPath
+                    app.SaveDirectoryPath.Value = quant4d.internal.cleanPath(app.SaveDirectoryPath.Value);
                 
                 case {app.SaveImagePrefix app.SavePrefixAngleInner app.SavePrefixAngleOuter}
                 

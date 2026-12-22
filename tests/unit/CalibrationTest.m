@@ -125,6 +125,15 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEmpty(c.detector);
         end
 
+        function savePathHasOneKindOfSeparator(tc)
+            % feedback 2026-12-22: "C:/data/run1\" showed in the Save window
+            s = filesep;
+            tc.verifyEqual(quant4d.internal.cleanPath("C:/data/run1\"), "C:" + s + "data" + s + "run1");
+            tc.verifyEqual(quant4d.internal.cleanPath("/home/me//data/"), s + "home" + s + "me" + s + "data");
+            tc.verifyEqual(quant4d.internal.cleanPath("C:\"), "C:" + s);
+            tc.verifyEqual(quant4d.internal.cleanPath(""), "");
+        end
+
         function ringStepDividesTheBeamRadius(tc)
             % feedback 2026-12-22: a whole number of annular steps out to the beam's edge
             w = quant4d.internal.fitRingStep(1.37, 10.4);

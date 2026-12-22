@@ -2183,7 +2183,7 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Set save/export filenames etc.
-            app.core.ExportApp.SaveDirectoryPath.Value = app.core.dataset_parameters.file_directory;
+            app.core.ExportApp.SaveDirectoryPath.Value = quant4d.internal.cleanPath(app.core.dataset_parameters.file_directory);
             app.core.ExportApp.SaveImagePrefix.Value = app.core.dataset_parameters.file_name + "_";
             app.core.ExportApp.ExportFilename.Value = app.core.dataset_parameters.file_name + "_export";
 
