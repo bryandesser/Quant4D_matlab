@@ -7,10 +7,10 @@ from datetime import datetime
 
 sys.path.insert(0, "../src")
 
-project = 'Quant4D'
+project = 'Quant4D (MATLAB)'
 copyright = f"{datetime.today().year}, Bryan D Esser"
 author = 'Bryan D Esser'
-release = '3.4'
+release = '3.5'
 
 extensions = [
     "sphinx_rtd_theme",

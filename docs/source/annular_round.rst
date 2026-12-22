@@ -3,8 +3,8 @@
 .. |radius_link| image:: ../../src/icons/link.svg
     :height: 2ex
 
-Annular/Round detectors
------------------------
+Annular detectors
+-----------------
 The most basic and intuitive detector format, this mode provides the user with a
 pair of circular annotations on the diffraction pattern, which are linked to
 slider bars and numerical inputs in the main UI. These can be used to form

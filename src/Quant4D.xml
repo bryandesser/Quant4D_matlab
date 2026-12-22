@@ -2115,7 +2115,7 @@
                                 <Tooltip>'Import Data'</Tooltip>
                             </Button>
                             <DropDown name='Mode'>
-                                <Items>{'Import Preview', 'Alignment', 'Annular/Round', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
+                                <Items>{'Import Preview', 'Alignment', 'Annular', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
                                 <ItemsData>{'Preview', 'Alignment', 'Annular', 'CoM', 'DPC', 'Virtual', 'Custom'}</ItemsData>
                                 <Layout>
                                     <Column>11</Column>
@@ -2163,7 +2163,7 @@
                     <Menu name='DetectorAnnularMenu'>
                         <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
                         <Tag>'DetectorModeAnnular'</Tag>
-                        <Text>'Annular/Round'</Text>
+                        <Text>'Annular'</Text>
                     </Menu>
                     <Menu name='DetectorCoMMenu'>
                         <MenuSelectedFcn>detector_menu_selected</MenuSelectedFcn>
@@ -2234,7 +2234,7 @@
         <Description>Features include: round, annular, segmented, center-of-mass, and virtual aperture detectors. Images can be formed very rapidly for quickly analyzing 4DSTEM datasets. Data can be loaded into physical memory, or as a memory-mapped file for systems with limited memory, or especially large datasets.</Description>
         <Name>Quant4D</Name>
         <Summary>This app is designed to allow for rapid manipulation of large experimental or simulated 4DSTEM datasets.</Summary>
-        <Version>3.4</Version>
+        <Version>3.5</Version>
     </AppDetails>
     <InternalData>
         <AppId>d57b8273-b982-4380-9360-c98aec3aa166</AppId>

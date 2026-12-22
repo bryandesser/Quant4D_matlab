@@ -4474,7 +4474,7 @@ classdef Quant4D < matlab.apps.App
             % Transmitted Beam alignment
             delete(findobj(app.core.image_axes.Diffraction, "Tag","TransBeamAnnot"))
 
-            % Annular/Round detectors and Segmented detectors
+            % Annular detectors and Segmented detectors
             delete(findobj(app.core.image_axes.Diffraction, '-regexp', "Tag", "AnnDetrAnnot"))
             delete(findobj(app.core.image_axes.Diffraction, "Tag", "SegDetrAnnot"))
 
@@ -7067,7 +7067,7 @@ classdef Quant4D < matlab.apps.App
         % ...and 18 other components
         function annular_detector_callbacks(app, event)
             % Function called when the user interacts with UI elements on
-            % the `Annular/Round`, `Segmented (DPC)`, and `Center of Mass`
+            % the `Annular`, `Segmented (DPC)`, and `Center of Mass`
             % tabs of the main UI (i.e. inner/outer annular angles,
             % segmented detector controls, scan direction alignment, etc.)
             % 

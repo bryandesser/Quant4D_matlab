@@ -10,7 +10,7 @@ classdef (TestTags = {'GPU'}) GpuParityTest < q4dtest.AppTestCase
     end
 
     properties (TestParameter)
-        mode = {"Annular/Round", "Center of Mass", "Segmented (DPC)", "Virtual Aperture"}
+        mode = {"Annular", "Center of Mass", "Segmented (DPC)", "Virtual Aperture"}
     end
 
     methods (Test)
