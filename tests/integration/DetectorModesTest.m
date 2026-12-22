@@ -167,6 +167,20 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(string(tc.App.core.figures.CoMPhMag.Visible), "off");
         end
 
+        function autoCurlRunsFromAlignmentAfterAStateWithoutScanDirection(tc)
+            % feedback 2026-12-22: Alignment -> CoM did not run AutoCurl. A state without a scan
+            % direction (an undo, an autosave) no longer marks it as aligned.
+            tc.chooseMode("Alignment");
+            s = tc.App.capture_state("annular");
+            if isfield(s.annular, "scan_dir_deg")
+                s.annular = rmfield(s.annular, "scan_dir_deg");
+            end
+            tc.App.apply_state(s, "annular");
+            tc.verifyFalse(tc.App.core.common_parameters.scan_direction_initialized);
+            tc.chooseMode("Center of Mass");
+            tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
+        end
+
         function modeWindowsFollowTheUsersChoice(tc)
             % iCoM/dCoM and (in Custom Detectors) the diffraction and real-space images come up
             % by default; a window the user showed or hid by hand stays that way

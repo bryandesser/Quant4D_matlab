@@ -6038,7 +6038,11 @@ classdef Quant4D < matlab.apps.App
                 app.FlipScanDirectionY.Value = logical(quant4d.internal.getfieldOr(a, "scan_y_flip", false));
                 app.ScanDirectionLock.Value = logical(quant4d.internal.getfieldOr(a, "scan_dir_unlocked", app.ScanDirectionLock.Value));
                 app.core.common_parameters.com_radius_init = true;            % CoM must not reset the inner radius
-                app.core.common_parameters.scan_direction_initialized = true; % nor auto-align the scan direction
+                if ~isempty(sd)
+                    % a recorded scan direction: CoM must not auto-align it again (without one,
+                    % AutoCurl still runs on the first CoM visit; feedback 2026-12-22)
+                    app.core.common_parameters.scan_direction_initialized = true;
+                end
             end
             if ismember("virtual", sections)
                 v = state.virtual;
@@ -6998,8 +7002,14 @@ classdef Quant4D < matlab.apps.App
                         % Plot ColorWheel
                         app.core.SettingsApp.plot_image(event, "ColorWheel")
                         
-                        % First visit with this dataset: AutoCurl aligns the scan direction
+                        % First visit with this dataset: AutoCurl aligns the scan direction (the CoM
+                        % images first, if the calculation policy has not made them yet)
                         if ~app.core.common_parameters.scan_direction_initialized
+                            com = app.core.images;
+                            if ~isfield(com, "CoMX") || isempty(com.CoMX) || ...
+                                    ~isequal(size(com.CoMX), size(app.core.images.Real))
+                                annular_detector_callbacks(app, struct("Source", app.UpdateImages, "EventName", "ButtonPushed"))
+                            end
                             annular_detector_callbacks(app, struct("Source", app.AutoCurl, "EventName", "ButtonPushed"))
                         end
 
