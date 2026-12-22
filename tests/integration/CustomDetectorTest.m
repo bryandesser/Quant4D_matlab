@@ -17,6 +17,23 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifySize(tc.App.core.masks.Custom.A, tc.DET);
         end
 
+        function wheelStepsTheSelectedCoordinate(tc)
+            % feedback 2026-12-22: the wheel over the coordinate table steps a number like a spinner
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewCircle);
+            ROI = app.core.annotations.Custom.A;
+            x0 = ROI{1}.Center(1);
+            table = app.CustomDetectorDetailsTable;
+            table.Selection = [1 1];
+            step = app.core.diff_scale;
+            tc.verifyTrue(app.step_details_table(-1, overTable=true, shift=false));       % up: +1 px
+            tc.verifyEqual(table.Data(1, 1), (x0 - app.core.center_rel(1))*step + step, "AbsTol", 1e-6);
+            tc.verifyEqual(ROI{1}.Center(1), x0 + 1, "AbsTol", 1e-6);
+            tc.verifyTrue(app.step_details_table(1, overTable=true, shift=true));         % down, Shift: -10 px
+            tc.verifyEqual(ROI{1}.Center(1), x0 - 9, "AbsTol", 1e-6);
+            tc.verifyFalse(app.step_details_table(1, overTable=false, shift=false));      % elsewhere: nothing
+        end
+
         function centreAxisMovesMirrorAndResets(tc)
             % Python's CDAxis: a mask's centre axis can leave the beam centre; the mirror follows it
             app = tc.App;

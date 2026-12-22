@@ -355,6 +355,49 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function stepped = step_details_table(app, scrollCount, options)
+            % The mouse wheel over the custom mask coordinate table steps its selected number, like a
+            % spinner (feedback 2026-12-22): one pixel per notch in the unit shown (one degree for a
+            % polar angle), ten with Shift. Up (scrollCount < 0) increases it.
+            arguments
+                app
+                scrollCount (1,1) double
+                options.overTable (1,1) logical = app.pointer_over(app.CustomDetectorDetailsTable)
+                options.shift (1,1) logical = any(strcmp(app.Quant4D_Fig.CurrentModifier, "shift"))
+            end
+            stepped = false;
+            table = app.CustomDetectorDetailsTable;
+            if ~options.overTable || isempty(table.Data) || isempty(table.Selection) || scrollCount == 0
+                return
+            end
+            cell = table.Selection(1, :);
+            if numel(cell) < 2 || any(cell > size(table.Data)) || ~isfinite(table.Data(cell(1), cell(2)))
+                return
+            end
+            if app.DetectorCoordinateSystem.Value == "Polar" && cell(2) == 2
+                step = 1;
+            else
+                step = app.core.diff_scale;
+            end
+            if options.shift
+                step = 10*step;
+            end
+            table.Data(cell(1), cell(2)) = table.Data(cell(1), cell(2)) - scrollCount*step;
+            mock_UI_callbacks(app, table)
+            stepped = true;
+        end
+
+        function over = pointer_over(app, component)
+            % whether the pointer is over `component` of the main window
+            over = false;
+            try
+                p = app.Quant4D_Fig.CurrentPoint;
+                box = getpixelposition(component, true);
+                over = strcmp(component.Visible, "on") && all(p >= box(1:2)) && all(p <= box(1:2) + box(3:4));
+            catch
+            end
+        end
+
         function setup_window_buttons(app)
             settings = app.core.SettingsApp;
             windowButtons = findall(settings.ShowImageWindowsGrid, "Type", "uistatebutton");
@@ -3791,6 +3834,10 @@ classdef Quant4D < matlab.apps.App
             app.Quant4D_Fig.Position(1:2) = [screen_left, screen_top - app.Quant4D_Fig.Position(4)];
             app.Quant4D_Fig.SizeChangedFcn = [];
             app.Quant4D_Fig.WindowKeyPressFcn = @app.annotation_shortcut;
+            % the wheel over the custom mask coordinate table steps the selected number, like a spinner
+            % (CurrentPoint follows the pointer only while a motion function is set)
+            app.Quant4D_Fig.WindowScrollWheelFcn = @(~, event) app.step_details_table(event.VerticalScrollCount);
+            app.Quant4D_Fig.WindowButtonMotionFcn = @(~, ~) [];
             set([app.core.figures.Settings, app.core.figures.Save], "WindowKeyPressFcn", @UI_key_press);
 
             % When the main window `app.Quant4D_Fig` is deleted (e.g. closing), also delete the other apps and windows
