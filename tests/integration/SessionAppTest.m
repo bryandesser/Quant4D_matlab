@@ -34,6 +34,25 @@ classdef SessionAppTest < q4dtest.AppTestCase
             tc.verifyEqual(tc.App.capture_state("virtual").virtual.radius_px, 3, "AbsTol", 1e-9);
         end
 
+        function brightnessAndContrastComeBack(tc)
+            % feedback 2026-12-22: a session brings back each image's brightness and contrast
+            tc.importSynthetic();
+            settings = tc.App.core.SettingsApp;
+            settings.DisplayImage.Value = 'Real';
+            tc.uiType(settings.DisplayBrightnessSpinner, 70);
+            tc.uiType(settings.DisplayContrastSpinner, 35);
+            path = tc.App.save_session(fullfile(tc.TempDir, "display"));
+            tc.uiType(settings.DisplayBrightnessSpinner, 50);
+            tc.uiType(settings.DisplayContrastSpinner, 50);
+            tc.verifyTrue(tc.App.open_session(path));
+            drawnow
+            ud = tc.App.core.image_axes.Real.UserData;
+            tc.verifyEqual([ud.brightness ud.contrast], [70 35]);
+            settings.DisplayImage.Value = 'Real';
+            tc.App.mock_UI_callbacks(settings.DisplayImage);
+            tc.verifyEqual([settings.DisplayBrightness.Value settings.DisplayContrast.Value], [70 35]);
+        end
+
         function openingImportsTheSessionsDataset(tc)
             tc.importSynthetic();
             tc.chooseMode("Virtual Aperture");
