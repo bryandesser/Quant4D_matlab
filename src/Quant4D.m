@@ -21,6 +21,12 @@ classdef Quant4D < matlab.apps.App
         EditMenu                        matlab.ui.container.Menu
         UndoMenu                        matlab.ui.container.Menu
         RedoMenu                        matlab.ui.container.Menu
+        OpenRecentMenu                  matlab.ui.container.Menu
+        OpenSessionMenu                 matlab.ui.container.Menu
+        SaveSessionMenu                 matlab.ui.container.Menu
+        RestoreAutosaveMenu             matlab.ui.container.Menu
+        LayoutsMenu                     matlab.ui.container.Menu
+        KeyboardShortcutsMenu           matlab.ui.container.Menu
         SettingsMenu                    matlab.ui.container.Menu
         PreferencesMenu                 matlab.ui.container.Menu
         DatasetInfoMenu                 matlab.ui.container.Menu
@@ -4874,20 +4880,18 @@ classdef Quant4D < matlab.apps.App
         function setup_session_menus(app)
             % File > Open Session, Save Session, Restore Autosaved Session; Edit > Undo, Redo;
             % Window > Layouts; the autosave (every 2 min) and undo (every 0.5 s) timers
+            % All of these are in the App Designer layout (Quant4D.xml) and only connected here:
+            % a menu added at run time goes to the end of its menu, and reordering menus at run
+            % time leaves the window blank or menus empty
             m = struct();
-            anchor = app.SaveImagesMenu;
-            m.open = uimenu(app.FileMenu, "Text", "Open Session", "Separator", "on", ...
-                "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app));
-            m.save = uimenu(app.FileMenu, "Text", "Save Session", "Tag", "SaveSessionMenu", ...
-                "MenuSelectedFcn", @(~,~) save_session(app));
-            m.restore = uimenu(app.FileMenu, "Text", "Restore Autosaved Session", ...
-                "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app));
-            place_before([m.open m.save m.restore], anchor)
+            m.open = app.OpenSessionMenu;
+            m.save = app.SaveSessionMenu;
+            m.restore = app.RestoreAutosaveMenu;
+            set(m.open, "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app))
+            set(m.save, "Tag", "SaveSessionMenu", "MenuSelectedFcn", @(~,~) save_session(app))
+            set(m.restore, "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app))
             app.FileMenu.MenuSelectedFcn = @(~,~) enable_session_menus(app);
 
-            % Edit > Undo, Redo are in the App Designer layout (Quant4D.xml), after File: a menu
-            % added here would go to the end of the menu bar, and moving menus at run time
-            % leaves the window blank or the menus empty
             m.edit = app.EditMenu;
             m.undo = app.UndoMenu;
             m.redo = app.RedoMenu;
@@ -4895,10 +4899,8 @@ classdef Quant4D < matlab.apps.App
             set(m.undo, "Tag", "UndoMenu", "MenuSelectedFcn", @(~,~) undo_step(app))
             set(m.redo, "Tag", "RedoMenu", "MenuSelectedFcn", @(~,~) redo_step(app))
 
-            windowMenu = app.ShowAllImagesMenu.Parent;
-            m.layouts = uimenu(windowMenu, "Text", "Layouts", "Tag", "LayoutsMenu");
-            place_before(m.layouts, app.ShowAllImagesMenu)
-            app.ShowAllImagesMenu.Separator = "on";
+            m.layouts = app.LayoutsMenu;
+            m.layouts.Tag = "LayoutsMenu";
             app.session_menus = m;
             refresh_layouts_menu(app)
             enable_session_menus(app)
@@ -4910,20 +4912,6 @@ classdef Quant4D < matlab.apps.App
                     timer("Name", "Quant4D undo", "ExecutionMode", "fixedSpacing", "Period", 0.5, ...
                           "StartDelay", 1, "BusyMode", "drop", "TimerFcn", @(~,~) quant4d.internal.callIfValid(app, @record_undo))];
                 start(app.background_timers)
-            end
-
-            function place_before(new, before)
-                % menus show in reverse order of their parent's children
-                order = flip(before.Parent.Children);
-                for item = reshape(new, 1, [])
-                    order(order == item) = [];
-                end
-                k = find(order == before, 1);
-                if isempty(k)
-                    return
-                end
-                order = [order(1:k-1); reshape(new, [], 1); order(k:end)];
-                before.Parent.Children = flip(order);
             end
         end
 
@@ -5305,29 +5293,12 @@ classdef Quant4D < matlab.apps.App
 
         %% File > Open Recent, Help > Keyboard Shortcuts and the calibrated cursor readout
         function setup_extra_menus(app)
-            % Create File > Open Recent (after Import Data) and Help > Keyboard Shortcuts
-            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
-                app.recent_menu = uimenu(app.FileMenu, "Text", "Open Recent", "Tag", "OpenRecentMenu");
-                move_menu_after(app.recent_menu, app.ImportDatasetMenu)
-            end
+            % Connect File > Open Recent and Help > Keyboard Shortcuts (both in Quant4D.xml)
+            app.recent_menu = app.OpenRecentMenu;
+            app.recent_menu.Tag = "OpenRecentMenu";
             refresh_recent_menu(app)
-            if isempty(app.shortcuts_menu) || ~isvalid(app.shortcuts_menu)
-                app.shortcuts_menu = uimenu(app.HelpMenu, "Text", "Keyboard Shortcuts (Ctrl+/)", ...
-                    "Tag", "KeyboardShortcutsMenu", "MenuSelectedFcn", @(~,~) show_shortcuts(app));
-                move_menu_after(app.shortcuts_menu, app.Quant4DHelpMenu)
-            end
-
-            function move_menu_after(menu, previous)
-                % Children are listed last-shown first
-                order = flip(menu.Parent.Children);
-                order(order == menu) = [];
-                k = find(order == previous, 1);
-                if isempty(k)
-                    k = numel(order);
-                end
-                order = [order(1:k); menu; order(k+1:end)];
-                menu.Parent.Children = flip(order);
-            end
+            app.shortcuts_menu = app.KeyboardShortcutsMenu;
+            set(app.shortcuts_menu, "Tag", "KeyboardShortcutsMenu", "MenuSelectedFcn", @(~,~) show_shortcuts(app))
         end
 
         function refresh_recent_menu(app)

@@ -219,7 +219,7 @@ classdef StartupTest < q4dtest.AppTestCase
             end
         end
 
-        function editMenuFollowsFileWithoutMovingThePanels(tc)
+        function menusAreInTheirLayoutOrder(tc)
             % Edit is in the App Designer layout after File; nothing is moved at run time (setting
             % the figure's Children left the window blank, moving menus left them empty)
             fig = tc.App.Quant4D_Fig;
@@ -232,6 +232,13 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(texts(k + 1), "Edit");
             tc.verifyNotEmpty(kids(~isMenu), "the window's panels are still there");
             tc.verifyEqual(numel(unique(texts)), numel(texts), "each menu once");
+            items = @(menu) flip(string({menu.Children.Text}));
+            tc.verifyEqual(items(tc.App.FileMenu), ["Import Data" "Open Recent" "Swap Dataset" ...
+                "Dataset Operations" "Open Session" "Save Session" "Restore Autosaved Session" ...
+                "Save Images" "Auto Save Images" "Quit"]);
+            tc.verifyEqual(items(tc.App.HelpMenu), ["Quant4D Help" "Keyboard Shortcuts (Ctrl+/)" "About Quant4D"]);
+            window = items(tc.App.ShowAllImagesMenu.Parent);
+            tc.verifyEqual(window(end-2:end), ["Layouts" "Show All Images" "Hide All Images"]);
             for menu = reshape(kids(isMenu), 1, [])
                 tc.verifyNotEmpty(menu.Children, menu.Text + " has its items");
             end

@@ -14,6 +14,9 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Import Data'</Text>
                     </Menu>
+                    <Menu name='OpenRecentMenu'>
+                        <Text>'Open Recent'</Text>
+                    </Menu>
                     <Menu name='SwapDatasetMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Swap Dataset'</Text>
@@ -36,6 +39,16 @@
                                 <Text>'Swap Real-space X/Y'</Text>
                             </Menu>
                         </Children>
+                    </Menu>
+                    <Menu name='OpenSessionMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Open Session'</Text>
+                    </Menu>
+                    <Menu name='SaveSessionMenu'>
+                        <Text>'Save Session'</Text>
+                    </Menu>
+                    <Menu name='RestoreAutosaveMenu'>
+                        <Text>'Restore Autosaved Session'</Text>
                     </Menu>
                     <Menu name='SaveImagesMenu'>
                         <Accelerator>'S'</Accelerator>
@@ -229,6 +242,10 @@
                         <Separator>'on'</Separator>
                         <Text>'Update All Images'</Text>
                     </Menu>
+                    <Menu name='LayoutsMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Layouts'</Text>
+                    </Menu>
                     <Menu name='ShowAllImagesMenu'>
                         <Accelerator>'A'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -249,6 +266,9 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Quant4D Help'</Text>
                         <Tooltip>'F1'</Tooltip>
+                    </Menu>
+                    <Menu name='KeyboardShortcutsMenu'>
+                        <Text>'Keyboard Shortcuts (Ctrl+/)'</Text>
                     </Menu>
                     <Menu name='AboutQuant4DMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
