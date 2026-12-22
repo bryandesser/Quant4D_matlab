@@ -6136,6 +6136,12 @@ classdef Quant4D < matlab.apps.App
                 if typ == "Math"
                     app.core.SettingsApp.MathFormula.Value = char(string(field(m, "formula", "1")));
                 end
+                % the saved ID (Math formulas name masks by ID): "New" takes the ID after
+                % last_custom_id, so that is set to the one before
+                before = id_before(string(m.id));
+                if strlength(before)
+                    app.core.tmp_variables.last_custom_id = before;
+                end
                 custom_detector_callbacks(app, struct("Source", buttons.(typ), "EventName", "ButtonPushed"))
                 row = height(app.CustomDetectorTable.Data);
                 app.CustomDetectorTable.Data.Label(row) = string(field(m, "label", m.id));
@@ -6195,6 +6201,22 @@ classdef Quant4D < matlab.apps.App
                     p = reshape(x, 1, 2) + 1;
                 else
                     p = [];
+                end
+            end
+
+            function before = id_before(id)
+                % "@" before "A", "Z" before "AA", ""  for an ID that is not one or two capitals
+                before = "";
+                if isempty(regexp(id, "^[A-Z]{1,2}$", "once"))
+                    return
+                end
+                n = double(char(id)) - 64;
+                seq = (numel(n) - 1)*n(1)*26 + n(end);          % A = 1, Z = 26, AA = 27
+                if seq == 1
+                    before = "@";
+                else
+                    k = seq - 2;                                % as "New" makes the ID after k
+                    before = string(replace(char([floor(k/26), rem(k, 26) + 1] + 64), "@", ""));
                 end
             end
 

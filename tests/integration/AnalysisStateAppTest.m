@@ -102,7 +102,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             tc.assertNumElements(again, numel(want));
             for k = 1:numel(want)
                 w = want{k};  g = again{k};
-                tc.verifyEqual(g.type, w.type, w.id);
+                tc.verifyEqual([g.id g.type], [w.id w.type], "the saved ID (formulas name masks by it)");
                 for name = ["p1" "p2" "r1" "r2" "vertices" "axis"]
                     tc.verifyEqual(double(g.(name)), double(w.(name)), "AbsTol", 1e-6, w.id + " " + name);
                 end
