@@ -930,7 +930,7 @@
                                                                                 </Layout>
                                                                                 <Tag>'RealMask'</Tag>
                                                                                 <Text>'Mask'</Text>
-                                                                                <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                                                <Tooltip>'Show / hide the real-space mask'</Tooltip>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowRealWindow'>

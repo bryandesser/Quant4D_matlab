@@ -124,6 +124,15 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEmpty(c.scan);
             tc.verifyEmpty(c.detector);
         end
+
+        function ringStepDividesTheBeamRadius(tc)
+            % feedback 2026-12-22: a whole number of annular steps out to the beam's edge
+            w = quant4d.internal.fitRingStep(1.37, 10.4);
+            tc.verifyEqual(10.4/w, round(10.4/w), "AbsTol", 1e-9);
+            tc.verifyEqual(round(10.4/w), 8);
+            tc.verifyEqual(quant4d.internal.fitRingStep(20, 3), 3);         % at most the radius
+            tc.verifyEqual(quant4d.internal.fitRingStep(1.5, 0), 1.5);      % no beam yet: unchanged
+        end
     end
 
     methods (Static)

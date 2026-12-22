@@ -1262,9 +1262,13 @@ classdef Quant4D < matlab.apps.App
             % (convert to mrad for the UI); default to stepping each
             % pixel, with a max of 250 steps, otherwise pre-calculation
             % of the annular images can get quite slow
+            % (a whole number of steps fits the beam's radius, so an annulus can be set to alpha)
             if ~isfield(app.core.previous_values, "annular_step_manual")
-                app.AnnularStep.Value = app.mradPx.Value * max(1, app.core.common_parameters.max_radius/250);
+                width = max(1, app.core.common_parameters.max_radius/250);
+            else
+                width = app.AnnularStep.Value/max(app.mradPx.Value, eps);
             end
+            app.AnnularStep.Value = app.mradPx.Value * quant4d.internal.fitRingStep(width, radius);
 
             % Update ROI
             set(app.core.annotations.TransBeam,"Center",trans_beam_center,'Radius',radius)
