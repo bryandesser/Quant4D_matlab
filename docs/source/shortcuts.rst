@@ -46,7 +46,9 @@ Ctrl+U / Ctrl+H        Show all (unhide) / hide all images
 =====================  ===========================================
 
 In an image window, **Ctrl+F (⌘F)** opens or raises **FFT of Region** for the
-focused image. **Delete** removes the selected annotation. Deleting a real-space
+focused image. The **arrow keys** move the selected annotation one pixel (ten with
+Shift); Shift while rotating a real-space ROI turns it in 45° steps, and a point ROI
+sits on whole frames. **Delete** removes the selected annotation. Deleting a real-space
 selection returns the ROI to **Full Image**. In Custom Detectors mode, Delete
 also removes the selected mask when the detector table has focus.
 

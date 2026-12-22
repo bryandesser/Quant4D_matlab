@@ -26,6 +26,34 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
     end
 
     methods (Test)
+        function arrowKeysMoveTheSelectedROI(tc)
+            % feedback 2026-12-22: arrow keys move the selected annotation, as a drag would
+            tc.shape("rectangle");
+            roi = tc.App.core.annotations.RealROI.Real;
+            roi.Selected = true;
+            p0 = roi.Position;
+            tc.verifyTrue(tc.App.nudge_selected_annotation("Real", [1 0]));
+            tc.verifyEqual(roi.Position(1:2), p0(1:2) + [1 0], "AbsTol", 1e-9);
+            ax = tc.App.core.image_axes.Real;
+            down = 1 - 2*(ax.YDir == "normal");                                 % screen up: y - 1 on an image
+            tc.verifyTrue(tc.App.nudge_selected_annotation("Real", [0 10]));
+            tc.verifyEqual(roi.Position(2), p0(2) - 10*down, "AbsTol", 1e-9);
+            tc.verifyEqual(tc.App.RealROIFrameX.Value, round(roi.Position(1) + roi.Position(3)/2));
+            roi.Selected = false;
+            tc.verifyFalse(tc.App.nudge_selected_annotation("Real", [1 0]));   % nothing selected
+            tc.shape("full");
+        end
+
+        function pointROISitsOnWholeFrames(tc)
+            tc.shape("point");
+            roi = tc.App.core.annotations.RealROI.Real;
+            roi.Position = [3.4 5.6];
+            roi.Selected = true;
+            tc.App.nudge_selected_annotation("Real", [1 0]);
+            tc.verifyEqual(roi.Position, [4 6]);
+            tc.shape("full");
+        end
+
         function rowHasOnlyTheEditButton(tc)
             n = tc.App.roi_numbers;
             tc.shape("point");

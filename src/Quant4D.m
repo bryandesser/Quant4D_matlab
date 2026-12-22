@@ -3357,12 +3357,69 @@ classdef Quant4D < matlab.apps.App
             end
 
             id = string(fig.UserData.id);
-            if key == "f" && any(ismember(modifiers, ["control" "command"])) && ...
+            arrows = struct("leftarrow", [-1 0], "rightarrow", [1 0], "uparrow", [0 1], "downarrow", [0 -1]);
+            if isfield(arrows, key) && all(ismember(modifiers, "shift"))
+                % the arrow keys move the selected annotation (Shift: ten pixels; feedback 2026-12-22)
+                nudge_selected_annotation(app, id, arrows.(key)*(1 + 9*any(modifiers == "shift")))
+            elseif key == "f" && any(ismember(modifiers, ["control" "command"])) && ...
                     ismember(fig.UserData.space, ["Diffraction" "Real" "Preview"])
                 open_image_analysis(app, id, "FFT of Region")
             elseif key == "delete" && isempty(event.Modifier)
                 delete_selected_annotation(app, id)
             end
+        end
+
+        function moved = nudge_selected_annotation(app, id, step)
+            % Move the selected ROI of image window `id` by `step` = [right up] pixels on screen, as a
+            % drag would: its ROIMoved listener (UserData.Move) runs, or the analysis tools refresh.
+            moved = false;
+            ax = app.core.image_axes.(id);
+            rois = findobj(ax, "-regexp", "Type", "^images\.roi\.");
+            rois = rois(arrayfun(@(r) isprop(r, "Selected") && r.Selected, rois));
+            if isempty(rois)
+                return
+            end
+            roi = rois(1);
+            if isprop(roi, "InteractionsAllowed") && ~ismember(string(roi.InteractionsAllowed), ["all" "translate"])
+                return
+            end
+            d = step;
+            if ax.XDir == "reverse", d(1) = -d(1); end
+            if ax.YDir == "reverse", d(2) = -d(2); end           % images: y grows downwards
+            evt = struct("EventName", "ROIMoved", "Source", roi);
+            if isprop(roi, "Center") && ~isa(roi, "images.roi.Rectangle")
+                evt.PreviousCenter = roi.Center;
+                roi.Center = roi.Center + d;
+                evt.CurrentCenter = roi.Center;
+            end
+            if isprop(roi, "Position") && ~(isprop(roi, "Center") && ~isa(roi, "images.roi.Rectangle"))
+                evt.PreviousPosition = roi.Position;
+                if isa(roi, "images.roi.Rectangle")
+                    roi.Position(1:2) = roi.Position(1:2) + d;
+                else
+                    roi.Position = roi.Position + d;
+                end
+                evt.CurrentPosition = roi.Position;
+            elseif isprop(roi, "Position")
+                evt.PreviousPosition = evt.PreviousCenter;
+                evt.CurrentPosition = evt.CurrentCenter;
+            end
+            for name = ["Radius" "SemiAxes" "RotationAngle"]
+                if isprop(roi, name)
+                    evt.("Previous" + name) = roi.(name);
+                    evt.("Current" + name) = roi.(name);
+                end
+            end
+            listener = [];
+            if isstruct(roi.UserData) && isfield(roi.UserData, "Move") && isa(roi.UserData.Move, "event.listener")
+                listener = roi.UserData.Move;
+            end
+            if ~isempty(listener) && isvalid(listener)
+                listener.Callback(roi, evt)
+            else
+                refresh_image_analysis(app, id, true)
+            end
+            moved = true;
         end
 
         function delete_selected_annotation(app, id)
@@ -4793,9 +4850,15 @@ classdef Quant4D < matlab.apps.App
             x = round(x);
             y = round(y);
 
-            % Set current ROI position if called from `app.RealROIFrameX` or `app.RealROIFrameY`, and it's a point ROI
-            if ismember(source, [app.RealROIFrameX, app.RealROIFrameY]) && app.RealROIShape.Value == "point"
+            % A point ROI sits on whole frames, dragged or typed (feedback 2026-12-22)
+            if app.RealROIShape.Value == "point" && isa(roi, "images.roi.Point") && ~isequal(roi.Position, [x y])
                 roi.Position = [x y];
+            end
+            % Shift while rotating an ROI turns it in 45° steps (feedback 2026-12-22)
+            if isa(event, "event.EventData") && isprop(event, "CurrentRotationAngle") && ...
+                    isprop(roi, "RotationAngle") && event.CurrentRotationAngle ~= event.PreviousRotationAngle && ...
+                    any(string(ancestor(roi, "figure").CurrentModifier) == "shift")
+                roi.RotationAngle = mod(45*round(roi.RotationAngle/45), 360);
             end
             
             % Update UI

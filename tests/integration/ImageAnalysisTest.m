@@ -52,8 +52,8 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
             boxes = findobj(tool.Figure, "Type", "uicheckbox");
             tc.verifyFalse(findobj(boxes, "Text", "Log").Value)
             tc.verifyFalse(findobj(boxes, "Text", "Subtract mean").Value)
-            [size, units] = app.fft_scale("Diffraction");
-            tc.verifyEqual(size, app.mradPx.Value, AbsTol=1e-12)
+            [px, units] = app.fft_scale("Diffraction");
+            tc.verifyEqual(px, app.mradPx.Value, AbsTol=1e-12)
             tc.verifyEqual(string(units), "mrad")
             ax = findobj(tool.Figure, "Type", "axes");
             tc.verifySubstring(string(ax.XLabel.String), "1/mrad")
