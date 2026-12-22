@@ -10,6 +10,35 @@ classdef AnalysisStateTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function transposedDiffractionState(tc)
+            % feedback 2026-12-22, as the Python test_swap_*: swapped positions, turned angles,
+            % the scan direction +90 with the y flip set (the same scan-frame CoM field)
+            s.calibration = struct("beam_centre_px", [10 20]);
+            s.annular = struct("rotation_deg", 30, "scan_dir_deg", 10, "scan_y_flip", false);
+            s.virtual = struct("centre_px", [3 4], "mirror_angle_deg", 0);
+            s.custom = struct("combine", "Union", "masks", {{struct("p1", [1 2], "p2", [], ...
+                "vertices", [0 1; 2 3], "axis", [5 6], "file_mask", [1 2; 3 4])}});
+            t = quant4d.internal.transposeDiffractionState(s);
+            tc.verifyEqual(t.calibration.beam_centre_px, [20 10]);
+            tc.verifyEqual(t.annular.rotation_deg, 60);
+            tc.verifyEqual(t.annular.scan_dir_deg, 100);
+            tc.verifyTrue(t.annular.scan_y_flip);
+            tc.verifyEqual(t.virtual.centre_px, [4 3]);
+            tc.verifyEqual(t.virtual.mirror_angle_deg, 90);
+            m = t.custom.masks{1};
+            tc.verifyEqual(m.p1, [2 1]);
+            tc.verifyEqual(m.vertices, [1 0; 3 2]);
+            tc.verifyEqual(m.axis, [6 5]);
+            tc.verifyEqual(m.file_mask, [1 3; 2 4]);
+            % the CoM field: R(sd)*F^f*c is the same for the swapped components
+            c = [0.3; -0.7];
+            field = @(sd, f, v) [cosd(sd) -sind(sd); sind(sd) cosd(sd)]*diag([1, 1-2*f])*v;
+            tc.verifyEqual(field(100, true, c([2 1])), field(10, false, c), "AbsTol", 1e-12);
+            back = quant4d.internal.transposeDiffractionState(t);
+            tc.verifyEqual(back.annular.scan_dir_deg, 10);
+            tc.verifyFalse(back.annular.scan_y_flip);
+        end
+
         function namesTranslateBothWays(tc)
             n = @quant4d.internal.stateNames;
             tc.verifyEqual(n("mode", "toJson", "Annular"), "AnnMod");

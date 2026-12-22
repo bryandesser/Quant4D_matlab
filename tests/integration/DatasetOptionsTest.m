@@ -13,6 +13,26 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             tc.verifyEqual(tc.App.core.images.Diffraction, before.', "RelTol", 1e-5);
         end
 
+        function swapSquareDiffractionKeepsTheAlignmentWhenConfirmed(tc)
+            % feedback 2026-12-22: a square detector keeps its alignment and mode (Yes) or is
+            % aligned again (No); a non-square one goes straight to Alignment
+            data = q4dtest.makeDataset(6, 4, 20, 20);
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "square.bin"), data);
+            tc.importFile(p, Dims=[20 20 6 4]);
+            app = tc.App;
+            tc.chooseMode("Annular");
+            before = app.capture_state(["calibration" "annular"]);
+            tc.showInfoTab();
+            q4dtest.dialogs("queue", "quest", "Yes");
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            tc.verifyEqual(string(app.Mode.Value), "Annular");
+            after = app.capture_state("calibration");
+            tc.verifyEqual(after.calibration.beam_centre_px, fliplr(before.calibration.beam_centre_px), "AbsTol", 1e-6);
+            q4dtest.dialogs("queue", "quest", "No. Align Again");
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            tc.verifyEqual(string(app.Mode.Value), "Alignment");
+        end
+
         function swapRealXYTransposesImages(tc)
             tc.importSynthetic();
             before = tc.App.core.images.Real;

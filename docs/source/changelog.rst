@@ -9,6 +9,25 @@ Changelog
 `Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
 the same windows, controls, wording, shortcuts and defaults.
 
+* **Feedback fixes (2026-12-22)**: Show All Images is Ctrl+U (Ctrl+A is
+  select-all again) and Ctrl+W closes the Settings, Import, Save, shortcut and
+  tool windows. The arrow keys move the selected annotation (Shift: ten
+  pixels); Shift while rotating an ROI turns it in 45° steps; a point ROI sits
+  on whole frames. **Swap Diffraction X/Y** on a square detector asks whether
+  the beam alignment still holds and keeps the detectors and masks, transposed
+  (a non-square detector is aligned again). The annular integration step fits a
+  whole number of times into the transmitted beam. The FFT starts linear with
+  the mean kept, is calibrated for a diffraction pattern too (1/mrad, or Å),
+  offers a link to the calibration when there is none, and the FFT and profile
+  plots pan and zoom. Open Session imports the file again when the loaded
+  dataset is another import of it. An ROI from a file has no outline and no
+  "check the mask" dialog. AutoCurl runs on the first CoM visit after an undo
+  or autosave too. The Default layout and the Import window use the main
+  window's monitor; the Settings window no longer opens a title bar too low.
+  The Annotated export box is declared in the app files. The wheel steps the
+  custom-mask coordinate table; the Save folder path has one kind of
+  separator; the session restores brightness and contrast (tested).
+
 * **File > Open Session** restores every custom mask type with its geometry,
   options, centre axis and Math formula. Before, only circles kept their place.
   It also no longer moves the windows: it still shows and hides them as the
