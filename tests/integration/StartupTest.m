@@ -219,6 +219,21 @@ classdef StartupTest < q4dtest.AppTestCase
             end
         end
 
+        function editMenuFollowsFileWithoutMovingThePanels(tc)
+            % Edit is placed by moving the later menus, not by setting the figure's Children
+            % (which left the window blank with only the Edit menu)
+            fig = tc.App.Quant4D_Fig;
+            kids = fig.Children;
+            isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
+            texts = string({kids(isMenu).Text});
+            texts = flip(texts);
+            k = find(texts == "File", 1);
+            tc.assertNotEmpty(k);
+            tc.verifyEqual(texts(k + 1), "Edit");
+            tc.verifyNotEmpty(kids(~isMenu), "the window's panels are still there");
+            tc.verifyEqual(numel(unique(texts)), numel(texts), "each menu once");
+        end
+
         function quitAsksFirst(tc)
             app = tc.App;
             q4dtest.dialogs("reset");

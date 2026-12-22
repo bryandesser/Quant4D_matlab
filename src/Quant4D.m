@@ -4887,16 +4887,23 @@ classdef Quant4D < matlab.apps.App
                 "Enable", "off", "MenuSelectedFcn", @(~,~) undo_step(app));
             m.redo = uimenu(m.edit, "Text", "Redo (Ctrl+Shift+Z)", "Accelerator", "Y", "Tag", "RedoMenu", ...
                 "Enable", "off", "MenuSelectedFcn", @(~,~) redo_step(app));
+            % Edit after File. A new menu goes to the end of the menu bar, so the menus after File
+            % are moved to the end after it, one by one through a hidden figure. Setting the
+            % figure's Children instead re-adds every panel and the window shows only the Edit menu.
             try
-                % top-level menus show in the order of the figure's children (last first): Edit after File
                 kids = app.Quant4D_Fig.Children;
-                isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
-                menus = flip(kids(isMenu));
-                menus(menus == m.edit) = [];
+                menus = flip(kids(arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids)));
                 k = find(menus == app.FileMenu, 1);
-                menus = [menus(1:k); m.edit; menus(k+1:end)];
-                kids(isMenu) = flip(menus);
-                app.Quant4D_Fig.Children = kids;
+                later = menus(k+1:end);
+                later(later == m.edit) = [];
+                if ~isempty(k) && ~isempty(later)
+                    holder = uifigure("Visible", "off", "HandleVisibility", "off");
+                    remove_holder = onCleanup(@() delete(holder));
+                    for menu = reshape(later, 1, [])
+                        menu.Parent = holder;
+                        menu.Parent = app.Quant4D_Fig;
+                    end
+                end
             catch
             end
 
