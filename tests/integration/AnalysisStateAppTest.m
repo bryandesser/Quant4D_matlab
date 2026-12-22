@@ -72,6 +72,57 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             tc.verifyEqual([tc.App.TransBeamX.Value tc.App.TransBeamY.Value], [15 7.5], "AbsTol", 1e-6);
         end
 
+        function customMasksRoundTrip(tc)
+            % every mask type keeps its geometry, options, centre axis and formula (no warning)
+            app = tc.App;
+            tc.chooseMode("Custom Detectors");
+            c = app.core.center;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            tc.uiPress(app.CustomDetectorNewGridNoCenter);
+            tc.uiPress(app.CustomDetectorNewBandpass);
+            tc.uiPress(app.CustomDetectorNewWedge);
+            app.core.tmp_variables.next_polygon = c + [-3 -2; 3 -2; 0 3];
+            tc.uiPress(app.CustomDetectorNewPolygon);
+            M = app.core.annotations.Custom;
+            M.A{1}.Center = c + [4 1];  M.A{2}.Center = c + [-1 5];  set([M.A{1} M.A{2}], "Radius", 1.5);
+            M.B{1}.Center = c + [3 3];  M.B{2}.Center = c + [-3 3];  set([M.B{1} M.B{2}], "Radius", 1.25);
+            M.C{1}.Radius = 2;  M.C{2}.Radius = 6;
+            M.D{1}.Position = c + [5 1];  M.D{2}.Position = c + [1 5];
+            M.A{1}.UserData.Axis = c + [1 -1];
+            tc.uiPress(app.CustomDetectorNewMath);
+            app.core.SettingsApp.MathFormula.Value = {'A | C'};
+            tc.uiPress(app.core.SettingsApp.Evaluate);
+            saved = app.capture_state("custom");
+            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Custom Detectors");
+            tc.verifyWarningFree(@() app.apply_state(saved, "custom"));
+            drawnow
+            again = app.capture_state("custom").custom.masks;
+            want = saved.custom.masks;
+            tc.assertNumElements(again, numel(want));
+            for k = 1:numel(want)
+                w = want{k};  g = again{k};
+                tc.verifyEqual(g.type, w.type, w.id);
+                for name = ["p1" "p2" "r1" "r2" "vertices" "axis"]
+                    tc.verifyEqual(double(g.(name)), double(w.(name)), "AbsTol", 1e-6, w.id + " " + name);
+                end
+                tc.verifyEqual([g.mirrored g.inverted], [w.mirrored w.inverted], w.id);
+            end
+            tc.verifyEqual(again{end}.formula, "A | C");
+            tc.verifyTrue(any(app.core.masks.Custom.C(:)), "masks are computed again");
+        end
+
+        function windowsStayWhereTheyAre(tc)
+            % a session says which windows are shown, but does not move them (that is a layout's job)
+            fig = tc.App.core.figures.Diffraction;
+            here = fig.Position;
+            s = tc.App.capture_state();
+            s.windows.Dfrn.geometry = here + [80 -60 0 0];
+            tc.App.apply_state(s, "windows");
+            drawnow
+            tc.verifyEqual(fig.Position(1:2), here(1:2));
+        end
+
         function wrongDetectorSizeIsRefused(tc)
             s = tc.App.capture_state();
             s.dataset.import.detector = [64 64];

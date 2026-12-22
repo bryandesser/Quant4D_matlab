@@ -5947,7 +5947,9 @@ classdef Quant4D < matlab.apps.App
                 apply_display_state(app, state.display)
             end
             if ismember("windows", sections)
-                apply_window_state(app, state.windows)
+                % which windows are shown, not where: positions belong to Window > Layouts (a
+                % session may come from another screen, or from the Python version)
+                apply_window_state(app, state.windows, false)
             end
             if any(ismember(geometry, sections))
                 mock_UI_callbacks(app, app.UpdateImages)
@@ -6030,8 +6032,8 @@ classdef Quant4D < matlab.apps.App
         end
 
         function c = capture_custom_state(app)
-            % The custom masks: the table's settings for every mask, and the geometry of Circle and
-            % Polygon masks (other types keep their settings only; see apply_custom_state)
+            % The custom masks: the table's settings, the geometry, the centre axis and the Math
+            % formula of every mask (a File mask's image is kept as file_mask)
             masks = {};
             data = app.CustomDetectorTable.Data;
             for k = 1:height(data)
@@ -6049,13 +6051,28 @@ classdef Quant4D < matlab.apps.App
                     entry.inverted = logical(quant4d.internal.getfieldOr(u, "Inverted", false));
                     entry.intra = string(quant4d.internal.getfieldOr(u, "IntraMask", "Union"));
                     entry.axisFree = logical(quant4d.internal.getfieldOr(u, "AxisFree", false));
-                    if isfield(u, "Formula")
-                        entry.formula = string(u.Formula);
+                    if isfield(u, "Math")
+                        entry.formula = string(u.Math);
                     end
+                    if isfield(u, "Axis") && numel(u.Axis) == 2
+                        entry.axis = reshape(double(u.Axis), 1, 2) - 1;
+                    end
+                    % positions 0-based, as the Python version's (x, y) handles
                     switch entry.type
                         case "Circle"
                             entry.p1 = roi{1}.Center - 1;
                             entry.r1 = roi{1}.Radius;
+                        case {"Grid", "GridNoCenter"}
+                            entry.p1 = roi{1}.Center - 1;
+                            entry.p2 = roi{2}.Center - 1;
+                            entry.r1 = roi{1}.Radius;
+                        case "Bandpass"
+                            entry.p1 = roi{1}.Center - 1;
+                            entry.r1 = roi{1}.Radius;
+                            entry.r2 = roi{2}.Radius;
+                        case "Wedge"
+                            entry.p1 = roi{1}.Position - 1;
+                            entry.p2 = roi{2}.Position - 1;
                         case "Polygon"
                             entry.vertices = roi{1}.Position - 1;
                     end
@@ -6069,9 +6086,9 @@ classdef Quant4D < matlab.apps.App
         end
 
         function apply_custom_state(app, c)
-            % Restore custom masks: every mask is created as the user would ("New ..."), then its
-            % table settings are set.  Circle geometry is set through the details table; other
-            % shapes keep the position a new mask starts at, and a warning lists them.
+            % Restore custom masks: every mask is created as the user would ("New ..."), its
+            % table settings and geometry are set, then it is redrawn from them, as when Mirror is
+            % pressed. A File mask needs its file, so it is left out and a warning lists it.
             if ~isstruct(c)
                 return
             end
@@ -6092,7 +6109,9 @@ classdef Quant4D < matlab.apps.App
             end
             buttons = struct("Circle", app.CustomDetectorNewCircle, "Grid", app.CustomDetectorNewGrid, ...
                 "GridNoCenter", app.CustomDetectorNewGridNoCenter, "Bandpass", app.CustomDetectorNewBandpass, ...
-                "Wedge", app.CustomDetectorNewWedge, "Math", app.CustomDetectorNewMath);
+                "Wedge", app.CustomDetectorNewWedge, "Polygon", app.CustomDetectorNewPolygon, ...
+                "Math", app.CustomDetectorNewMath);
+            field = @(m, name, default) quant4d.internal.getfieldOr(m, name, default);
             skipped = strings(0);
             for k = 1:numel(masks)
                 m = masks{k};
@@ -6101,29 +6120,91 @@ classdef Quant4D < matlab.apps.App
                     skipped(end+1) = string(m.id) + " (" + typ + ")"; %#ok<AGROW>
                     continue
                 end
+                % positions in the file are 0-based (Python's); the ROIs are 1-based
+                p1 = point(field(m, "p1", []));
+                p2 = point(field(m, "p2", []));
+                r1 = double(field(m, "r1", []));
+                r2 = double(field(m, "r2", []));
+                vertices = double(field(m, "vertices", []));
+                if typ == "Polygon"
+                    if size(vertices, 2) ~= 2 || size(vertices, 1) < 3
+                        skipped(end+1) = string(m.id) + " (Polygon: no vertices)"; %#ok<AGROW>
+                        continue
+                    end
+                    app.core.tmp_variables.next_polygon = vertices + 1;   % drawn there, not by mouse
+                end
+                if typ == "Math"
+                    app.core.SettingsApp.MathFormula.Value = char(string(field(m, "formula", "1")));
+                end
                 custom_detector_callbacks(app, struct("Source", buttons.(typ), "EventName", "ButtonPushed"))
                 row = height(app.CustomDetectorTable.Data);
-                app.CustomDetectorTable.Data.Label(row) = string(quant4d.internal.getfieldOr(m, "label", m.id));
-                app.CustomDetectorTable.Data.Enable(row) = logical(quant4d.internal.getfieldOr(m, "enabled", true));
-                app.CustomDetectorTable.Data.Show(row) = logical(quant4d.internal.getfieldOr(m, "shown", true));
-                app.CustomDetectorTable.Data.Weight(row) = double(quant4d.internal.getfieldOr(m, "weight", 1));
+                app.CustomDetectorTable.Data.Label(row) = string(field(m, "label", m.id));
+                app.CustomDetectorTable.Data.Enable(row) = logical(field(m, "enabled", true));
+                app.CustomDetectorTable.Data.Show(row) = logical(field(m, "shown", true));
+                app.CustomDetectorTable.Data.Weight(row) = double(field(m, "weight", 1));
                 id = string(app.CustomDetectorTable.Data.ID(row));
                 roi = app.core.annotations.Custom.(id);
-                roi{1}.UserData.Inverted = logical(quant4d.internal.getfieldOr(m, "inverted", false));
-                roi{1}.UserData.Mirrored = logical(quant4d.internal.getfieldOr(m, "mirrored", false));
-                roi{1}.UserData.IntraMask = char(quant4d.internal.getfieldOr(m, "intra", "Union"));
-                if typ == "Circle" && numel(quant4d.internal.getfieldOr(m, "p1", [])) == 2
-                    roi{1}.Center = reshape(m.p1, 1, 2) + 1;
-                    roi{1}.Radius = quant4d.internal.getfieldOr(m, "r1", roi{1}.Radius);
-                elseif typ ~= "Math"
-                    skipped(end+1) = id + " (" + typ + ": default position)"; %#ok<AGROW>
+                switch typ
+                    case "Circle"
+                        set_circle(roi{1}, p1, r1)
+                    case {"Grid", "GridNoCenter"}
+                        set_circle(roi{1}, p1, r1)
+                        set_circle(roi{2}, p2, r1)
+                    case "Bandpass"
+                        set_circle(roi{1}, p1, r1)
+                        set_circle(roi{2}, p1, r2)
+                    case "Wedge"
+                        if ~isempty(p1), roi{1}.Position = p1; end
+                        if ~isempty(p2), roi{2}.Position = p2; end
+                    case "Math"
+                        roi{1}.UserData.Math = string(field(m, "formula", "1"));
+                end
+                ax = point(field(m, "axis", []));
+                if ~isempty(ax) && typ ~= "Bandpass"
+                    roi{1}.UserData.Axis = ax;
                 end
                 app.core.annotations.Custom.(id) = roi;
                 app.CustomDetectorTable.Selection = row;
                 mock_UI_callbacks(app, app.CustomDetectorTable)
+
+                % redraw from the geometry above with the mask's options, as pressing Mirror does
+                if typ ~= "Math"
+                    intra = string(field(m, "intra", "Union"));
+                    if ismember(intra, string(app.CustomDetectorIntraMask.Items))
+                        app.CustomDetectorIntraMask.Value = char(intra);
+                    end
+                    app.CustomDetectorInvert.Value = logical(field(m, "inverted", false));
+                    app.CustomDetectorMirror.Value = logical(field(m, "mirrored", false));
+                    custom_detector_callbacks(app, struct("Source", app.CustomDetectorMirror, "EventName", "ValueChanged"))
+                    if logical(field(m, "axisFree", false)) && ismember(typ, ["Circle" "Grid" "GridNoCenter" "Bandpass" "Wedge"])
+                        app.CustomDetectorAxis.Value = true;
+                        custom_detector_callbacks(app, struct("Source", app.CustomDetectorAxis, "EventName", "ValueChanged"))
+                    end
+                end
+            end
+            if isfield(app.core.tmp_variables, "next_polygon")
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "next_polygon");
             end
             if ~isempty(skipped)
-                warning("Quant4D:state", "Custom masks not fully restored: %s", strjoin(skipped, ", "))
+                warning("Quant4D:state", "Custom masks not restored: %s", strjoin(skipped, ", "))
+            end
+
+            function p = point(x)
+                x = double(x);
+                if numel(x) == 2 && all(isfinite(x))
+                    p = reshape(x, 1, 2) + 1;
+                else
+                    p = [];
+                end
+            end
+
+            function set_circle(h, centre, radius)
+                if ~isempty(centre)
+                    h.Center = centre;
+                end
+                if isscalar(radius) && isfinite(radius) && radius > 0
+                    h.Radius = radius;
+                end
             end
         end
 
@@ -6210,7 +6291,13 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
-        function apply_window_state(app, wins)
+        function apply_window_state(app, wins, geometry)
+            % Show or hide the windows as `wins` says, and (geometry true, a layout) move them
+            arguments
+                app
+                wins
+                geometry (1,1) logical = true
+            end
             if ~isstruct(wins)
                 return
             end
@@ -6223,7 +6310,7 @@ classdef Quant4D < matlab.apps.App
                 e = wins.(names{k});
                 f = figs.(names{k});
                 g = quant4d.internal.getfieldOr(e, "geometry", []);
-                if numel(g) == 4
+                if geometry && numel(g) == 4
                     f.Position = reshape(double(g), 1, 4);
                 end
                 id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
@@ -6410,11 +6497,6 @@ classdef Quant4D < matlab.apps.App
             reset_Quant4D(app, struct("Source", "startup_function", "EventName",[]))
             debug_toc(app, [], "reset_Quant4D finished", debug_time2)
 
-            % File > Open Recent and Help > Keyboard Shortcuts
-            setup_extra_menus(app)
-            % Sessions, Edit > Undo/Redo, Window > Layouts, autosave
-            setup_session_menus(app)
-
             % make main app UI visible
             debug_time2 = tic;
             % Flush pending drawing first: under `buildtool test`, MATLAB's GUI test framework
@@ -6424,6 +6506,13 @@ classdef Quant4D < matlab.apps.App
             app.Quant4D_Fig.Visible = "on";
             clear remove_splash   % closes the "Starting Quant4D" window
             debug_toc(app, [], "Visible finished", debug_time2)
+
+            % File > Open Recent and Help > Keyboard Shortcuts; sessions, Edit > Undo/Redo,
+            % Window > Layouts, autosave. Added once the window is shown: putting Edit after File
+            % reorders the figure's children, and MATLAB warns ("Focusing this component is not
+            % supported...") if that happens while the figure is hidden
+            setup_extra_menus(app)
+            setup_session_menus(app)
 
             % Put the app windows where `create_other_windows()` placed them, now they are drawn
             place_app_windows(app)

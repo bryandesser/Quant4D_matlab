@@ -6,6 +6,13 @@ Changelog
 Unreleased
 ----------
 
+* **File > Open Session** restores every custom mask type with its geometry,
+  options, centre axis and Math formula. Before, only circles kept their place.
+  It also no longer moves the windows: it still shows and hides them as the
+  session did, and **Window > Layouts** puts them in place.
+* Closing Quant4D no longer reports "Error while evaluating Figure DeleteFcn"
+  when one of its windows cannot be closed. Starting it no longer warns
+  "Focusing this component is not supported".
 * The new session, layout, recent-file, batch and export code now sits in the
   methods blocks App Designer keeps. Before this fix, opening ``Quant4D.m`` in
   App Designer dropped that code, and the app stopped at startup with
