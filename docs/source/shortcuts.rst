@@ -42,7 +42,7 @@ Ctrl+9                 CoM φ
 Ctrl+0                 Colorwheel
 Ctrl+M                 Custom Aperture Maths
 Ctrl+R                 Update all images
-Ctrl+A / Ctrl+H        Show all / hide all images
+Ctrl+U / Ctrl+H        Show all (unhide) / hide all images
 =====================  ===========================================
 
 In an image window, **Ctrl+F (⌘F)** opens or raises **FFT of Region** for the

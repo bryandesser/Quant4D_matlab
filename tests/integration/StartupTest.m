@@ -244,6 +244,14 @@ classdef StartupTest < q4dtest.AppTestCase
             end
         end
 
+        function showAllIsCtrlUAndCtrlAIsFree(tc)
+            % Ctrl+A is select-all in text fields: Show All Images moved to Ctrl+U (unhide)
+            tc.verifyEqual(string(tc.App.ShowAllImagesMenu.Accelerator), "U");
+            tc.verifyEqual(string(tc.App.HideAllImagesMenu.Accelerator), "H");
+            menus = findall(tc.App.Quant4D_Fig, "Type", "uimenu");
+            tc.verifyEmpty(menus(string({menus.Accelerator}) == "A"));
+        end
+
         function quitAsksFirst(tc)
             app = tc.App;
             q4dtest.dialogs("reset");

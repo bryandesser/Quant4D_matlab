@@ -247,7 +247,7 @@
                         <Text>'Layouts'</Text>
                     </Menu>
                     <Menu name='ShowAllImagesMenu'>
-                        <Accelerator>'A'</Accelerator>
+                        <Accelerator>'U'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Show All Images'</Text>
