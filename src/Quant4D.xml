@@ -1566,7 +1566,7 @@
                                                 </Layout>
                                                 <Tag>'DiffractionMask'</Tag>
                                                 <Text>''</Text>
-                                                <Tooltip>'Show Diffraction Mask Image'</Tooltip>
+                                                <Tooltip>'Show / hide the diffraction mask'</Tooltip>
                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                             </StateButton>
                                         </Children>
@@ -1976,7 +1976,7 @@
                                                 </Layout>
                                                 <Tag>'RealMask'</Tag>
                                                 <Text>''</Text>
-                                                <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                <Tooltip>'Show / hide the real-space mask'</Tooltip>
                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                             </StateButton>
                                             <StateButton name='RealROIInvert'>
