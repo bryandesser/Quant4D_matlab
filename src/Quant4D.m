@@ -463,6 +463,53 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function open_calibration(app, space)
+            % Where the calibration of `space` is set: the scan step ("Real"), or the diffraction
+            % scale (Settings > Windows > Diffraction)
+            if space == "Real"
+                open_scan_step(app)
+                return
+            end
+            settings = app.core.SettingsApp;
+            settings.Settings_Fig.Visible = "on";
+            figure(settings.Settings_Fig)
+            settings.SettingsTabGroup.SelectedTab = settings.WindowsTab;
+            settings.WindowResizeTabGroup.SelectedTab = settings.DiffractionTab;
+            drawnow
+            focus(settings.DiffractionScaleUnits)
+        end
+
+        function [per_pixel, units] = fft_scale(app, space)
+            % Units per pixel of an image for its FFT, [] when not calibrated: the scan step for
+            % "Real"; for a diffraction pattern mrad, or 1/Å when the diffraction scale is shown so
+            % and the voltage is known (feedback 2026-12-22)
+            if space == "Real"
+                [per_pixel, units] = space_scale(app, "Real");
+                if units == "px"
+                    per_pixel = [];
+                end
+                return
+            end
+            per_pixel = [];
+            units = "px";
+            d = app.core.dataset_parameters;
+            if isempty(d) || app.mradPx.Value <= 0
+                return
+            end
+            calibrated = (isfield(app.core.common_parameters, "transmitted_beam_init") && app.core.common_parameters.transmitted_beam_init) ...
+                || (isfield(d, "calibration") && ~isempty(d.calibration) && d.calibration.q_units == "mrad");
+            if ~calibrated
+                return
+            end
+            per_pixel = app.mradPx.Value;
+            units = "mrad";
+            f = inverse_angstrom_per_mrad(app);
+            if string(app.core.SettingsApp.DiffractionScaleUnits.Value) == "invA" && ~isempty(f)
+                per_pixel = per_pixel*f;
+                units = "1/Å";
+            end
+        end
+
         function [step, unit] = real_roi_units(app)
             % Units per frame and their name for the ROI numbers: frames, or the scan step when ticked
             step = 1;
@@ -1841,7 +1888,9 @@ classdef Quant4D < matlab.apps.App
             ax = app.core.image_axes.(id);
             tools.(kind) = quant4d.ImageAnalysis(ax, mode, image, ...
                 @() space_scale(app, ax.UserData.space), @() analysis_provenance(app, id), ...
-                @() quant4d.internal.getfieldOr(app.core.dataset_parameters, "kV", []));
+                @() quant4d.internal.getfieldOr(app.core.dataset_parameters, "kV", []), ...
+                ReadFFTScale=@() fft_scale(app, ax.UserData.space), ...
+                OpenCalibration=@() open_calibration(app, ax.UserData.space));
             tool = tools.(kind);
             tool.Figure.WindowKeyPressFcn = @(fig, event) shortcut_key(app, fig, event);
             app.core.analysis.(id) = tools;

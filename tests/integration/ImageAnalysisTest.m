@@ -42,6 +42,24 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
             tc.verifyFalse(isvalid(transform))
         end
 
+        function fftStartsLinearWithTheMeanAndIsCalibrated(tc)
+            % feedback 2026-12-22: linear, the mean kept, a diffraction FFT in 1/mrad
+            app = tc.App;
+            menu = app.core.image_axes.Diffraction.ContextMenu;
+            fftMenu = findobj(menu, "Tag", "RegionFFT");
+            hgfeval(fftMenu.MenuSelectedFcn, fftMenu, [])
+            tool = app.core.analysis.Diffraction.FFTOfRegion;
+            boxes = findobj(tool.Figure, "Type", "uicheckbox");
+            tc.verifyFalse(findobj(boxes, "Text", "Log").Value)
+            tc.verifyFalse(findobj(boxes, "Text", "Subtract mean").Value)
+            [size, units] = app.fft_scale("Diffraction");
+            tc.verifyEqual(size, app.mradPx.Value, AbsTol=1e-12)
+            tc.verifyEqual(string(units), "mrad")
+            ax = findobj(tool.Figure, "Type", "axes");
+            tc.verifySubstring(string(ax.XLabel.String), "1/mrad")
+            tc.verifyEqual(string(findobj(tool.Figure, "Tag", "FFTCalibrate").Visible), "off")
+        end
+
         function lineScanPreservesGapsAndTracksFrame(tc)
             app = tc.App;
             values = [1 2 NaN 4];

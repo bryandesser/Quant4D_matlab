@@ -12,6 +12,9 @@ classdef ImageAnalysis < handle
         ReadScale
         ReadMetadata
         ReadVoltage
+        ReadFFTScale = []          % FFT: @() [pixel size, units], [] size when not calibrated
+        OpenCalibration = []       % FFT: opens where the calibration is set
+        FullLimits = []            % FFT: the whole plot's limits, to keep a zoom when redrawn
         SourceShape
         Listeners = event.listener.empty
         Plot
@@ -28,7 +31,7 @@ classdef ImageAnalysis < handle
     end
 
     methods
-        function tool = ImageAnalysis(ax, mode, image, readScale, readMetadata, readVoltage)
+        function tool = ImageAnalysis(ax, mode, image, readScale, readMetadata, readVoltage, options)
             % mode: "Line Profile", "FFT of Region", "Measure" or "Region Statistics"
             arguments
                 ax
@@ -37,9 +40,13 @@ classdef ImageAnalysis < handle
                 readScale
                 readMetadata
                 readVoltage = @() []
+                options.ReadFFTScale = []
+                options.OpenCalibration = []
             end
             tool.Mode = mode;
             tool.ReadVoltage = readVoltage;
+            tool.ReadFFTScale = options.ReadFFTScale;
+            tool.OpenCalibration = options.OpenCalibration;
             tool.Source = ancestor(ax, "figure");
             tool.ReadScale = readScale;
             tool.ReadMetadata = readMetadata;
@@ -183,6 +190,7 @@ classdef ImageAnalysis < handle
                 tool.Plot = plot(tool.Axes, NaN, NaN, LineWidth=1.2);
                 ylabel(tool.Axes, "Intensity")
                 grid(tool.Axes, "on")
+                tool.enableZoom()
             else
                 view.RowHeight = {'1x', 55, 25};
                 bar = uigridlayout(view, [2 7], Padding=[0 0 0 0], ...
@@ -191,9 +199,10 @@ classdef ImageAnalysis < handle
                     ValueChangedFcn=@(~,~) tool.renderFFT());
                 tool.Controls.Hann = uicheckbox(bar, Text="Hann", Value=true, ...
                     ValueChangedFcn=@(~,~) tool.update(true));
-                tool.Controls.Mean = uicheckbox(bar, Text="Subtract mean", Value=true, ...
+                % linear, with the mean kept, first (feedback 2026-12-22)
+                tool.Controls.Mean = uicheckbox(bar, Text="Subtract mean", Value=false, ...
                     ValueChangedFcn=@(~,~) tool.update(true));
-                tool.Controls.Log = uicheckbox(bar, Text="Log", Value=true, ...
+                tool.Controls.Log = uicheckbox(bar, Text="Log", Value=false, ...
                     ValueChangedFcn=@(~,~) tool.renderFFT());
                 tool.Controls.Units = uicheckbox(bar, Text="Calibrate", Value=true, ...
                     ValueChangedFcn=@(~,~) tool.renderFFT());
@@ -213,8 +222,32 @@ classdef ImageAnalysis < handle
                 tool.Axes.CLim = [0 1];
                 colormap(tool.Axes, "gray")
                 daspect(tool.Axes, [1 1 1])
+                tool.enableZoom()
             end
             tool.Controls.Info = uilabel(view);
+            if tool.Mode == "FFT of Region"
+                % not calibrated: a button to where the calibration is set
+                view.RowHeight{end+1} = 24;
+                tool.Controls.Calibrate = uibutton(view, Text="Not calibrated: set the calibration…", ...
+                    Visible="off", ButtonPushedFcn=@(~,~) tool.openCalibration(), Tag="FFTCalibrate");
+            end
+        end
+
+        function enableZoom(tool)
+            % wheel zoom, drag pan and a restore-view button, as on the image windows
+            % (feedback 2026-12-22)
+            try
+                axtoolbar(tool.Axes, {'pan', 'zoomin', 'zoomout', 'restoreview'});
+                tool.Axes.Interactions = [panInteraction zoomInteraction];
+                enableDefaultInteractivity(tool.Axes)
+            catch
+            end
+        end
+
+        function openCalibration(tool)
+            if ~isempty(tool.OpenCalibration)
+                tool.OpenCalibration()
+            end
         end
 
         function createROI(tool, ax)
@@ -400,10 +433,19 @@ classdef ImageAnalysis < handle
         end
 
         function [scale, units] = scale(tool)
-            [scale, units] = tool.ReadScale();
-            usable = ~isempty(scale) && string(units) ~= "px" && ...
-                (tool.Mode == "Line Profile" || tool.Source.UserData.space == "Real");
+            if tool.Mode == "FFT of Region" && ~isempty(tool.ReadFFTScale)
+                % a diffraction pattern is calibrated too: 1/mrad, or Å with the scale in 1/Å
+                [scale, units] = tool.ReadFFTScale();
+                usable = ~isempty(scale) && string(units) ~= "px";
+            else
+                [scale, units] = tool.ReadScale();
+                usable = ~isempty(scale) && string(units) ~= "px" && ...
+                    (tool.Mode == "Line Profile" || tool.Source.UserData.space == "Real");
+            end
             tool.Controls.Units.Enable = usable;
+            if isfield(tool.Controls, "Calibrate")
+                tool.Controls.Calibrate.Visible = ~usable;
+            end
             if ~usable || ~tool.Controls.Units.Value
                 scale = 1;
                 units = "px";
@@ -423,10 +465,27 @@ classdef ImageAnalysis < handle
             [ny, nx] = size(tool.Spectrum);
             dx = n/(nx*scale);
             dy = n/(ny*scale);
-            tool.Axes.XLim = [kx(1)-dx/2 kx(end)+dx/2];
-            tool.Axes.YLim = [ky(1)-dy/2 ky(end)+dy/2];
+            full = [kx(1)-dx/2 kx(end)+dx/2 ky(1)-dy/2 ky(end)+dy/2];
+            if isempty(tool.FullLimits) || isequal([tool.Axes.XLim tool.Axes.YLim], tool.FullLimits)
+                tool.Axes.XLim = full(1:2);         % the whole FFT
+                tool.Axes.YLim = full(3:4);
+            else
+                % zoomed: kept in proportion while the region moves
+                old = tool.FullLimits;
+                fx = (tool.Axes.XLim - old(1))/max(diff(old(1:2)), eps);
+                fy = (tool.Axes.YLim - old(3))/max(diff(old(3:4)), eps);
+                tool.Axes.XLim = full(1) + fx*diff(full(1:2));
+                tool.Axes.YLim = full(3) + fy*diff(full(3:4));
+            end
+            tool.FullLimits = full;
             tool.DisplaySamples = struct("amplitude", amplitude, "x", kx, "y", ky);
-            freqUnits = "cycles/" + units;
+            if units == "px"
+                freqUnits = "cycles/px";
+            elseif startsWith(units, "1/")
+                freqUnits = extractAfter(units, 2);     % the FFT of 1/Å is in Å
+            else
+                freqUnits = "1/" + units;
+            end
             xlabel(tool.Axes, "kx (" + freqUnits + ")")
             ylabel(tool.Axes, "ky (" + freqUnits + ")")
             [tool.Result.kx, tool.Result.ky] = quant4d.fftAxes(tool.Spectrum, scale);
