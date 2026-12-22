@@ -4,7 +4,7 @@ function pattern = combineFrames(data, weights, mode)
 arguments
     data (:,:) {mustBeNumeric}
     weights {mustBeNumericOrLogical}
-    mode (1,1) string {mustBeMember(mode, ["mean", "sum", "median", "max", "min", "std", "sqrt", "ln", "log10"])} = "mean"
+    mode (1,1) string {mustBeMember(mode, ["mean", "sum", "max", "min", "std", "sqrt", "ln", "log10"])} = "mean"
 end
 weights = weights(:);
 if numel(weights) ~= size(data, 2)
@@ -40,21 +40,6 @@ if mode == "min"
     for blockStart = 1:blockFrames:nSelected
         part = min(readBlock(blockStart), [], 2, "includemissing");
         pattern = min(pattern, quant4d.internal.gather(part), "includemissing");
-    end
-    return
-end
-if mode == "median"
-    % Every selected frame is needed at once for a pixel: take the detector pixels a block of
-    % rows at a time (at most 256 MiB of frames), as the Python version
-    blockRows = max(1, floor(256*1024^2/(nSelected*quant4d.internal.byteSize(dataType))));
-    w = cast(weights(selected).', dataType);
-    for r0 = 1:blockRows:nPixels
-        rows = r0:min(nPixels, r0+blockRows-1);
-        part = data(rows, selected);
-        if ~unitWeights
-            part = part.*w;
-        end
-        pattern(rows) = quant4d.internal.gather(median(part, 2));
     end
     return
 end

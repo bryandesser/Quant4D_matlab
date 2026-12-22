@@ -36,8 +36,9 @@ the same windows, controls, wording, shortcuts and defaults.
   menu: a line's calibrated length, direction and (in mrad) lattice spacing; a
   rectangle's pixel count, area, sum, mean, std, median, min and max. Both copy
   their table or save it as CSV.
-* The diffraction window's pattern list adds **median** and **min** (greyed
-  out for a point ROI, as mean, max and std).
+* The diffraction window's pattern list adds **min**. Every mode stays in the
+  list for a point ROI, which shows the frame itself (sum) until the ROI covers
+  several frames again; mean, max, min and std used to disappear from the list.
 * **Sessions**: **File > Save Session** / **Open Session** keep the whole
   analysis in a ``.q4d.json`` file with the dataset's path and import
   settings; opening one imports the dataset if needed. The Python version uses

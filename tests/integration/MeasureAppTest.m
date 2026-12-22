@@ -44,12 +44,18 @@ classdef MeasureAppTest < q4dtest.AppTestCase
             tc.verifySubstring(text, 'Pixels,');
         end
 
-        function patternListHasMedianAndMin(tc)
-            items = string(tc.App.diffraction_dropdown.Items);
-            tc.verifyTrue(all(ismember(["median" "min"], items)));
+        function patternListKeepsEveryMode(tc)
+            % min is there; median is not (too slow on a large ROI); a point ROI shows the frame
+            % (sum) but keeps every mode in the list, and the choice comes back after it
+            modes = ["sum" "mean" "max" "min" "std" "sqrt" "ln" "log10"];
+            dd = tc.App.diffraction_dropdown;
+            tc.verifyEqual(string(dd.Items), modes);
+            dd.Value = 'max';
             tc.App.configure_pattern_modes(true);           % a point ROI: one frame
-            tc.verifyFalse(any(ismember(["median" "min"], string(tc.App.diffraction_dropdown.Items))));
+            tc.verifyEqual(string(dd.Items), modes);
+            tc.verifyEqual(string(dd.Value), "sum");
             tc.App.configure_pattern_modes(false);
+            tc.verifyEqual(string(dd.Value), "max");
         end
     end
 end

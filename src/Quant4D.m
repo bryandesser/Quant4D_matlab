@@ -3849,9 +3849,9 @@ classdef Quant4D < matlab.apps.App
             % Dropdown on the diffraction window, top left: how the patterns in the
             % real-space ROI are combined (sum, mean, max, std, ...)
             app.diffraction_dropdown = uidropdown(app.core.figures.Diffraction, ...
-                "Items", {'sum', 'mean', 'median', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'}, ...
+                "Items", {'sum', 'mean', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'}, ...
                 "Value", 'mean', ...
-                "Tooltip", "Set how patterns are combined in real space. NOTE: median(), max(), min() and std() can be significantly slower when interacting with a real space ROI!", ...
+                "Tooltip", "Set how patterns are combined in real space. NOTE: max(), min() and std() can be significantly slower when interacting with a real space ROI!", ...
                 "ValueChangedFcn", @app.move_real_ROI, ...
                 "Position", [0, app.core.figures.Diffraction.Position(4) - 22, 65, 22]);
 
@@ -4753,23 +4753,32 @@ classdef Quant4D < matlab.apps.App
         end
 
         function configure_pattern_modes(app, singleFrame)
+            % A point ROI (one frame): mean, max, min and std would only repeat the frame (or give
+            % zeros), so the pattern shows the frame itself (sum) and the choice comes back with a
+            % larger ROI, as in the Python version. Every mode stays in the list: a MATLAB drop-down
+            % cannot grey out single items, and taking them out made them look missing.
             dropdown = app.diffraction_dropdown;
-            allModes = {'sum', 'mean', 'median', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'};
-            pointModes = {'sum', 'sqrt', 'ln', 'log10'};
-            mode = dropdown.Value;
-            if singleFrame && ~isequal(dropdown.Items, pointModes)
-                app.core.tmp_variables.pattern_before_point = mode;
-                dropdown.Items = pointModes;
-                if ~ismember(mode, pointModes)
-                    mode = 'sum';
-                end
-                dropdown.Value = mode;
-            elseif ~singleFrame && ~isequal(dropdown.Items, allModes)
+            allModes = {'sum', 'mean', 'max', 'min', 'std', 'sqrt', 'ln', 'log10'};
+            frameOnly = {'mean', 'max', 'min', 'std'};
+            if ~isequal(dropdown.Items, allModes)
+                value = dropdown.Value;
                 dropdown.Items = allModes;
-                if strcmp(mode, 'sum') && isfield(app.core.tmp_variables, "pattern_before_point")
-                    mode = app.core.tmp_variables.pattern_before_point;
+                if ismember(value, allModes)
+                    dropdown.Value = value;
                 end
-                dropdown.Value = mode;
+            end
+            mode = dropdown.Value;
+            wasPoint = isfield(app.core.tmp_variables, "pattern_before_point");
+            if singleFrame && ~wasPoint
+                app.core.tmp_variables.pattern_before_point = mode;
+                if ismember(mode, frameOnly)
+                    dropdown.Value = 'sum';
+                end
+            elseif ~singleFrame && wasPoint
+                if strcmp(mode, 'sum')
+                    dropdown.Value = app.core.tmp_variables.pattern_before_point;
+                end
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "pattern_before_point");
             end
         end
 
