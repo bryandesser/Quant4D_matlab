@@ -2997,12 +2997,11 @@ classdef Quant4D < matlab.apps.App
                 message = message+"The maximum was "+mask_max+"; now scaled to 1, by `IMG = IMG/"+mask_max+"`.\n";
             end
 
-            % Notification
+            % Notification only when the image was changed to fit (feedback 2026-12-22: no
+            % "check the mask image" dialog, and the mask window is not raised over the work)
             if message ~= ""
-                message = "Please note:\n"+message+"\n";
+                notification_dialog(app, "help", sprintf("Please note:\n"+message), 'Mask Imported');
             end
-            notification_dialog(app, "help", sprintf(message+"Please check the "+space_name+" Mask image."),'Mask Imported');
-            figure(app.core.figures.(space+"Mask"))
         end
 
         function plot_all_patterns(app, event, roiOnly)
@@ -4752,11 +4751,8 @@ classdef Quant4D < matlab.apps.App
                                             "Visible", 0, ...
                                             "EdgeAlpha", 0, ...
                                             "FaceAlpha",0);
-                        bw = visboundaries(app.core.image_axes.(selection_index), ...
-                                           bwboundaries(app.core.images.RealROIFile'), ...
-                                           "Color",color, ...
-                                           "EnhanceVisibility",0);
-                        bw.Tag = 'Real-space ROI';
+                        % no outline on the real-space image (feedback 2026-12-22): the mask
+                        % window and the mask opacity show the file's ROI
                 end
 
                 set(roi, ...
