@@ -28,6 +28,18 @@ classdef Quant4DExport < matlab.apps.App
         ImagestoSaveMultiselectwithCtrlShiftLabel  matlab.ui.control.Label
         SaveImageSelectAll              matlab.ui.control.CheckBox
         SaveImageList                   matlab.ui.control.ListBox
+        OverlayPanel                    matlab.ui.container.Panel
+        OverlayGrid                     matlab.ui.container.GridLayout
+        OverlayScaleBar                 matlab.ui.control.CheckBox
+        OverlayWheel                    matlab.ui.control.CheckBox
+        OverlayInset                    matlab.ui.control.CheckBox
+        AnnotFormat                     matlab.ui.control.DropDown
+        OverlayLabel                    matlab.ui.control.CheckBox
+        OverlayTemplate                 matlab.ui.control.EditField
+        PanelColumnsGrid                matlab.ui.container.GridLayout
+        PanelColumnsLabel               matlab.ui.control.Label
+        PanelColumns                    matlab.ui.control.Spinner
+        SavePanelButton                 matlab.ui.control.Button
         SaveImageFormatGrid             matlab.ui.container.GridLayout
         SaveImageTIFF                   matlab.ui.control.CheckBox
         SaveImagePNGGrid                matlab.ui.container.GridLayout
@@ -78,16 +90,6 @@ classdef Quant4DExport < matlab.apps.App
     properties (Access = public)
         core                            quant4d.Session
         EnabledListener                 event.listener
-        % Annotated export controls, added to the Save Images tab by `build_annotated_controls`
-        OverlayPanel                    matlab.ui.container.Panel
-        OverlayScaleBar                 matlab.ui.control.CheckBox
-        OverlayWheel                    matlab.ui.control.CheckBox
-        OverlayInset                    matlab.ui.control.CheckBox
-        OverlayLabel                    matlab.ui.control.CheckBox
-        OverlayTemplate                 matlab.ui.control.EditField
-        AnnotFormat                     matlab.ui.control.DropDown
-        PanelColumns                    matlab.ui.control.Spinner
-        SavePanelButton                 matlab.ui.control.Button
         DefaultLabelTemplate string = "{image}: {mode}"
         PhaseImages string = ["CoMPh" "CoMPhMag"]      % coloured by direction: the colour wheel overlay
     end
@@ -478,47 +480,21 @@ classdef Quant4DExport < matlab.apps.App
         %% Annotated export: overlays, the analysis in the saved files, figure panels (as Python
         % Quant4D's callbacks/figure_export.py)
         function build_annotated_controls(app)
-            % Add the Annotated export box to the Save Images tab: overlay choices, label template,
-            % format of annotated images, panel columns and Save Figure Panel. Choices are kept in
-            % the Quant4D preferences.
-            grid = app.SaveImagesGrid;
-            grid.RowHeight{end+1} = 'fit';
-            app.OverlayPanel = uipanel(grid, "Title", "Annotated export", "Tag", "AnnotatedExportBox");
-            app.OverlayPanel.Layout.Row = numel(grid.RowHeight);
-            app.OverlayPanel.Layout.Column = 1;
-            g = uigridlayout(app.OverlayPanel, [4 2], "RowHeight", {'fit', 'fit', 'fit', 'fit'}, ...
-                             "ColumnWidth", {'1x', '1x'}, "Padding", [4 4 4 4], "RowSpacing", 4);
+            % The Annotated export box (declared in Quant4DExport.xml) with the choices kept in the
+            % Quant4D preferences: overlays, label template, format, panel columns
             pref = @(name, default) logical(getpref("Quant4D", "Export" + name, default));
-            app.OverlayScaleBar = uicheckbox(g, "Text", "Scale bar", "Value", pref("ScaleBar", true));
-            app.OverlayWheel = uicheckbox(g, "Text", "Colour wheel (CoM phase)", "Value", pref("Wheel", true));
-            app.OverlayInset = uicheckbox(g, "Text", "Detector inset (real space)", "Value", pref("Inset", false));
-            app.AnnotFormat = uidropdown(g, "Items", ["PNG" "SVG" "PDF"], "ItemsData", ["png" "svg" "pdf"], ...
-                "Tooltip", "Format of the annotated images (SVG and PDF keep the overlays as vectors)");
+            app.OverlayScaleBar.Value = pref("ScaleBar", true);
+            app.OverlayWheel.Value = pref("Wheel", true);
+            app.OverlayInset.Value = pref("Inset", false);
+            app.OverlayLabel.Value = pref("Label", false);
             fmt = string(getpref("Quant4D", "ExportFormat", "png"));
-            if ismember(fmt, app.AnnotFormat.ItemsData)
-                app.AnnotFormat.Value = fmt;
+            if ismember(fmt, string(app.AnnotFormat.ItemsData))
+                app.AnnotFormat.Value = char(fmt);
             end
-            app.OverlayLabel = uicheckbox(g, "Text", "Label", "Value", pref("Label", false));
-            app.OverlayTemplate = uieditfield(g, "text", "Value", string(getpref("Quant4D", "ExportTemplate", char(app.DefaultLabelTemplate))), ...
-                "Placeholder", app.DefaultLabelTemplate, ...
-                "Tooltip", "Fields: {image} {id} {mode} {inner} {outer} {unit} {voltage} {scan_step} {scan_units} {mrad_per_px} {file} {date}");
-            row = uigridlayout(g, [1 3], "ColumnWidth", {'fit', 60, '1x'}, "Padding", [0 0 0 0]);
-            row.Layout.Row = 4;
-            row.Layout.Column = [1 2];
-            uilabel(row, "Text", "Panel columns");
+            app.OverlayTemplate.Value = string(getpref("Quant4D", "ExportTemplate", char(app.DefaultLabelTemplate)));
+            app.OverlayTemplate.Placeholder = app.DefaultLabelTemplate;
             panel = last_panel(app);
-            app.PanelColumns = uispinner(row, "Limits", [1 12], "RoundFractionalValues", "on", ...
-                                         "Value", panel.columns);
-            app.SavePanelButton = uibutton(row, "Text", "Save Figure Panel…", ...
-                "Tooltip", "Tile the selected images into one figure, labelled a, b, c, ...", ...
-                "ButtonPushedFcn", @(~,~) panel_dialog(app));
-            remember = @(name) @(src, ~) setpref("Quant4D", "Export" + name, src.Value);
-            app.OverlayScaleBar.ValueChangedFcn = remember("ScaleBar");
-            app.OverlayWheel.ValueChangedFcn = remember("Wheel");
-            app.OverlayInset.ValueChangedFcn = remember("Inset");
-            app.OverlayLabel.ValueChangedFcn = remember("Label");
-            app.OverlayTemplate.ValueChangedFcn = @(src, ~) setpref("Quant4D", "ExportTemplate", char(src.Value));
-            app.AnnotFormat.ValueChangedFcn = @(src, ~) setpref("Quant4D", "ExportFormat", char(src.Value));
+            app.PanelColumns.Value = panel.columns;
             enable_annotated_controls(app);
         end
 
@@ -875,6 +851,29 @@ classdef Quant4DExport < matlab.apps.App
             %    None
 
             export_callbacks(app, struct("Source", app.SaveCloseButton, "EventName", 'ButtonPushed'));
+        end
+
+        % Callback function: AnnotFormat, OverlayInset, OverlayLabel, 
+        % ...and 5 other components
+        function annotated_export_callbacks(app, event)
+            % The Annotated export box: choices are remembered; Save Figure Panel asks for a file
+            source = event.Source;
+            switch source
+                case app.SavePanelButton
+                    panel_dialog(app);
+                case app.OverlayScaleBar
+                    setpref("Quant4D", "ExportScaleBar", source.Value);
+                case app.OverlayWheel
+                    setpref("Quant4D", "ExportWheel", source.Value);
+                case app.OverlayInset
+                    setpref("Quant4D", "ExportInset", source.Value);
+                case app.OverlayLabel
+                    setpref("Quant4D", "ExportLabel", source.Value);
+                case app.OverlayTemplate
+                    setpref("Quant4D", "ExportTemplate", char(source.Value));
+                case app.AnnotFormat
+                    setpref("Quant4D", "ExportFormat", char(source.Value));
+            end
         end
 
         % Callback function: SaveDirectoryButton, SaveDirectoryPath, 

@@ -73,9 +73,121 @@
                                                         <ColumnSpacing>4</ColumnSpacing>
                                                         <ColumnWidth>{'1x'}</ColumnWidth>
                                                         <Padding>[4 4 4 4]</Padding>
-                                                        <RowHeight>{'fit', 'fit', '1x', 'fit'}</RowHeight>
+                                                        <RowHeight>{'fit', 'fit', '1x', 'fit', 'fit'}</RowHeight>
                                                         <RowSpacing>4</RowSpacing>
                                                         <Children>
+                                                            <Panel name='OverlayPanel'>
+                                                                <Layout>
+                                                                    <Column>1</Column>
+                                                                    <Row>5</Row>
+                                                                </Layout>
+                                                                <Tag>'AnnotatedExportBox'</Tag>
+                                                                <Title>'Annotated export'</Title>
+                                                                <Children>
+                                                                    <GridLayout name='OverlayGrid'>
+                                                                        <ColumnSpacing>4</ColumnSpacing>
+                                                                        <ColumnWidth>{'1x', '1x'}</ColumnWidth>
+                                                                        <Padding>[4 4 4 4]</Padding>
+                                                                        <RowHeight>{'fit', 'fit', 'fit', 'fit'}</RowHeight>
+                                                                        <RowSpacing>4</RowSpacing>
+                                                                        <Children>
+                                                                            <CheckBox name='OverlayScaleBar'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Text>'Scale bar'</Text>
+                                                                                <Value>true</Value>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </CheckBox>
+                                                                            <CheckBox name='OverlayWheel'>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>1</Row>
+                                                                                </Layout>
+                                                                                <Text>'Colour wheel (CoM phase)'</Text>
+                                                                                <Value>true</Value>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </CheckBox>
+                                                                            <CheckBox name='OverlayInset'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Text>'Detector inset (real space)'</Text>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </CheckBox>
+                                                                            <DropDown name='AnnotFormat'>
+                                                                                <Items>{'PNG', 'SVG', 'PDF'}</Items>
+                                                                                <ItemsData>{'png', 'svg', 'pdf'}</ItemsData>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>2</Row>
+                                                                                </Layout>
+                                                                                <Tooltip>'Format of the annotated images (SVG and PDF keep the overlays as vectors)'</Tooltip>
+                                                                                <Value>'png'</Value>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </DropDown>
+                                                                            <CheckBox name='OverlayLabel'>
+                                                                                <Layout>
+                                                                                    <Column>1</Column>
+                                                                                    <Row>3</Row>
+                                                                                </Layout>
+                                                                                <Text>'Label'</Text>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </CheckBox>
+                                                                            <EditField name='OverlayTemplate'>
+                                                                                <Layout>
+                                                                                    <Column>2</Column>
+                                                                                    <Row>3</Row>
+                                                                                </Layout>
+                                                                                <Placeholder>'{image}: {mode}'</Placeholder>
+                                                                                <Tooltip>'Fields: {image} {id} {mode} {inner} {outer} {unit} {voltage} {scan_step} {scan_units} {mrad_per_px} {file} {date}'</Tooltip>
+                                                                                <Value>'{image}: {mode}'</Value>
+                                                                                <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                            </EditField>
+                                                                            <GridLayout name='PanelColumnsGrid'>
+                                                                                <ColumnSpacing>4</ColumnSpacing>
+                                                                                <ColumnWidth>{'fit', 60, '1x'}</ColumnWidth>
+                                                                                <Layout>
+                                                                                    <Column>[1 2]</Column>
+                                                                                    <Row>4</Row>
+                                                                                </Layout>
+                                                                                <Padding>[0 0 0 0]</Padding>
+                                                                                <RowHeight>{'1x'}</RowHeight>
+                                                                                <Children>
+                                                                                    <Label name='PanelColumnsLabel'>
+                                                                                        <Layout>
+                                                                                            <Column>1</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Text>'Panel columns'</Text>
+                                                                                    </Label>
+                                                                                    <Spinner name='PanelColumns' label='PanelColumnsLabel'>
+                                                                                        <Layout>
+                                                                                            <Column>2</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Limits>[1 12]</Limits>
+                                                                                        <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                        <Value>3</Value>
+                                                                                        <ValueChangedFcn>annotated_export_callbacks</ValueChangedFcn>
+                                                                                    </Spinner>
+                                                                                    <Button name='SavePanelButton'>
+                                                                                        <ButtonPushedFcn>annotated_export_callbacks</ButtonPushedFcn>
+                                                                                        <Layout>
+                                                                                            <Column>3</Column>
+                                                                                            <Row>1</Row>
+                                                                                        </Layout>
+                                                                                        <Text>'Save Figure Panel…'</Text>
+                                                                                        <Tooltip>'Tile the selected images into one figure, labelled a, b, c, ... (drag the list to order them)'</Tooltip>
+                                                                                    </Button>
+                                                                                </Children>
+                                                                            </GridLayout>
+                                                                        </Children>
+                                                                    </GridLayout>
+                                                                </Children>
+                                                            </Panel>
                                                             <GridLayout name='SaveImageFormatGrid'>
                                                                 <ColumnSpacing>4</ColumnSpacing>
                                                                 <ColumnWidth>{'1x'}</ColumnWidth>
