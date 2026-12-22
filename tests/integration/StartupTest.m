@@ -252,6 +252,19 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEmpty(menus(string({menus.Accelerator}) == "A"));
         end
 
+        function ctrlWClosesToolWindows(tc)
+            % feedback 2026-12-22: Ctrl+W closes Settings and Save as Esc does
+            app = tc.App;
+            for fig = [app.core.figures.Settings, app.core.figures.Save]
+                fig.Visible = "on";
+                tc.verifyTrue(app.shortcut_key(fig, struct("Key", "w", "Modifier", {{'control'}})));
+                drawnow
+                tc.verifyEqual(string(fig.Visible), "off", fig.Name);
+                tc.verifyTrue(isvalid(fig), "hidden, not deleted");
+            end
+            tc.verifyTrue(isvalid(app.Quant4D_Fig));
+        end
+
         function quitAsksFirst(tc)
             app = tc.App;
             q4dtest.dialogs("reset");

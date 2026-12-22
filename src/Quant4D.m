@@ -3466,7 +3466,11 @@ classdef Quant4D < matlab.apps.App
             modifiers = lower(string(event.Modifier));
             control = any(ismember(modifiers, ["control" "command"]));
             shifted = any(modifiers == "shift");
-            if isempty(modifiers) && key == "f1"
+            if control && ~shifted && key == "w" && source ~= app.Quant4D_Fig
+                % Ctrl+W closes Settings, Import, Save, an image or analysis window (feedback
+                % 2026-12-22), through its close request, as its title bar's close button does
+                close(source)
+            elseif isempty(modifiers) && key == "f1"
                 main_menu_selected(app, struct("Source", app.Quant4DHelpMenu))
             elseif isempty(modifiers) && key == "f5" && app.UpdateImages.Enable
                 mock_UI_callbacks(app, app.UpdateImages)
@@ -5603,8 +5607,9 @@ classdef Quant4D < matlab.apps.App
                 tbl.Data = list(keep, :);
             end
             function close_on_escape(event)
-                if string(event.Key) == "escape"
-                    delete(fig)
+                control = any(ismember(string(event.Modifier), ["control" "command"]));
+                if string(event.Key) == "escape" || (control && string(event.Key) == "w")
+                    delete(fig)         % Esc, or Ctrl+W as the other tool windows (2026-12-22)
                 end
             end
         end
