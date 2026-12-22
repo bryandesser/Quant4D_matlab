@@ -67,7 +67,7 @@ classdef ConvenienceAppTest < q4dtest.AppTestCase
             tc.App.core.dataset_parameters.scan_units = "nm";
             tc.App.core.dataset_parameters.scan_step = 0.5;
             tc.verifyEqual(tc.App.calibrated_text("Real", 3, 5), "r=(1, 2) nm");
-            tc.chooseMode("Annular/Round");                % calibrates the pattern
+            tc.chooseMode("Annular");                % calibrates the pattern
             if tc.App.core.SettingsApp.detector_coordinate_unit() == "mrad"
                 b = [tc.App.TransBeamX.Value tc.App.TransBeamY.Value];
                 t = tc.App.calibrated_text("Diffraction", b(1) + 2, b(2));

@@ -27,7 +27,7 @@ classdef SessionAppTest < q4dtest.AppTestCase
             tc.verifyEqual(string(raw.mode), "VrApMod");
             tc.verifyTrue(isfield(raw.dataset, "import"));
 
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.verifyTrue(tc.App.open_session(path));
             drawnow
             tc.verifyEqual(string(tc.App.Mode.Value), "Virtual");

@@ -20,7 +20,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
         end
 
         function annularRoundTrip(tc)
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             saved = tc.App.capture_state();
             tc.chooseMode("Virtual Aperture");
             tc.App.apply_state(saved);
@@ -50,7 +50,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
         end
 
         function rectangleRoiRoundTrip(tc)
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             s = tc.App.capture_state();
             s.roi = struct("shape", "rectangle", "invert", false, "pattern", "sum", "file_mask", [], ...
                 "geometry", struct("center", [2.5 1.5], "size", [3 2], "angle", 0));
@@ -94,7 +94,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             app.core.SettingsApp.MathFormula.Value = {'A | C'};
             tc.uiPress(app.core.SettingsApp.Evaluate);
             saved = app.capture_state("custom");
-            tc.chooseMode("Annular/Round");
+            tc.chooseMode("Annular");
             tc.chooseMode("Custom Detectors");
             tc.verifyWarningFree(@() app.apply_state(saved, "custom"));
             drawnow
