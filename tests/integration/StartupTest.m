@@ -220,8 +220,8 @@ classdef StartupTest < q4dtest.AppTestCase
         end
 
         function editMenuFollowsFileWithoutMovingThePanels(tc)
-            % Edit is placed by moving the later menus, not by setting the figure's Children
-            % (which left the window blank with only the Edit menu)
+            % Edit is in the App Designer layout after File; nothing is moved at run time (setting
+            % the figure's Children left the window blank, moving menus left them empty)
             fig = tc.App.Quant4D_Fig;
             kids = fig.Children;
             isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
@@ -232,6 +232,9 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyEqual(texts(k + 1), "Edit");
             tc.verifyNotEmpty(kids(~isMenu), "the window's panels are still there");
             tc.verifyEqual(numel(unique(texts)), numel(texts), "each menu once");
+            for menu = reshape(kids(isMenu), 1, [])
+                tc.verifyNotEmpty(menu.Children, menu.Text + " has its items");
+            end
         end
 
         function quitAsksFirst(tc)

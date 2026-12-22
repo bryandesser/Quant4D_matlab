@@ -56,6 +56,21 @@
                     </Menu>
                 </Children>
             </Menu>
+            <Menu name='EditMenu'>
+                <Text>'Edit'</Text>
+                <Children>
+                    <Menu name='UndoMenu'>
+                        <Accelerator>'Z'</Accelerator>
+                        <Enable>'off'</Enable>
+                        <Text>'Undo'</Text>
+                    </Menu>
+                    <Menu name='RedoMenu'>
+                        <Accelerator>'Y'</Accelerator>
+                        <Enable>'off'</Enable>
+                        <Text>'Redo (Ctrl+Shift+Z)'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
             <Menu name='SettingsMenu'>
                 <Text>'Settings'</Text>
                 <Children>

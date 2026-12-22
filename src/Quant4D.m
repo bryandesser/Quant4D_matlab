@@ -18,6 +18,9 @@ classdef Quant4D < matlab.apps.App
         SaveImagesMenu                  matlab.ui.container.Menu
         AutoSaveImagesMenu              matlab.ui.container.Menu
         QuitMenu                        matlab.ui.container.Menu
+        EditMenu                        matlab.ui.container.Menu
+        UndoMenu                        matlab.ui.container.Menu
+        RedoMenu                        matlab.ui.container.Menu
         SettingsMenu                    matlab.ui.container.Menu
         PreferencesMenu                 matlab.ui.container.Menu
         DatasetInfoMenu                 matlab.ui.container.Menu
@@ -4882,30 +4885,15 @@ classdef Quant4D < matlab.apps.App
             place_before([m.open m.save m.restore], anchor)
             app.FileMenu.MenuSelectedFcn = @(~,~) enable_session_menus(app);
 
-            m.edit = uimenu(app.Quant4D_Fig, "Text", "Edit", "Tag", "EditMenu");
-            m.undo = uimenu(m.edit, "Text", "Undo", "Accelerator", "Z", "Tag", "UndoMenu", ...
-                "Enable", "off", "MenuSelectedFcn", @(~,~) undo_step(app));
-            m.redo = uimenu(m.edit, "Text", "Redo (Ctrl+Shift+Z)", "Accelerator", "Y", "Tag", "RedoMenu", ...
-                "Enable", "off", "MenuSelectedFcn", @(~,~) redo_step(app));
-            % Edit after File. A new menu goes to the end of the menu bar, so the menus after File
-            % are moved to the end after it, one by one through a hidden figure. Setting the
-            % figure's Children instead re-adds every panel and the window shows only the Edit menu.
-            try
-                kids = app.Quant4D_Fig.Children;
-                menus = flip(kids(arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids)));
-                k = find(menus == app.FileMenu, 1);
-                later = menus(k+1:end);
-                later(later == m.edit) = [];
-                if ~isempty(k) && ~isempty(later)
-                    holder = uifigure("Visible", "off", "HandleVisibility", "off");
-                    remove_holder = onCleanup(@() delete(holder));
-                    for menu = reshape(later, 1, [])
-                        menu.Parent = holder;
-                        menu.Parent = app.Quant4D_Fig;
-                    end
-                end
-            catch
-            end
+            % Edit > Undo, Redo are in the App Designer layout (Quant4D.xml), after File: a menu
+            % added here would go to the end of the menu bar, and moving menus at run time
+            % leaves the window blank or the menus empty
+            m.edit = app.EditMenu;
+            m.undo = app.UndoMenu;
+            m.redo = app.RedoMenu;
+            set(m.edit, "Tag", "EditMenu")
+            set(m.undo, "Tag", "UndoMenu", "MenuSelectedFcn", @(~,~) undo_step(app))
+            set(m.redo, "Tag", "RedoMenu", "MenuSelectedFcn", @(~,~) redo_step(app))
 
             windowMenu = app.ShowAllImagesMenu.Parent;
             m.layouts = uimenu(windowMenu, "Text", "Layouts", "Tag", "LayoutsMenu");
@@ -6537,9 +6525,7 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, [], "Visible finished", debug_time2)
 
             % File > Open Recent and Help > Keyboard Shortcuts; sessions, Edit > Undo/Redo,
-            % Window > Layouts, autosave. Added once the window is shown: putting Edit after File
-            % reorders the figure's children, and MATLAB warns ("Focusing this component is not
-            % supported...") if that happens while the figure is hidden
+            % Window > Layouts, autosave
             setup_extra_menus(app)
             setup_session_menus(app)
 
