@@ -8325,7 +8325,10 @@ classdef Quant4D < matlab.apps.App
                             app.CustomDetectorIntraMask.Enable = "on";
                         
                         case "Bandpass"
-                        
+                            % a ring: nothing to flip or transpose
+                            set([app.CustomDetectorFlipHorizontal app.CustomDetectorFlipVertical ...
+                                 app.CustomDetectorTranspose], "Enable", "off")
+
                         case "Polygon"
                         
                         case "File"
