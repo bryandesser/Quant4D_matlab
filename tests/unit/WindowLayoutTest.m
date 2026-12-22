@@ -10,6 +10,16 @@ classdef WindowLayoutTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function workAreaOfTheMainWindowsMonitor(tc)
+            % feedback 2026-12-22: the Default layout uses the monitor the main window is on
+            monitors = [1 1 1920 1080; 1921 1 2560 1440];
+            primaryArea = [1 41 1920 1040];                                     % taskbar at the bottom
+            tc.verifyEqual(quant4d.internal.currentWorkArea([100 500 600 400], monitors, primaryArea), primaryArea);
+            tc.verifyEqual(quant4d.internal.currentWorkArea([2500 600 600 400], monitors, primaryArea), ...
+                [1921 41 2560 1400]);
+            tc.verifyEqual(quant4d.internal.currentWorkArea([-5000 0 10 10], monitors, primaryArea), primaryArea);
+        end
+
         function columnsBesideSettings(tc)
             % 1920 x 1040 screen, Settings at the left: diffraction column right of it,
             % real-space column next, both at the top, primaries at the corner

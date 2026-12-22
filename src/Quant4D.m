@@ -3673,11 +3673,15 @@ classdef Quant4D < matlab.apps.App
                 return
             end
             app.firstSettingsShow = false;
-            drawnow nocallbacks
             position = app.core.tmp_variables.window_positions.Settings;
             top = sum(app.core.sys_constants.screen_avail([2 4]));
-            position(2) = top - window_top_inset(app, fig) - position(4);
-            fig.Position = position;
+            % twice, as the Default layout does: the frame (and so the inset) is only measured right
+            % once the window has been drawn; once only, it opened a title bar too low (2026-12-22)
+            for pass = 1:2
+                drawnow nocallbacks
+                position(2) = top - window_top_inset(app, fig) - position(4);
+                fig.Position = position;
+            end
             keep_window_on_screen(app, fig)
             app.core.tmp_variables.window_positions.Settings = fig.Position;
         end
@@ -3686,7 +3690,9 @@ classdef Quant4D < matlab.apps.App
             % Align the title bars at the work area's top edge, even though
             % only the main window has a menu bar above its client area.
             screen = app.core.sys_constants;
-            area = screen.screen_avail;
+            % the work area of the monitor the main window is on now (feedback 2026-12-22)
+            area = quant4d.internal.currentWorkArea(app.Quant4D_Fig.Position, ...
+                screen.monitor_positions, screen.screen_avail);
             top = sum(area([2 4]));
             figs = app.core.figures;
             mainSize = app.Quant4D_Fig.Position(3:4);
