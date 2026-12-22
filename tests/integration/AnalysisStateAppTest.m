@@ -89,6 +89,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             M.C{1}.Radius = 2;  M.C{2}.Radius = 6;
             M.D{1}.Position = c + [5 1];  M.D{2}.Position = c + [1 5];
             M.A{1}.UserData.Axis = c + [1 -1];
+            M.B{1}.UserData.Color = [0.2 0.6 0.9];          % as the Color button does
             tc.uiPress(app.CustomDetectorNewMath);
             app.core.SettingsApp.MathFormula.Value = {'A | C'};
             tc.uiPress(app.core.SettingsApp.Evaluate);
@@ -107,8 +108,11 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
                     tc.verifyEqual(double(g.(name)), double(w.(name)), "AbsTol", 1e-6, w.id + " " + name);
                 end
                 tc.verifyEqual([g.mirrored g.inverted], [w.mirrored w.inverted], w.id);
+                tc.verifyEqual(g.color, w.color, "AbsTol", 1e-9, w.id + " color");
             end
             tc.verifyEqual(again{end}.formula, "A | C");
+            tc.verifyEqual(again{2}.color, [0.2 0.6 0.9], "AbsTol", 1e-9);
+            tc.verifyEqual(app.core.annotations.Custom.B{2}.Color, [0.2 0.6 0.9], "AbsTol", 1e-9, "drawn in it");
             tc.verifyTrue(any(app.core.masks.Custom.C(:)), "masks are computed again");
         end
 

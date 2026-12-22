@@ -6053,7 +6053,7 @@ classdef Quant4D < matlab.apps.App
 
         function apply_custom_state(app, c)
             % Restore custom masks: every mask is created as the user would ("New ..."), its
-            % table settings and geometry are set, then it is redrawn from them, as when Mirror is
+            % table settings, colour and geometry are set, then it is redrawn from them, as when Mirror is
             % pressed. A File mask needs its file, so it is left out and a warning lists it.
             if ~isstruct(c)
                 return
@@ -6134,6 +6134,17 @@ classdef Quant4D < matlab.apps.App
                 ax = point(field(m, "axis", []));
                 if ~isempty(ax) && typ ~= "Bandpass"
                     roi{1}.UserData.Axis = ax;
+                end
+                % the saved colour: on every part of the mask (the redraw below takes it from
+                % UserData) and on its label in the table
+                color = double(field(m, "color", []));
+                if numel(color) == 3 && all(isfinite(color))
+                    color = min(max(reshape(color, 1, 3), 0), 1);
+                    roi{1}.UserData.Color = color;
+                    cellfun(@(r) set(findobj(r, "-property", "Color"), "Color", color), roi);
+                    dark = color.^2*[0.299; 0.587; 0.114] < 0.25;
+                    addStyle(app.CustomDetectorTable, uistyle("BackgroundColor", color, ...
+                        "FontColor", [0 0 0] + dark), "cell", [row 3])
                 end
                 app.core.annotations.Custom.(id) = roi;
                 app.CustomDetectorTable.Selection = row;
