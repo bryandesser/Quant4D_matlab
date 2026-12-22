@@ -3735,17 +3735,9 @@ classdef Quant4D < matlab.apps.App
         function position = center_import_window(app)
             fig = app.core.figures.Import;
             screen = app.core.sys_constants;
-            area = screen.screen_avail;
-            main = app.Quant4D_Fig.Position;
-            mainCenter = main(1:2) + main(3:4)/2;
-            for k = 1:size(screen.monitor_positions, 1)
-                monitor = screen.monitor_positions(k,:);
-                if ~isequal(monitor(1:2), screen.screen_size(1:2)) && ...
-                        all(mainCenter >= monitor(1:2)) && all(mainCenter < monitor(1:2) + monitor(3:4))
-                    area = monitor;
-                    break
-                end
-            end
+            % on the main window's monitor (its work area: the taskbar left out)
+            area = quant4d.internal.currentWorkArea(app.Quant4D_Fig.Position, ...
+                screen.monitor_positions, screen.screen_avail);
             figSize = fig.Position(3:4);
             inset = window_top_inset(app, fig);
             center = area(1:2) + area(3:4)/2 - [0 inset/2];
