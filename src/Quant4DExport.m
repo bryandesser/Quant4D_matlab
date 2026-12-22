@@ -78,10 +78,7 @@ classdef Quant4DExport < matlab.apps.App
     properties (Access = public)
         core                            quant4d.Session
         EnabledListener                 event.listener
-    end
-
-    % Annotated export controls, added to the Save Images tab by `build_annotated_controls`
-    properties (Access = public)
+        % Annotated export controls, added to the Save Images tab by `build_annotated_controls`
         OverlayPanel                    matlab.ui.container.Panel
         OverlayScaleBar                 matlab.ui.control.CheckBox
         OverlayWheel                    matlab.ui.control.CheckBox
@@ -91,11 +88,8 @@ classdef Quant4DExport < matlab.apps.App
         AnnotFormat                     matlab.ui.control.DropDown
         PanelColumns                    matlab.ui.control.Spinner
         SavePanelButton                 matlab.ui.control.Button
-    end
-
-    properties (Constant)
-        DefaultLabelTemplate = "{image}: {mode}"
-        PhaseImages = ["CoMPh" "CoMPhMag"]      % coloured by direction: the colour wheel overlay
+        DefaultLabelTemplate string = "{image}: {mode}"
+        PhaseImages string = ["CoMPh" "CoMPhMag"]      % coloured by direction: the colour wheel overlay
     end
 
     methods (Access = public)
@@ -480,13 +474,9 @@ classdef Quant4DExport < matlab.apps.App
             delete(app.core.tmp_variables.progress_dialog);
         end
 
-    end
 
-
-    % Annotated export: overlays, the analysis in the saved files, figure panels (the same as
-    % Python Quant4D's callbacks/figure_export.py)
-    methods (Access = public)
-
+        %% Annotated export: overlays, the analysis in the saved files, figure panels (as Python
+        % Quant4D's callbacks/figure_export.py)
         function build_annotated_controls(app)
             % Add the Annotated export box to the Save Images tab: overlay choices, label template,
             % format of annotated images, panel columns and Save Figure Panel. Choices are kept in
@@ -589,7 +579,7 @@ classdef Quant4DExport < matlab.apps.App
                     return
                 end
                 state = app.core.MainApp.capture_state(["calibration" "mode" "annular" "virtual" "roi" "display"]);
-                text = ascii_json(quant4d.internal.stateJson("encode", state));
+                text = quant4d.internal.asciiJson(quant4d.internal.stateJson("encode", state));
             catch
                 text = "";
             end
@@ -669,12 +659,12 @@ classdef Quant4DExport < matlab.apps.App
                 main.draw_scale_bar(id);
             end
             if o.wheel && ismember(id, app.PhaseImages)
-                added(end+1) = corner_image(ax, wheel_rgb(app, ax), [0.02 0.2]);
+                added(end+1) = quant4d.internal.cornerImage(ax, wheel_rgb(app, ax), [0.02 0.2]);
             end
             if o.inset && space == "Real" && id ~= "RealMask"
                 rgb = mask_rgb(app, ax);
                 if ~isempty(rgb)
-                    added(end+1) = corner_image(ax, rgb, [0.78 0.98]);
+                    added(end+1) = quant4d.internal.cornerImage(ax, rgb, [0.78 0.98]);
                 end
             end
             if o.label && strlength(o.template) > 0
@@ -684,7 +674,7 @@ classdef Quant4DExport < matlab.apps.App
                     "HorizontalAlignment", "left", "VerticalAlignment", "top", "Interpreter", "none", ...
                     "Tag", "ExportOverlay");
             end
-            cleanup = onCleanup(@() remove_overlays(main, id, added, restore));
+            cleanup = onCleanup(@() quant4d.internal.removeOverlays(main, id, added, restore));
         end
 
         function rgb = wheel_rgb(app, ax)
@@ -693,7 +683,7 @@ classdef Quant4DExport < matlab.apps.App
             if isfield(app.core.image_displays, "ColorWheel") && isvalid(app.core.image_displays.ColorWheel) ...
                     && ~isempty(app.core.image_displays.ColorWheel.CData)
                 rgb = displayed_rgb(app, "ColorWheel");
-                rgb = match_directions(rgb, app.core.image_axes.ColorWheel, ax);
+                rgb = quant4d.internal.matchDirections(rgb, app.core.image_axes.ColorWheel, ax);
             end
             if isempty(rgb)
                 [x, y] = meshgrid(-127:128);
@@ -719,7 +709,7 @@ classdef Quant4DExport < matlab.apps.App
                 g = (m - lo) / (hi - lo);
             end
             rgb = repmat(fillmissing(g, "constant", 0), 1, 1, 3);
-            rgb = match_directions(rgb, app.core.image_axes.Diffraction, ax);
+            rgb = quant4d.internal.matchDirections(rgb, app.core.image_axes.Diffraction, ax);
         end
 
         function path = save_panel(app, path, spec)
@@ -739,7 +729,7 @@ classdef Quant4DExport < matlab.apps.App
                     exportgraphics(f, path, "Resolution", spec.dpi);
                     if fmt == "png"
                         meta = {'Software', char("Quant4D " + app.core.MainApp.app_version()), ...
-                                'Quant4DPanel', char(ascii_json(jsonencode(panel_json(spec))))};
+                                'Quant4DPanel', char(quant4d.internal.asciiJson(jsonencode(quant4d.internal.panelJson(spec))))};
                         state = state_text(app);
                         if strlength(state) > 0
                             meta = [meta {'Quant4D', char(state)}];
@@ -747,7 +737,7 @@ classdef Quant4DExport < matlab.apps.App
                         imwrite(imread(path), path, meta{:});
                     end
             end
-            setpref("Quant4D", "ExportPanel", char(jsonencode(panel_json(spec))));
+            setpref("Quant4D", "ExportPanel", char(jsonencode(quant4d.internal.panelJson(spec))));
         end
 
         function f = build_panel(app, spec)
@@ -842,6 +832,7 @@ classdef Quant4DExport < matlab.apps.App
             app.core.MainApp.notification_dialog("none", "Saved " + string(file), "Figure Panel Saved");
         end
     end
+
 
     % Callbacks that handle component events
     methods
@@ -1165,61 +1156,4 @@ classdef Quant4DExport < matlab.apps.App
             end
         end
     end
-end
-
-
-function h = corner_image(ax, rgb, span)
-% An RGB image in a corner of `ax`, over `span` (fractions of the axes limits, the same in x and
-% y), that does not change the limits
-xl = ax.XLim;
-yl = ax.YLim;
-x = xl(1) + span * diff(xl);
-y = yl(1) + span * diff(yl);
-h = image("Parent", ax, "XData", x, "YData", y, "CData", rgb, "Tag", "ExportOverlay", ...
-          "PickableParts", "none", "HitTest", "off");
-try set(h, "XLimInclude", "off", "YLimInclude", "off"); catch; end
-end
-
-function rgb = match_directions(rgb, from, to)
-% Flip an image drawn in axes `from` so that it looks the same in axes `to`
-if string(from.YDir) ~= string(to.YDir)
-    rgb = flip(rgb, 1);
-end
-if string(from.XDir) ~= string(to.XDir)
-    rgb = flip(rgb, 2);
-end
-end
-
-function remove_overlays(main, id, added, restore)
-% Undo `add_overlays`
-delete(added(isgraphics(added)));
-if ~isempty(restore) && isvalid(restore)
-    restore.Value = false;
-end
-if isvalid(main)
-    main.draw_scale_bar(id);
-end
-end
-
-function out = ascii_json(text)
-% JSON text with every non-ASCII character escaped (\uXXXX), for PNG tEXt chunks and TIFF tags
-text = char(text);
-wide = double(text) > 127;
-if ~any(wide)
-    out = string(text);
-    return
-end
-parts = num2cell(text);
-parts(wide) = arrayfun(@(c) sprintf('\\u%04x', double(c)), text(wide), "UniformOutput", false);
-out = string([parts{:}]);
-end
-
-function s = panel_json(spec)
-% A panel spec with Python's image names, for files and preferences shared with Python Quant4D
-s = spec;
-ids = s.ids;
-for k = 1:numel(ids)
-    ids(k) = quant4d.internal.stateNames("image", "toJson", ids(k));
-end
-s.ids = cellstr(ids);
 end

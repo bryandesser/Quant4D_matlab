@@ -6,6 +6,11 @@ Changelog
 Unreleased
 ----------
 
+* The new session, layout, recent-file, batch and export code now sits in the
+  methods blocks App Designer keeps. Before this fix, opening ``Quant4D.m`` in
+  App Designer dropped that code, and the app stopped at startup with
+  "Unrecognized function or variable 'setup_extra_menus'" (a blank window
+  with only the Edit menu).
 * **Batch processing**: ``quant4d.batch(session, files, outFolder)`` runs a
   session's analysis over many datasets: each is imported with the session's
   settings, the beam is found again, and the chosen images, a session file per

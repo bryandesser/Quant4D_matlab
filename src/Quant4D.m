@@ -1785,7 +1785,7 @@ classdef Quant4D < matlab.apps.App
             ax = app.core.image_axes.(id);
             tools.(kind) = quant4d.ImageAnalysis(ax, mode, image, ...
                 @() space_scale(app, ax.UserData.space), @() analysis_provenance(app, id), ...
-                @() getfield_or(app.core.dataset_parameters, "kV", []));
+                @() quant4d.internal.getfieldOr(app.core.dataset_parameters, "kV", []));
             tool = tools.(kind);
             tool.Figure.WindowKeyPressFcn = @(fig, event) shortcut_key(app, fig, event);
             app.core.analysis.(id) = tools;
@@ -4866,6 +4866,1421 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+
+        %% Sessions (.q4d.json, shared with Python Quant4D), undo/redo and window layouts
+        function setup_session_menus(app)
+            % File > Open Session, Save Session, Restore Autosaved Session; Edit > Undo, Redo;
+            % Window > Layouts; the autosave (every 2 min) and undo (every 0.5 s) timers
+            m = struct();
+            anchor = app.SaveImagesMenu;
+            m.open = uimenu(app.FileMenu, "Text", "Open Session", "Separator", "on", ...
+                "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app));
+            m.save = uimenu(app.FileMenu, "Text", "Save Session", "Tag", "SaveSessionMenu", ...
+                "MenuSelectedFcn", @(~,~) save_session(app));
+            m.restore = uimenu(app.FileMenu, "Text", "Restore Autosaved Session", ...
+                "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app));
+            place_before([m.open m.save m.restore], anchor)
+            app.FileMenu.MenuSelectedFcn = @(~,~) enable_session_menus(app);
+
+            m.edit = uimenu(app.Quant4D_Fig, "Text", "Edit", "Tag", "EditMenu");
+            m.undo = uimenu(m.edit, "Text", "Undo", "Accelerator", "Z", "Tag", "UndoMenu", ...
+                "Enable", "off", "MenuSelectedFcn", @(~,~) undo_step(app));
+            m.redo = uimenu(m.edit, "Text", "Redo (Ctrl+Shift+Z)", "Accelerator", "Y", "Tag", "RedoMenu", ...
+                "Enable", "off", "MenuSelectedFcn", @(~,~) redo_step(app));
+            try
+                % top-level menus show in the order of the figure's children (last first): Edit after File
+                kids = app.Quant4D_Fig.Children;
+                isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
+                menus = flip(kids(isMenu));
+                menus(menus == m.edit) = [];
+                k = find(menus == app.FileMenu, 1);
+                menus = [menus(1:k); m.edit; menus(k+1:end)];
+                kids(isMenu) = flip(menus);
+                app.Quant4D_Fig.Children = kids;
+            catch
+            end
+
+            windowMenu = app.ShowAllImagesMenu.Parent;
+            m.layouts = uimenu(windowMenu, "Text", "Layouts", "Tag", "LayoutsMenu");
+            place_before(m.layouts, app.ShowAllImagesMenu)
+            app.ShowAllImagesMenu.Separator = "on";
+            app.session_menus = m;
+            refresh_layouts_menu(app)
+            enable_session_menus(app)
+
+            if isempty(app.background_timers)
+                app.background_timers = [ ...
+                    timer("Name", "Quant4D autosave", "ExecutionMode", "fixedSpacing", "Period", 120, ...
+                          "StartDelay", 120, "BusyMode", "drop", "TimerFcn", @(~,~) quant4d.internal.callIfValid(app, @autosave_session)), ...
+                    timer("Name", "Quant4D undo", "ExecutionMode", "fixedSpacing", "Period", 0.5, ...
+                          "StartDelay", 1, "BusyMode", "drop", "TimerFcn", @(~,~) quant4d.internal.callIfValid(app, @record_undo))];
+                start(app.background_timers)
+            end
+
+            function place_before(new, before)
+                % menus show in reverse order of their parent's children
+                order = flip(before.Parent.Children);
+                for item = reshape(new, 1, [])
+                    order(order == item) = [];
+                end
+                k = find(order == before, 1);
+                if isempty(k)
+                    return
+                end
+                order = [order(1:k-1); reshape(new, [], 1); order(k:end)];
+                before.Parent.Children = flip(order);
+            end
+        end
+
+        function enable_session_menus(app)
+            m = app.session_menus;
+            if ~isfield(m, "save")
+                return
+            end
+            m.save.Enable = ~isempty(app.core.data);
+            m.restore.Enable = isfile(autosave_path(app));
+        end
+
+        function path = save_session(app, path)
+            % Save the analysis (capture_state) and where its dataset is to a .q4d.json file;
+            % asks where when `path` is not given. Returns the path written ("" if none).
+            arguments
+                app
+                path string = strings(0, 1)
+            end
+            if isempty(app.core.data)
+                notification_dialog(app, "warn", "Import a dataset first: a session is the analysis of a dataset.", "No Dataset")
+                path = "";
+                return
+            end
+            if isempty(path)
+                [folder, name] = fileparts(string(app.core.dataset_parameters.file_path));
+                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
+                    folder = string(getpref("Quant4D", "SessionFolder"));
+                end
+                [file, folder] = uiputfile({'*.q4d.json', 'Quant4D session (*.q4d.json)'; '*.json', 'JSON'}, ...
+                                           "Save Session", fullfile(folder, name + ".q4d.json"));
+                if isequal(file, 0)
+                    path = "";
+                    return
+                end
+                path = string(fullfile(folder, file));
+            end
+            if ~endsWith(lower(path), ".json")
+                path = path + ".q4d.json";
+            end
+            quant4d.internal.writeSessionFile(path, quant4d.internal.stateJson("encode", capture_state(app)));
+            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
+            app.session_path = path;
+        end
+
+        function ok = open_session(app, path, opts)
+            % Open a session file: apply it to the loaded dataset, or import the session's dataset
+            % (opts.dataset instead, if given) with the session's import settings and apply it then.
+            % A dataset that has moved is looked for beside the session file, then asked for
+            % (unless opts.ask is false).
+            arguments
+                app
+                path string = strings(0, 1)
+                opts.dataset string = strings(0, 1)
+                opts.ask (1,1) logical = true
+            end
+            ok = false;
+            if isempty(path)
+                folder = pwd;
+                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
+                    folder = getpref("Quant4D", "SessionFolder");
+                end
+                [file, folder] = uigetfile({'*.q4d.json;*.json', 'Quant4D session (*.q4d.json)'}, "Open Session", folder);
+                if isequal(file, 0)
+                    return
+                end
+                path = string(fullfile(folder, file));
+            end
+            try
+                state = quant4d.internal.stateJson("decode", fileread(path));
+            catch problem
+                notification_dialog(app, "warn", "The session could not be opened:" + newline + problem.message, "Open Session");
+                return
+            end
+            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
+            ds = quant4d.internal.getfieldOr(state, "dataset", struct());
+            if ~isstruct(ds)
+                ds = struct();
+            end
+            target = string(quant4d.internal.getfieldOr(ds, "path", ""));
+            if ~isempty(opts.dataset)
+                target = opts.dataset;
+            end
+            if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target)
+                ok = apply_session_now(app, state, path);
+                return
+            end
+            target = quant4d.internal.findSessionDataset(path, target, opts.ask);
+            if strlength(target) == 0
+                notification_dialog(app, "warn", "The session's dataset was not found:" + newline + ...
+                    string(quant4d.internal.getfieldOr(ds, "path", "(none recorded)")), "Open Session");
+                return
+            end
+
+            % import it with the session's settings, then apply the session (import_finished)
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(target);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+            if isfield(ds, "import") && isstruct(ds.import)
+                imp.apply_import_settings(ds.import)
+            end
+            job = @(a) apply_session_now(a, state, path);
+            jobs = {};
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+            end
+            app.core.tmp_variables.after_import = [jobs, {job}];
+            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
+            if isfield(app.core.tmp_variables, "after_import")
+                % the import did not run (e.g. settings the file cannot have): forget the job
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+                notification_dialog(app, "warn", "The session's dataset could not be imported with the " + ...
+                    "session's settings; check them in the Import window.", "Open Session");
+                return
+            end
+            ok = true;
+
+            function tf = same_file(a, b)
+                tf = strlength(a) > 0 && strlength(b) > 0 && isfile(a) && isfile(b);
+                if tf
+                    da = dir(a); db = dir(b);
+                    tf = strcmp(fullfile(da.folder, da.name), fullfile(db.folder, db.name));
+                end
+            end
+        end
+
+        function ok = apply_session_now(app, state, path)
+            ok = false;
+            try
+                apply_state(app, state);
+            catch problem
+                notification_dialog(app, "warn", "The session does not fit the dataset:" + newline + problem.message, "Open Session");
+                return
+            end
+            app.session_path = string(path);
+            ok = true;
+        end
+
+        function path = autosave_path(~)
+            % Quant4D_autosave.q4d.json in MATLAB's preferences folder
+            path = string(fullfile(prefdir, "Quant4D_autosave.q4d.json"));
+        end
+
+        function saved = autosave_session(app)
+            % Save the analysis to autosave_path if it changed since the last autosave
+            saved = false;
+            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data)
+                return
+            end
+            % busy (an import or a calculation under a progress dialog, whose redraws let the
+            % timer run): the state may be half set up, so wait for the next tick
+            busy = ~app.core.enabled || (isfield(app.core.tmp_variables, "progress_dialog") && ...
+                isa(app.core.tmp_variables.progress_dialog, "handle") && isvalid(app.core.tmp_variables.progress_dialog));
+            if busy
+                return
+            end
+            try
+                text = string(quant4d.internal.stateJson("encode", capture_state(app)));
+                if isfield(app.core.tmp_variables, "autosaved") && app.core.tmp_variables.autosaved == text
+                    return
+                end
+                quant4d.internal.writeSessionFile(autosave_path(app), text);
+                app.core.tmp_variables.autosaved = text;
+                saved = true;
+            catch problem
+                warning("Quant4D:autosave", "Autosave failed: %s", problem.message)
+            end
+        end
+
+        function ok = restore_autosave(app)
+            ok = false;
+            if ~isfile(autosave_path(app))
+                notification_dialog(app, "warn", "There is no autosaved session.", "Restore Autosaved Session");
+                return
+            end
+            ok = open_session(app, autosave_path(app));
+        end
+
+        %% Undo / redo: snapshots of the calibration, detector, mask and ROI settings
+        function added = record_undo(app)
+            % Take a snapshot when the state has settled (the same at two checks in a row, so a
+            % drag is one step); called by the undo timer. Returns true when a step was added.
+            added = false;
+            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data) || ~app.core.enabled || ...
+                    (isfield(app.core.tmp_variables, "restoring_undo") && app.core.tmp_variables.restoring_undo)
+                return
+            end
+            try
+                [text, dataset] = undo_snapshot(app);
+            catch
+                return
+            end
+            h = app.undo_history;
+            if dataset ~= h.dataset
+                h = struct("undo", {strings(0, 1)}, "redo", {strings(0, 1)}, "current", text, "pending", text, "dataset", dataset);
+                app.undo_history = h;
+                update_undo_menus(app)
+                return
+            end
+            if text ~= h.pending
+                h.pending = text;              % changed: wait until it stays put
+                app.undo_history = h;
+                return
+            end
+            if text ~= h.current
+                h.undo(end+1, 1) = h.current;
+                h.undo = h.undo(max(1, end-49):end);     % 50 steps
+                h.redo = strings(0, 1);
+                h.current = text;
+                added = true;
+            end
+            app.undo_history = h;
+            if added
+                update_undo_menus(app)
+            end
+        end
+
+        function ok = undo_step(app)
+            ok = step(app, "undo");
+        end
+
+        function ok = redo_step(app)
+            ok = step(app, "redo");
+        end
+
+        function update_undo_menus(app)
+            m = app.session_menus;
+            if ~isfield(m, "undo") || ~isvalid(m.undo)
+                return
+            end
+            h = app.undo_history;
+            m.undo.Enable = ~isempty(h.undo);
+            m.redo.Enable = ~isempty(h.redo);
+            what = "";
+            if ~isempty(h.undo), what = quant4d.internal.changedSection(h.undo(end), h.current); end
+            m.undo.Text = strtrim("Undo " + what);
+            what = "";
+            if ~isempty(h.redo), what = quant4d.internal.changedSection(h.current, h.redo(end)); end
+            m.redo.Text = strtrim("Redo " + what) + " (Ctrl+Shift+Z)";
+        end
+
+        %% Window > Layouts (MATLAB preference "Quant4D"/"Layouts")
+        function names = layout_names(~)
+            layouts = quant4d.internal.loadLayouts();
+            names = sort(string(fieldnames(layouts)));
+            names = reshape(names, 1, []);
+        end
+
+        function save_layout(app, name)
+            name = strtrim(string(name));
+            if strlength(name) == 0 || name == "Default"
+                error("Quant4D:layout", "A layout cannot be called ""%s""", name)
+            end
+            layouts = quant4d.internal.loadLayouts();
+            key = matlab.lang.makeValidName(name);
+            layouts.(key) = struct("name", name, "windows", capture_window_state(app));
+            setpref("Quant4D", "Layouts", jsonencode(layouts));
+            refresh_layouts_menu(app)
+        end
+
+        function ok = apply_layout(app, name)
+            ok = false;
+            name = string(name);
+            if name == "Default"
+                arrange_workspace(app)          % the arrangement made at startup
+                ok = true;
+                return
+            end
+            layouts = quant4d.internal.loadLayouts();
+            key = matlab.lang.makeValidName(name);
+            if ~isfield(layouts, key)
+                return
+            end
+            wins = layouts.(key).windows;
+            if isempty(app.core.data)
+                % no dataset: move the windows but leave which are shown alone
+                for f = string(fieldnames(wins))'
+                    if isfield(wins.(f), "shown"), wins.(f) = rmfield(wins.(f), "shown"); end
+                end
+            end
+            apply_window_state(app, wins)
+            ok = true;
+        end
+
+        function delete_layout(app, name)
+            layouts = quant4d.internal.loadLayouts();
+            key = matlab.lang.makeValidName(string(name));
+            if isfield(layouts, key)
+                layouts = rmfield(layouts, key);
+                setpref("Quant4D", "Layouts", jsonencode(layouts));
+            end
+            refresh_layouts_menu(app)
+        end
+
+        function refresh_layouts_menu(app)
+            m = app.session_menus;
+            if ~isfield(m, "layouts") || ~isvalid(m.layouts)
+                return
+            end
+            delete(m.layouts.Children)
+            uimenu(m.layouts, "Text", "Default", "MenuSelectedFcn", @(~,~) apply_layout(app, "Default"));
+            layouts = quant4d.internal.loadLayouts();
+            keys = string(fieldnames(layouts));
+            names = strings(size(keys));
+            for k = 1:numel(keys)
+                names(k) = string(layouts.(keys(k)).name);
+            end
+            names = sort(names);
+            for name = reshape(names, 1, [])
+                uimenu(m.layouts, "Text", name, "MenuSelectedFcn", @(~,~) apply_layout(app, name));
+            end
+            uimenu(m.layouts, "Text", "Save Current Layout", "Separator", "on", ...
+                "MenuSelectedFcn", @(~,~) ask_layout_name(app));
+            if ~isempty(names)            % an empty submenu would be an entry that does nothing
+                del = uimenu(m.layouts, "Text", "Delete Layout");
+                for name = reshape(names, 1, [])
+                    uimenu(del, "Text", name, "MenuSelectedFcn", @(~,~) delete_layout(app, name));
+                end
+            end
+        end
+
+        function [text, dataset] = undo_snapshot(app)
+            state = capture_state(app, ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
+            ds = quant4d.internal.getfieldOr(state, "dataset", struct());
+            dataset = string(jsonencode(struct("path", quant4d.internal.getfieldOr(ds, "path", ""), ...
+                "size_bytes", quant4d.internal.getfieldOr(ds, "size_bytes", []), "mtime", quant4d.internal.getfieldOr(ds, "mtime", []))));
+            state = rmfield(state, intersect(fieldnames(state), {'dataset', 'app_version'}));
+            text = string(quant4d.internal.stateJson("encode", state));
+        end
+
+        function ok = step(app, direction)
+            record_undo(app);                    % a change not yet recorded is the step to undo
+            record_undo(app);
+            h = app.undo_history;
+            from = h.(direction);
+            ok = ~isempty(from);
+            if ~ok
+                return
+            end
+            other = setdiff(["undo" "redo"], direction);
+            h.(other)(end+1, 1) = h.current;
+            target = from(end);
+            h.(direction) = from(1:end-1);
+            app.undo_history = h;
+            app.core.tmp_variables.restoring_undo = true;
+            cleanup = onCleanup(@() set_restoring(app, false));
+            apply_state(app, quant4d.internal.stateJson("decode", target), ...
+                        ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
+            clear cleanup
+            try
+                settled = undo_snapshot(app);    % as the app has it now (rounding may differ slightly)
+            catch
+                settled = target;
+            end
+            app.undo_history.current = settled;
+            app.undo_history.pending = settled;
+            update_undo_menus(app)
+
+            function set_restoring(app, value)
+                if isvalid(app)
+                    app.core.tmp_variables.restoring_undo = value;
+                end
+            end
+        end
+
+        function ask_layout_name(app)
+            answer = inputdlg("Name of this layout:", "Save Layout");
+            if isempty(answer) || strlength(strtrim(string(answer{1}))) == 0
+                return
+            end
+            try
+                save_layout(app, answer{1})
+            catch problem
+                notification_dialog(app, "warn", problem.message, "Save Layout");
+            end
+        end
+
+        %% File > Open Recent, Help > Keyboard Shortcuts and the calibrated cursor readout
+        function setup_extra_menus(app)
+            % Create File > Open Recent (after Import Data) and Help > Keyboard Shortcuts
+            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
+                app.recent_menu = uimenu(app.FileMenu, "Text", "Open Recent", "Tag", "OpenRecentMenu");
+                move_menu_after(app.recent_menu, app.ImportDatasetMenu)
+            end
+            refresh_recent_menu(app)
+            if isempty(app.shortcuts_menu) || ~isvalid(app.shortcuts_menu)
+                app.shortcuts_menu = uimenu(app.HelpMenu, "Text", "Keyboard Shortcuts (Ctrl+/)", ...
+                    "Tag", "KeyboardShortcutsMenu", "MenuSelectedFcn", @(~,~) show_shortcuts(app));
+                move_menu_after(app.shortcuts_menu, app.Quant4DHelpMenu)
+            end
+
+            function move_menu_after(menu, previous)
+                % Children are listed last-shown first
+                order = flip(menu.Parent.Children);
+                order(order == menu) = [];
+                k = find(order == previous, 1);
+                if isempty(k)
+                    k = numel(order);
+                end
+                order = [order(1:k); menu; order(k+1:end)];
+                menu.Parent.Children = flip(order);
+            end
+        end
+
+        function refresh_recent_menu(app)
+            % Rebuild File > Open Recent from the stored list (quant4d.internal.recentFiles)
+            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
+                return
+            end
+            delete(app.recent_menu.Children)
+            entries = quant4d.internal.recentFiles("list");
+            for k = 1:numel(entries)
+                path = string(entries(k).path);
+                [~, name, ext] = fileparts(path);
+                uimenu(app.recent_menu, "Text", sprintf("%d  %s%s", k, name, ext), ...
+                    "Tooltip", path, "UserData", path, "Enable", isfile(path), ...
+                    "MenuSelectedFcn", @(~,~) open_recent(app, path));
+            end
+            if isempty(entries)
+                uimenu(app.recent_menu, "Text", "(No recent files)", "Enable", "off");
+            end
+            uimenu(app.recent_menu, "Text", "Clear Recent", "Separator", "on", ...
+                "Enable", ~isempty(entries), "Tag", "ClearRecentMenu", ...
+                "MenuSelectedFcn", @(~,~) clear_recent(app));
+        end
+
+        function open_recent(app, path)
+            % Open the Import window on a recent file; a file imported before (and unchanged)
+            % gets its earlier import settings filled in
+            path = string(path);
+            if ~isfile(path)
+                notification_dialog(app, "warn", "File: '" + path + "' is not found!", 'File Unfound!');
+                refresh_recent_menu(app)
+                return
+            end
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(path);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+        end
+
+        function clear_recent(app)
+            quant4d.internal.recentFiles("clear");
+            refresh_recent_menu(app)
+        end
+
+        function import_finished(app)
+            % A dataset was imported: add it to File > Open Recent and run the jobs waiting for it
+            % (app.core.tmp_variables.after_import: function handles taking the app, e.g. a
+            % session waiting for its dataset)
+            try
+                quant4d.internal.recentFiles("note", capture_dataset_state(app));
+                refresh_recent_menu(app)
+            catch problem
+                warning("Quant4D:recentFiles", "Could not update the recent files: %s", problem.message)
+            end
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+                for k = 1:numel(jobs)
+                    jobs{k}(app);
+                end
+            end
+        end
+
+        function list = shortcut_list(app)
+            % Every keyboard shortcut: the menu accelerators (read from the menus, so the list
+            % follows them) and the keys handled by key listeners. A table with Key, Action, Where.
+            if ismac
+                ctrl = "Cmd+";
+            else
+                ctrl = "Ctrl+";
+            end
+            keys = strings(0, 1); actions = strings(0, 1); where = strings(0, 1);
+            function add(key, action, place)
+                keys(end+1, 1) = key; actions(end+1, 1) = action; where(end+1, 1) = place;
+            end
+            menus = findall(app.Quant4D_Fig, "Type", "uimenu");
+            for m = reshape(menus, 1, [])
+                if strlength(string(m.Accelerator))
+                    path = string(m.Text);
+                    p = m.Parent;
+                    while isa(p, "matlab.ui.container.Menu")
+                        path = string(p.Text) + " > " + path;
+                        p = p.Parent;
+                    end
+                    add(ctrl + upper(string(m.Accelerator)), strrep(path, "&", ""), "Every window");
+                end
+            end
+            add(ctrl + "Shift+O", "File > Swap Dataset", "Every window");
+            add(ctrl + "Shift+S", "File > Save the images again (auto-save)", "Every window");
+            add(ctrl + "Shift+1", "Window > Diffraction mask", "Every window");
+            add(ctrl + "Shift+2", "Window > Real-space mask", "Every window");
+            add(ctrl + "/", "Help > Keyboard Shortcuts (this list)", "Every window");
+            add(ctrl + "Shift+Z", "Edit > Redo", "Every window");
+            add("F1", "Help > Quant4D Help", "Every window");
+            add("F5", "Update the images (Refresh)", "Every window");
+            add(ctrl + "F", "FFT of Region", "Image windows");
+            add("Delete", "Remove the selected annotation; a real-space selection returns to Full Image", "Image windows");
+            add("Delete", "Remove the selected mask (detector table focused)", "Custom Detectors");
+            add(ctrl + "+ / " + ctrl + "=", "Zoom in", "Image windows");
+            add(ctrl + "- / " + ctrl + "_", "Zoom out", "Image windows");
+            add("Home", "Show the whole image", "Image windows");
+            add("+ / -", "Line profile averaging width", "Line profile");
+            add("Escape", "Close the analysis window", "Analysis windows");
+            list = table(keys, actions, where, 'VariableNames', {'Key', 'Action', 'Where'});
+            list = unique(list, "rows", "stable");
+        end
+
+        function show_shortcuts(app)
+            % Help > Keyboard Shortcuts: a searchable list of every shortcut
+            if ~isempty(app.shortcuts_window) && isvalid(app.shortcuts_window)
+                figure(app.shortcuts_window)
+                return
+            end
+            list = shortcut_list(app);
+            fig = uifigure("Name", "Keyboard Shortcuts", "Position", [200 200 560 440], ...
+                           "Tag", "KeyboardShortcuts");
+            try quant4d.figureTheme(fig); catch; end
+            grid = uigridlayout(fig, [2 1], "RowHeight", {22, '1x'});
+            search = uieditfield(grid, "Placeholder", "Search shortcuts", "Tag", "ShortcutSearch");
+            tbl = uitable(grid, "Data", list, "ColumnWidth", {130, 'auto', 120}, ...
+                          "RowName", {}, "Tag", "ShortcutTable");
+            search.ValueChangingFcn = @(~, event) filter(event.Value);
+            search.ValueChangedFcn = @(source, ~) filter(source.Value);
+            fig.WindowKeyPressFcn = @(~, event) close_on_escape(event);
+            app.shortcuts_window = fig;
+
+            function filter(text)
+                text = lower(strtrim(string(text)));
+                if strlength(text) == 0
+                    tbl.Data = list;
+                    return
+                end
+                keep = contains(lower(list.Key), text) | contains(lower(list.Action), text) | ...
+                       contains(lower(list.Where), text);
+                tbl.Data = list(keep, :);
+            end
+            function close_on_escape(event)
+                if string(event.Key) == "escape"
+                    delete(fig)
+                end
+            end
+        end
+
+        function text = calibrated_text(app, id, x, y)
+            % Where image pixel (x, y) of window `id` is in physical units, as Python Quant4D's
+            % cursor readout (callbacks/readout.py): "" when that space is not calibrated.
+            %   diffraction: k=(kx, ky) mrad  |k|=... mrad  phi=...deg  d=... A (from the voltage)
+            %   real space : r=(x, y) unit (the scan position)
+            text = "";
+            id = string(id);
+            if isempty(app.core.dataset_parameters) || ~isfield(app.core.image_axes, id)
+                return
+            end
+            space = app.core.image_axes.(id).UserData.space;
+            if ~ismember(space, ["Diffraction" "Real"])
+                return
+            end
+            [per_pixel, units] = space_scale(app, space);
+            if isempty(per_pixel) || units == "px"
+                return
+            end
+            g = @(v) sprintf("%.4g", v);
+            if space == "Diffraction"
+                kx = (double(x) - app.TransBeamX.Value) * per_pixel;
+                ky = (double(y) - app.TransBeamY.Value) * per_pixel;
+                k = hypot(kx, ky);
+                text = "k=(" + g(kx) + ", " + g(ky) + ") mrad  |k|=" + g(k) + " mrad  φ=" + ...
+                       sprintf("%.1f", atan2d(ky, kx)) + "°";
+                kV = quant4d.internal.getfieldOr(app.core.dataset_parameters, "kV", 0);
+                if k > 0 && ~isempty(kV) && kV > 0
+                    d = quant4d.electronWavelength(double(kV)) / (k * 1e-3);    % small angles: d = λ/θ
+                    text = text + "  d=" + g(d) + " Å";
+                end
+            else
+                [~, unitText] = quant4d.scanUnits(units);
+                text = "r=(" + g((double(x) - 1) * per_pixel) + ", " + g((double(y) - 1) * per_pixel) + ") " + unitText;
+            end
+        end
+
+        %% Analysis state: capture and apply the whole analysis (sessions, undo, layouts, batch)
+        function [centre, radius] = find_beam(app)
+            % The transmitted beam in the current diffraction pattern, without asking (batch runs):
+            % the circle imfindcircles finds nearest the pattern's centre, as auto_align takes.
+            % centre is 1-based [x y]; both are [] when no circle is found.
+            centre = [];
+            radius = [];
+            try
+                image = app.core.images.Diffraction * (-1)^app.core.SettingsApp.DispColorMapInvert.Value;
+                range = [1 round(max(app.core.dataset_parameters.n_pixels)/2)];
+                state = warning("off");
+                restore = onCleanup(@() warning(state));
+                [c, r] = imfindcircles(image, range);
+                if isempty(c)
+                    [c, r] = imfindcircles(imgaussfilt(image, 5), range);
+                end
+            catch
+                return
+            end
+            if isempty(c)
+                return
+            end
+            c = fliplr(c);
+            [~, k] = min(sqrt(sum((c - app.core.common_parameters.diffraction_center).^2, 2)));
+            centre = c(k, :);
+            radius = r(k);
+        end
+
+        function log = run_batch(app, state, files, out, opts)
+            % Run analysis `state` (see capture_state) over `files`, into folder `out`; see
+            % quant4d.batch for the options and the files written. Returns the log table.
+            arguments
+                app
+                state (1,1) struct
+                files string
+                out (1,1) string
+                opts.Images string = strings(1, 0)
+                opts.Formats string = "tif"
+                opts.RefindBeam (1,1) logical = true
+                opts.OnError (1,1) string {mustBeMember(opts.OnError, ["skip" "stop"])} = "skip"
+                opts.Progress = []
+                opts.Hide (1,1) logical = false
+            end
+            formats = replace(lower(erase(opts.Formats, ".")), "tiff", "tif");
+            if isempty(formats) || ~all(ismember(formats, ["tif" "png"]))
+                error("Quant4D:batch", "Formats must be ""tif"" and/or ""png""");
+            end
+            if ~isfolder(out)
+                mkdir(out);
+            end
+            files = reshape(files, 1, []);
+            columns = ["file" "status" "seconds" "beam_x" "beam_y" "outputs" "message"];
+            rows = strings(0, numel(columns));
+            quiet = app.quiet_dialogs;
+            app.quiet_dialogs = true;
+            restore = onCleanup(@() set_quiet(app, quiet));
+            for i = 1:numel(files)
+                if ~isempty(opts.Progress) && isequal(opts.Progress(i - 1, numel(files), files(i)), false)
+                    break
+                end
+                app.dialog_messages = strings(0, 1);
+                row = [files(i) "" "" "" "" "" ""];
+                started = tic;
+                try
+                    [outputs, beam] = batch_one(app, state, files(i), out, opts.Images, formats, opts.RefindBeam, opts.Hide);
+                    row(2) = "ok";
+                    row(4:5) = compose("%.3f", beam);
+                    row(6) = strjoin(outputs, ";");
+                catch problem
+                    row(2) = "error";
+                    app.dialog_messages = [string(problem.message); app.dialog_messages];
+                end
+                row(3) = compose("%.2f", toc(started));
+                row(7) = strjoin(unique(app.dialog_messages(strlength(app.dialog_messages) > 0), "stable"), " | ");
+                rows(end+1, :) = row; %#ok<AGROW>
+                if row(2) == "error" && opts.OnError == "stop"
+                    break
+                end
+            end
+            quant4d.internal.writeBatchLog(fullfile(out, "batch_log.csv"), columns, rows);
+            log = array2table(rows, "VariableNames", columns);
+            if ~isempty(opts.Progress)
+                opts.Progress(numel(files), numel(files), "");
+            end
+
+            function set_quiet(app, value)
+                if isvalid(app)
+                    app.quiet_dialogs = value;
+                end
+            end
+        end
+
+        function [outputs, beam] = batch_one(app, state, file, out, images, formats, refind, hide)
+            % One file of run_batch: import, find the beam, apply, save
+            if ~isfile(file)
+                error("Quant4D:batch", "file not found");
+            end
+            % import with the session's settings, as open_session does
+            mock_UI_callbacks(app, app.ShowImportWindow)
+            imp = app.core.ImportApp;
+            imp.ImportFilePath.Value = char(file);
+            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
+                                          "EventName", "ValueChanged"))
+            ds = quant4d.internal.getfieldOr(state, "dataset", struct());
+            if isstruct(ds) && isfield(ds, "import") && isstruct(ds.import)
+                imp.apply_import_settings(ds.import)
+            end
+            jobs = {};
+            if isfield(app.core.tmp_variables, "after_import")
+                jobs = app.core.tmp_variables.after_import;
+            end
+            app.core.tmp_variables.after_import = [jobs, {@(a) a.mark_batch_import()}];
+            app.core.tmp_variables.batch_imported = false;
+            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
+            if isfield(app.core.tmp_variables, "after_import")
+                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
+            end
+            if ~app.core.tmp_variables.batch_imported || isempty(app.core.data)
+                error("Quant4D:batch", "the import did not finish (check the session's import settings against this file)");
+            end
+            if hide
+                hide_windows(app)
+            end
+
+            % the beam where it is in this file; the detectors keep their place relative to it
+            use = state;
+            if refind && isfield(state, "calibration") && isfield(state.calibration, "beam_centre_px")
+                centre = find_beam(app);
+                if isempty(centre)
+                    app.dialog_messages(end+1, 1) = "beam not found: the session's beam centre was used";
+                else
+                    found = centre - 1;                          % the JSON's 0-based pixels
+                    use = quant4d.internal.rescaleState(state, quant4d.internal.getfieldOr(state.calibration, "mrad_per_px", 0), found);
+                    use.calibration.beam_centre_px = found;
+                end
+            end
+            apply_state(app, use);
+            drawnow
+
+            % the images: those asked for (Python names accepted), or every computed one of the mode
+            if isempty(images)
+                ids = string(app.core.ExportApp.SaveImageList.ItemsData);
+            else
+                ids = arrayfun(@(i) quant4d.internal.stateNames("image", "fromJson", i), reshape(images, 1, []));
+            end
+            ids = ids(arrayfun(@(i) isfield(app.core.images, i) && ~isempty(app.core.images.(i)), ids));
+            if isempty(ids)
+                error("Quant4D:batch", "no images were computed");
+            end
+            [~, stem] = fileparts(file);
+            exporter = app.core.ExportApp;
+            text = exporter.state_text();
+            outputs = strings(1, 0);
+            for id = ids
+                base = fullfile(out, stem + "_" + quant4d.internal.stateNames("image", "toJson", id));
+                if ismember("tif", formats)
+                    t = Tiff(char(base + ".tif"), "w");
+                    im = single(app.core.images.(id).');
+                    tags = struct("ImageLength", size(im, 1), "ImageWidth", size(im, 2), ...
+                        "Photometric", Tiff.Photometric.MinIsBlack, "BitsPerSample", 32, "SamplesPerPixel", 1, ...
+                        "SampleFormat", Tiff.SampleFormat.IEEEFP, "PlanarConfiguration", Tiff.PlanarConfiguration.Chunky, ...
+                        "Compression", Tiff.Compression.None);
+                    if strlength(text) > 0
+                        tags.ImageDescription = char(text);
+                    end
+                    t.setTag(tags);
+                    t.write(im);
+                    t.close();
+                    outputs(end+1) = base + ".tif"; %#ok<AGROW>
+                end
+                if ismember("png", formats)
+                    meta = exporter.png_metadata(id, text);
+                    imwrite(exporter.displayed_rgb(id), char(base + ".png"), meta{:});
+                    outputs(end+1) = base + ".png"; %#ok<AGROW>
+                end
+            end
+            session = fullfile(out, stem + ".q4d.json");
+            quant4d.internal.writeSessionFile(session, quant4d.internal.stateJson("encode", capture_state(app)));
+            outputs(end+1) = session;
+            outputs = arrayfun(@(p) string(regexprep(char(p), '^.*[\\/]', '')), outputs);
+            beam = [app.TransBeamX.Value app.TransBeamY.Value] - 1;
+        end
+
+        function mark_batch_import(app)
+            % import_finished job of a batch run: the file was imported
+            app.core.tmp_variables.batch_imported = true;
+        end
+
+        function hide_windows(app)
+            % A batch run that made its own app: keep its windows off the screen
+            figs = struct2cell(app.core.figures);
+            figs = [{app.Quant4D_Fig}; figs(:)];
+            for k = 1:numel(figs)
+                if isgraphics(figs{k})
+                    figs{k}.Visible = "off";
+                end
+            end
+        end
+
+        function v = app_version(~)
+            % The installed Quant4D version ("development version" when run from the source)
+            v = "development version";
+            try
+                info = matlab.addons.installedAddons;
+                k = find(info.Name == "Quant4D", 1);
+                if ~isempty(k)
+                    v = string(info.Version(k));
+                end
+            catch
+            end
+        end
+
+        function state = capture_state(app, sections)
+            % The app's analysis state as a struct, in the JSON schema shared with Python Quant4D
+            % (callbacks/state.py): positions are 0-based pixels and frames, names are Python's
+            % (quant4d.internal.stateNames).
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    sections (string) : the sections to read; all by default ("calibration" "mode"
+            %        "annular" "virtual" "custom" "roi" "display" "windows")
+            %
+            % Returns:
+            %    state (struct) : schema_version, app, dataset and the sections asked for
+            arguments
+                app
+                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
+            end
+            state = struct("schema_version", 1, "app", "Quant4D (MATLAB)", "app_version", app_version(app));
+            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
+                return
+            end
+            state.dataset = capture_dataset_state(app);
+            for name = sections
+                switch name
+                    case "calibration"
+                        d = app.core.dataset_parameters;
+                        bandpass = [];
+                        if isfield(app.core.common_parameters, "bandpass")
+                            bandpass = app.core.common_parameters.bandpass;
+                        end
+                        state.calibration = struct( ...
+                            "beam_centre_px", [app.TransBeamX.Value app.TransBeamY.Value] - 1, ...
+                            "beam_radius_px", app.TransBeamR.Value, ...
+                            "convergence_mrad", app.Alpha.Value, "mrad_per_px", app.mradPx.Value, ...
+                            "ring_step_mrad", app.AnnularStep.Value, "kV", quant4d.internal.getfieldOr(d, "kV", []), ...
+                            "scan_step", quant4d.internal.getfieldOr(d, "scan_step", []), ...
+                            "scan_units", quant4d.internal.getfieldOr(d, "scan_units", ""), ...
+                            "bandpass", bandpass, "bandpass_units", "px");
+                    case "mode"
+                        state.mode = quant4d.internal.stateNames("mode", "toJson", string(app.Mode.Value));
+                    case "annular"
+                        r = app.AnnularRadiusRange.Value;
+                        state.annular = struct("inner_px", r(1), "outer_px", r(2), ...
+                            "ring_width_px", app.AnnularStep.Value/max(app.mradPx.Value, eps), ...
+                            "segments", app.NSeg.Value, "rungs", app.NRung.Value, ...
+                            "rotation_deg", app.DetectorRotationSlider.Value, ...
+                            "scan_dir_deg", mod(app.ScanDirectionSlider.Value, 360), ...
+                            "scan_y_flip", logical(app.FlipScanDirectionY.Value), ...
+                            "scan_dir_unlocked", logical(app.ScanDirectionLock.Value));
+                    case "virtual"
+                        c = app.core.common_parameters.virtual_aperture_center;
+                        if ~isempty(c)
+                            c = double(c) - 1;
+                        end
+                        state.virtual = struct("centre_px", c, "radius_px", app.VirtualApertureR.Value, ...
+                            "symmetry", double(app.VirtualApertureSymmetry.Value), ...
+                            "invert", logical(app.VirtualApertureInvert.Value), ...
+                            "mirror", logical(app.VirtualApertureMirror.Value), ...
+                            "mirror_angle_deg", app.VirtualApertureMirrorRotation.Value, ...
+                            "rotation_step", double(app.VirtualApertureRotationStep.Value));
+                    case "custom"
+                        state.custom = capture_custom_state(app);
+                    case "roi"
+                        g = real_roi_geometry(app);
+                        if ~isempty(g)
+                            g.center = g.center - 1;
+                            if isfield(g, "vertices")
+                                g.vertices = g.vertices - 1;
+                            end
+                        end
+                        fileMask = [];
+                        if string(app.RealROIShape.Value) == "file" && isfield(app.core.images, "RealROIFile")
+                            fileMask = app.core.images.RealROIFile;
+                        end
+                        state.roi = struct("shape", string(app.RealROIShape.Value), ...
+                            "invert", logical(app.RealROIInvert.Value), "geometry", g, ...
+                            "pattern", string(app.diffraction_dropdown.Value), "file_mask", fileMask);
+                    case "display"
+                        disp = struct();
+                        for id = reshape(app.core.ui_groups.image_id, 1, [])
+                            u = app.core.image_axes.(id).UserData;
+                            entry = struct("cmap", quant4d.internal.getfieldOr(u, "colormap", "gray"), ...
+                                "invert", logical(quant4d.internal.getfieldOr(u, "invert", false)), ...
+                                "maskOpa", quant4d.internal.getfieldOr(u, "mask_opacity", 0), ...
+                                "brightness", quant4d.internal.getfieldOr(u, "brightness", 50), ...
+                                "contrast", quant4d.internal.getfieldOr(u, "contrast", 50), ...
+                                "gamma", quant4d.internal.getfieldOr(u, "gamma", 1), ...
+                                "vecField", double(quant4d.internal.getfieldOr(u, "vector_field", 0)));
+                            color = quant4d.internal.getfieldOr(u, "vector_color", []);
+                            if numel(color) == 3
+                                entry.vecColor = sprintf("#%02x%02x%02x", round(255*color));
+                            end
+                            disp.(quant4d.internal.stateNames("image", "toJson", id)) = entry;
+                        end
+                        state.display = disp;
+                    case "windows"
+                        state.windows = capture_window_state(app);
+                end
+            end
+        end
+
+        function apply_state(app, state, sections)
+            % Set the app from an analysis state (see capture_state), then update the images.
+            %
+            % The dataset is not loaded here: the state is applied to the dataset that is open, which
+            % must have the detector size the state was made for.  Custom masks are restored for
+            % Circle, Polygon and Math types (other types are listed in a warning and skipped).
+            %
+            % Parameters:
+            %    app (Quant4D)
+            %    state (struct) : an analysis state (quant4d.internal.stateJson("decode", text))
+            %    sections (string) : the sections to set; by default all the state has
+            %
+            % Raises:
+            %    Quant4D:state : no dataset, another detector size, or an unknown mode
+            arguments
+                app
+                state struct
+                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
+            end
+            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
+                error("Quant4D:state", "Import a dataset first")
+            end
+            state = quant4d.internal.migrateState(state);
+            check_state_shape(app, state)
+            sections = sections(arrayfun(@(s) isfield(state, s) && ~isempty(state.(s)), sections));
+            geometry = ["calibration" "mode" "annular" "virtual" "custom" "roi"];
+
+            if ismember("calibration", sections)
+                c = state.calibration;
+                quant4d.internal.setIf(app.Alpha, quant4d.internal.getfieldOr(c, "convergence_mrad", []))
+                r = quant4d.internal.getfieldOr(c, "beam_radius_px", []);
+                if ~isempty(r)
+                    app.TransBeamR.Limits(2) = max(app.TransBeamR.Limits(2), r);
+                    app.TransBeamR.Value = r;
+                    app.TransBeamRSpinner.Value = r;
+                end
+                b = quant4d.internal.getfieldOr(c, "beam_centre_px", []);
+                if numel(b) == 2
+                    app.TransBeamX.Value = clip(b(1) + 1, app.TransBeamX.Limits(1), app.TransBeamX.Limits(2));
+                    app.TransBeamY.Value = clip(b(2) + 1, app.TransBeamY.Limits(1), app.TransBeamY.Limits(2));
+                end
+                quant4d.internal.setIf(app.AnnularStep, quant4d.internal.getfieldOr(c, "ring_step_mrad", []))
+                kV = quant4d.internal.getfieldOr(c, "kV", []);
+                if ~isempty(kV)
+                    app.core.dataset_parameters.kV = kV;
+                end
+                step = quant4d.internal.getfieldOr(c, "scan_step", []);
+                units = quant4d.internal.getfieldOr(c, "scan_units", "");
+                if ~isempty(step) && strlength(string(units)) > 0
+                    app.core.dataset_parameters.scan_step = step;
+                    app.core.dataset_parameters.scan_units = string(units);
+                    app.core.dataset_parameters.scan_step_file = step/max(1, quant4d.internal.getfieldOr(app.core.dataset_parameters, "frames_sampling", 1));
+                end
+                band = quant4d.internal.getfieldOr(c, "bandpass", []);
+                if numel(band) == 2
+                    app.core.common_parameters.bandpass = reshape(band, 1, 2);
+                end
+                app.core.common_parameters.transmitted_beam_init = true;   % first-visit defaults must not replace the state's radii
+                transmitted_beam_callbacks(app, struct("Source", app.TransBeamX, "EventName", "ValueChanged", "Value", app.TransBeamX.Value))
+            end
+            if ismember("annular", sections)
+                a = state.annular;
+                lim = app.AnnularRadiusRange.Limits;
+                radii = sort(clip([quant4d.internal.getfieldOr(a, "inner_px", 0) quant4d.internal.getfieldOr(a, "outer_px", lim(2))], lim(1), lim(2)));
+                app.AnnularRadiusRange.Value = radii;
+                quant4d.internal.setIf(app.NSeg, quant4d.internal.getfieldOr(a, "segments", []))
+                quant4d.internal.setIf(app.NRung, quant4d.internal.getfieldOr(a, "rungs", []))
+                quant4d.internal.setIf(app.DetectorRotationSlider, quant4d.internal.getfieldOr(a, "rotation_deg", []))
+                quant4d.internal.setIf(app.DetectorRotationSpinner, quant4d.internal.getfieldOr(a, "rotation_deg", []))
+                sd = quant4d.internal.getfieldOr(a, "scan_dir_deg", []);
+                if ~isempty(sd)
+                    sd = mod(sd, 360);
+                    if sd > app.ScanDirectionSlider.Limits(2)       % a slider of -180..180
+                        sd = sd - 360;
+                    end
+                    app.ScanDirectionSlider.Value = sd;
+                    app.ScanDirectionSpinner.Value = sd;
+                end
+                app.FlipScanDirectionY.Value = logical(quant4d.internal.getfieldOr(a, "scan_y_flip", false));
+                app.ScanDirectionLock.Value = logical(quant4d.internal.getfieldOr(a, "scan_dir_unlocked", app.ScanDirectionLock.Value));
+                app.core.common_parameters.com_radius_init = true;            % CoM must not reset the inner radius
+                app.core.common_parameters.scan_direction_initialized = true; % nor auto-align the scan direction
+            end
+            if ismember("virtual", sections)
+                v = state.virtual;
+                c = quant4d.internal.getfieldOr(v, "centre_px", []);
+                if numel(c) == 2
+                    app.core.common_parameters.virtual_aperture_center = reshape(c, 1, 2) + 1;
+                end
+                quant4d.internal.setIf(app.VirtualApertureR, quant4d.internal.getfieldOr(v, "radius_px", []))
+                sym = quant4d.internal.getfieldOr(v, "symmetry", []);
+                if ~isempty(sym) && ismember(sym, app.VirtualApertureSymmetry.ItemsData)
+                    app.VirtualApertureSymmetry.Value = sym;
+                end
+                app.VirtualApertureInvert.Value = logical(quant4d.internal.getfieldOr(v, "invert", false));
+                app.VirtualApertureMirror.Value = logical(quant4d.internal.getfieldOr(v, "mirror", false));
+                quant4d.internal.setIf(app.VirtualApertureMirrorRotation, quant4d.internal.getfieldOr(v, "mirror_angle_deg", []))
+                quant4d.internal.setIf(app.VirtualApertureMirrorRotationSpinner, quant4d.internal.getfieldOr(v, "mirror_angle_deg", []))
+                stepValue = quant4d.internal.getfieldOr(v, "rotation_step", []);
+                if ~isempty(stepValue) && ismember(double(stepValue), app.VirtualApertureRotationStep.ItemsData)
+                    app.VirtualApertureRotationStep.Value = double(stepValue);
+                end
+            end
+            if ismember("mode", sections)
+                mode = quant4d.internal.stateNames("mode", "fromJson", string(state.mode));
+                if ~ismember(mode, string(app.Mode.ItemsData))
+                    error("Quant4D:state", "Unknown detector mode %s", state.mode)
+                end
+                mock_UI_callbacks(app, app.Mode, mode)      % draws the mode from the values set above
+            elseif any(ismember(["calibration" "annular" "virtual"], sections))
+                mock_UI_callbacks(app, app.Mode)
+            end
+            if ismember("custom", sections)
+                apply_custom_state(app, state.custom)
+            end
+            if ismember("roi", sections)
+                apply_roi_state(app, state.roi)
+            end
+            if ismember("display", sections)
+                apply_display_state(app, state.display)
+            end
+            if ismember("windows", sections)
+                apply_window_state(app, state.windows)
+            end
+            if any(ismember(geometry, sections))
+                mock_UI_callbacks(app, app.UpdateImages)
+            end
+        end
+
+        function set_real_roi_geometry(app, g)
+            % Set the real-space ROI from numbers (1-based frames, as real_roi_geometry returns them),
+            % then update as a drag would
+            typ = string(app.RealROIShape.Value);
+            if ~isfield(app.core.annotations, "RealROI") || ~isfield(app.core.annotations.RealROI, "Real") || isempty(g)
+                return
+            end
+            roi = app.core.annotations.RealROI.Real;
+            if isempty(roi) || ~isvalid(roi)
+                return
+            end
+            s = real_roi_rotation_sign(app);
+            switch typ
+                case "point"
+                    roi.Position = round(reshape(g.center, 1, 2));
+                case "rectangle"
+                    sz = max(reshape(g.size, 1, 2), 1e-3);
+                    roi.Position = [reshape(g.center, 1, 2) - sz/2, sz];
+                    roi.RotationAngle = mod(s*quant4d.internal.getfieldOr(g, "angle", 0), 360);
+                case "ellipse"
+                    roi.Center = reshape(g.center, 1, 2);
+                    roi.SemiAxes = max(reshape(g.size, 1, 2), 2e-3)/2;
+                    roi.RotationAngle = mod(s*quant4d.internal.getfieldOr(g, "angle", 0), 360);
+                case "poly"
+                    roi.Position = reshape(g.vertices, [], 2);
+                otherwise
+                    return
+            end
+            move_real_ROI(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+            refresh_real_roi_numbers(app)
+        end
+
+        function ds = capture_dataset_state(app)
+            % Where the dataset came from and how it was imported
+            d = app.core.dataset_parameters;
+            path = string(quant4d.internal.getfieldOr(d, "file_path", ""));
+            info = dir(path);
+            sizeBytes = []; mtime = [];
+            if isscalar(info)
+                sizeBytes = info.bytes;
+                mtime = posixtime(datetime(info.datenum, "ConvertFrom", "datenum", "TimeZone", "local"));
+            end
+            pixels = reshape(double(quant4d.internal.getfieldOr(d, "n_pixels_total", [0 0])), 1, []);
+            frames = reshape(double(quant4d.internal.getfieldOr(d, "n_frames_total", [0 0])), 1, []);
+            pxStart = reshape(double(quant4d.internal.getfieldOr(d, "pixels_start", [1 1])), 1, []) - 1;
+            frStart = reshape(double(quant4d.internal.getfieldOr(d, "frames_start", [1 1])), 1, []) - 1;
+            nPx = reshape(double(quant4d.internal.getfieldOr(d, "n_pixels", pixels)), 1, []);
+            nFr = reshape(double(quant4d.internal.getfieldOr(d, "n_frames", frames)), 1, []);
+            binning = double(quant4d.internal.getfieldOr(d, "pixels_binning", 1));
+            sampling = double(quant4d.internal.getfieldOr(d, "frames_sampling", 1));
+            detectorPart = [];
+            if any(pxStart ~= 0) || ~isequal(nPx, pixels) || binning ~= 1
+                detectorPart = struct("start", pxStart, "size", nPx, "binning", binning);
+            end
+            scanPart = [];
+            if any(frStart ~= 0) || ~isequal(nFr, frames) || sampling ~= 1
+                scanPart = struct("start", frStart, "size", nFr, "sampling", sampling);
+            end
+            axisOrder = "kr";
+            if ~isempty(app.core.ImportApp) && isvalid(app.core.ImportApp)
+                axisOrder = string(app.core.ImportApp.ImportAxisOrder.Value);   % (not kept in dataset_parameters)
+            end
+            imp = struct("axis_order", axisOrder, ...
+                "byte_order", string(quant4d.internal.getfieldOr(d, "byte_orer", "l")), ...
+                "data_type", quant4d.internal.stateNames("dtype", "toJson", string(quant4d.internal.getfieldOr(d, "data_type", "single"))), ...
+                "offset", quant4d.internal.getfieldOr(d, "offset", 0), "frame_header", quant4d.internal.getfieldOr(d, "header", 0), ...
+                "frame_footer", quant4d.internal.getfieldOr(d, "footer", 0), "detector", pixels, "scan", frames, ...
+                "sub_image", string(quant4d.internal.getfieldOr(d, "subimage", "")), ...
+                "memory", string(quant4d.internal.getfieldOr(d, "memory_type", "Physical Memory")), ...
+                "kV", quant4d.internal.getfieldOr(d, "kV", []), "scan_step", quant4d.internal.getfieldOr(d, "scan_step_file", 1), ...
+                "scan_units", string(quant4d.internal.getfieldOr(d, "scan_units", "pixels")), ...
+                "detector_part", detectorPart, "scan_part", scanPart);
+            ds = struct("path", path, "size_bytes", sizeBytes, "mtime", mtime, "import", imp);
+        end
+
+        function c = capture_custom_state(app)
+            % The custom masks: the table's settings for every mask, and the geometry of Circle and
+            % Polygon masks (other types keep their settings only; see apply_custom_state)
+            masks = {};
+            data = app.CustomDetectorTable.Data;
+            for k = 1:height(data)
+                id = string(data.ID(k));
+                entry = struct("id", id, "type", string(data.Type(k)), "label", string(data.Label(k)), ...
+                    "color", [1 0 0], "enabled", logical(data.Enable(k)), "shown", logical(data.Show(k)), ...
+                    "weight", double(data.Weight(k)), "mirrored", false, "inverted", false, ...
+                    "intra", "Union", "formula", "1", "p1", [], "p2", [], "r1", [], "r2", [], ...
+                    "vertices", [], "file_mask", [], "axis", [], "axisFree", false);
+                if isfield(app.core.annotations, "Custom") && isfield(app.core.annotations.Custom, id)
+                    roi = app.core.annotations.Custom.(id);
+                    u = roi{1}.UserData;
+                    entry.color = reshape(double(quant4d.internal.getfieldOr(u, "Color", [1 0 0])), 1, 3);
+                    entry.mirrored = logical(quant4d.internal.getfieldOr(u, "Mirrored", false));
+                    entry.inverted = logical(quant4d.internal.getfieldOr(u, "Inverted", false));
+                    entry.intra = string(quant4d.internal.getfieldOr(u, "IntraMask", "Union"));
+                    entry.axisFree = logical(quant4d.internal.getfieldOr(u, "AxisFree", false));
+                    if isfield(u, "Formula")
+                        entry.formula = string(u.Formula);
+                    end
+                    switch entry.type
+                        case "Circle"
+                            entry.p1 = roi{1}.Center - 1;
+                            entry.r1 = roi{1}.Radius;
+                        case "Polygon"
+                            entry.vertices = roi{1}.Position - 1;
+                    end
+                end
+                if entry.type == "File" && isfield(app.core.masks, "CustomFile") && isfield(app.core.masks.CustomFile, id)
+                    entry.file_mask = double(app.core.masks.CustomFile.(id));
+                end
+                masks{end+1} = entry; %#ok<AGROW>
+            end
+            c = struct("combine", string(app.CustomDetectorInterMask.Value), "masks", {masks});
+        end
+
+        function apply_custom_state(app, c)
+            % Restore custom masks: every mask is created as the user would ("New ..."), then its
+            % table settings are set.  Circle geometry is set through the details table; other
+            % shapes keep the position a new mask starts at, and a warning lists them.
+            if ~isstruct(c)
+                return
+            end
+            if string(app.Mode.Value) ~= "Custom"
+                return
+            end
+            % remove the masks there are now
+            while height(app.CustomDetectorTable.Data) > 0
+                app.CustomDetectorTable.Selection = 1;
+                custom_detector_callbacks(app, struct("Source", app.CustomDetectorDeleteMask, "EventName", "ButtonPushed"))
+            end
+            if isfield(c, "combine") && ismember(string(c.combine), string(app.CustomDetectorInterMask.Items))
+                app.CustomDetectorInterMask.Value = char(c.combine);
+            end
+            masks = c.masks;
+            if isstruct(masks)
+                masks = num2cell(masks);
+            end
+            buttons = struct("Circle", app.CustomDetectorNewCircle, "Grid", app.CustomDetectorNewGrid, ...
+                "GridNoCenter", app.CustomDetectorNewGridNoCenter, "Bandpass", app.CustomDetectorNewBandpass, ...
+                "Wedge", app.CustomDetectorNewWedge, "Math", app.CustomDetectorNewMath);
+            skipped = strings(0);
+            for k = 1:numel(masks)
+                m = masks{k};
+                typ = string(m.type);
+                if ~isfield(buttons, typ)
+                    skipped(end+1) = string(m.id) + " (" + typ + ")"; %#ok<AGROW>
+                    continue
+                end
+                custom_detector_callbacks(app, struct("Source", buttons.(typ), "EventName", "ButtonPushed"))
+                row = height(app.CustomDetectorTable.Data);
+                app.CustomDetectorTable.Data.Label(row) = string(quant4d.internal.getfieldOr(m, "label", m.id));
+                app.CustomDetectorTable.Data.Enable(row) = logical(quant4d.internal.getfieldOr(m, "enabled", true));
+                app.CustomDetectorTable.Data.Show(row) = logical(quant4d.internal.getfieldOr(m, "shown", true));
+                app.CustomDetectorTable.Data.Weight(row) = double(quant4d.internal.getfieldOr(m, "weight", 1));
+                id = string(app.CustomDetectorTable.Data.ID(row));
+                roi = app.core.annotations.Custom.(id);
+                roi{1}.UserData.Inverted = logical(quant4d.internal.getfieldOr(m, "inverted", false));
+                roi{1}.UserData.Mirrored = logical(quant4d.internal.getfieldOr(m, "mirrored", false));
+                roi{1}.UserData.IntraMask = char(quant4d.internal.getfieldOr(m, "intra", "Union"));
+                if typ == "Circle" && numel(quant4d.internal.getfieldOr(m, "p1", [])) == 2
+                    roi{1}.Center = reshape(m.p1, 1, 2) + 1;
+                    roi{1}.Radius = quant4d.internal.getfieldOr(m, "r1", roi{1}.Radius);
+                elseif typ ~= "Math"
+                    skipped(end+1) = id + " (" + typ + ": default position)"; %#ok<AGROW>
+                end
+                app.core.annotations.Custom.(id) = roi;
+                app.CustomDetectorTable.Selection = row;
+                mock_UI_callbacks(app, app.CustomDetectorTable)
+            end
+            if ~isempty(skipped)
+                warning("Quant4D:state", "Custom masks not fully restored: %s", strjoin(skipped, ", "))
+            end
+        end
+
+        function apply_roi_state(app, r)
+            if ~isstruct(r)
+                return
+            end
+            pattern = quant4d.internal.getfieldOr(r, "pattern", "");
+            if strlength(string(pattern)) > 0 && ismember(string(pattern), string(app.diffraction_dropdown.Items))
+                app.diffraction_dropdown.Value = char(pattern);
+            end
+            shape = string(quant4d.internal.getfieldOr(r, "shape", "full"));
+            if shape == "file"
+                mask = quant4d.internal.getfieldOr(r, "file_mask", []);
+                if isempty(mask)
+                    shape = "full";
+                else
+                    app.core.images.RealROIFile = double(mask);
+                end
+            end
+            app.RealROIInvert.Value = logical(quant4d.internal.getfieldOr(r, "invert", false)) && shape ~= "full";
+            if shape == "file"
+                % the shape callback would ask for a file: draw from the mask kept above
+                app.RealROIShape.Value = "file";
+                draw_real_ROI(app, struct("Source", app.RealROIShape, "EventName", "ValueChanged"), "file");
+                return
+            end
+            mock_UI_callbacks(app, app.RealROIShape, shape)     % draws a fresh ROI of that shape
+            g = quant4d.internal.getfieldOr(r, "geometry", []);
+            if isstruct(g)
+                g.center = reshape(double(g.center), 1, []) + 1;
+                if isfield(g, "vertices") && ~isempty(g.vertices)
+                    g.vertices = double(g.vertices) + 1;
+                end
+                set_real_roi_geometry(app, g)
+            end
+        end
+
+        function apply_display_state(app, disp)
+            if ~isstruct(disp)
+                return
+            end
+            names = fieldnames(disp);
+            for k = 1:numel(names)
+                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                if ~isfield(app.core.image_axes, id)
+                    continue
+                end
+                e = disp.(names{k});
+                ax = app.core.image_axes.(id);
+                u = ax.UserData;
+                u.colormap = char(quant4d.internal.getfieldOr(e, "cmap", quant4d.internal.getfieldOr(u, "colormap", "gray")));
+                u.invert = logical(quant4d.internal.getfieldOr(e, "invert", false));
+                u.mask_opacity = quant4d.internal.getfieldOr(e, "maskOpa", 0);
+                u.brightness = quant4d.internal.getfieldOr(e, "brightness", 50);
+                u.contrast = quant4d.internal.getfieldOr(e, "contrast", 50);
+                u.gamma = quant4d.internal.getfieldOr(e, "gamma", 1);
+                u.vector_field = logical(quant4d.internal.getfieldOr(e, "vecField", 0));
+                hex = string(quant4d.internal.getfieldOr(e, "vecColor", ""));
+                if strlength(hex) == 7
+                    u.vector_color = double([hex2dec(extractBetween(hex, 2, 3)) hex2dec(extractBetween(hex, 4, 5)) ...
+                                             hex2dec(extractBetween(hex, 6, 7))])/255;
+                end
+                ax.UserData = u;
+                cm = quant4d.mplColormap(u.colormap);
+                if u.invert
+                    cm = flipud(cm);
+                end
+                colormap(ax, cm)
+                if isfield(app.core.images, id) && ~isempty(app.core.images.(id))
+                    app.core.SettingsApp.plot_image(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"), id)
+                end
+            end
+            mock_UI_callbacks(app, app.core.SettingsApp.DisplayImage)   % the Display tab shows the selected image's values
+        end
+
+        function w = capture_window_state(app)
+            w = struct();
+            figs = window_figures(app);
+            names = fieldnames(figs);
+            for k = 1:numel(names)
+                f = figs.(names{k});
+                w.(names{k}) = struct("shown", f.Visible == "on", "geometry", f.Position);
+            end
+        end
+
+        function apply_window_state(app, wins)
+            if ~isstruct(wins)
+                return
+            end
+            figs = window_figures(app);
+            names = fieldnames(wins);
+            for k = 1:numel(names)
+                if ~isfield(figs, names{k})
+                    continue
+                end
+                e = wins.(names{k});
+                f = figs.(names{k});
+                g = quant4d.internal.getfieldOr(e, "geometry", []);
+                if numel(g) == 4
+                    f.Position = reshape(double(g), 1, 4);
+                end
+                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                if isfield(e, "shown") && isfield(app.core.figures, id)
+                    if logical(e.shown)
+                        f.Visible = "on";
+                    else
+                        f.Visible = "off";
+                    end
+                end
+            end
+        end
+
+        function figs = window_figures(app)
+            % The windows a layout covers, under the JSON's names
+            figs = struct();
+            for id = reshape(app.core.ui_groups.image_id, 1, [])
+                if isfield(app.core.figures, id) && isvalid(app.core.figures.(id))
+                    figs.(quant4d.internal.stateNames("image", "toJson", id)) = app.core.figures.(id);
+                end
+            end
+            figs.Main = app.Quant4D_Fig;
+            others = struct("SettingsWindow", "SettingsApp", "ImportWindow", "ImportApp", "SaveWindow", "ExportApp");
+            for name = string(fieldnames(others)).'
+                a = app.core.(others.(name));
+                if ~isempty(a) && isvalid(a)
+                    props = properties(a);
+                    fig = props(endsWith(props, "_Fig") | endsWith(props, "UIFigure"));
+                    if ~isempty(fig)
+                        figs.(name) = a.(fig{1});
+                    end
+                end
+            end
+        end
+
+        function check_state_shape(app, state)
+            if ~isfield(state, "dataset") || ~isstruct(state.dataset) || ~isfield(state.dataset, "import")
+                return
+            end
+            imp = state.dataset.import;
+            part = quant4d.internal.getfieldOr(imp, "detector_part", []);
+            binning = 1;
+            if isstruct(part)
+                want = reshape(double(part.size), 1, []);
+                binning = double(quant4d.internal.getfieldOr(part, "binning", 1));
+            else
+                want = reshape(double(quant4d.internal.getfieldOr(imp, "detector", [])), 1, []);
+            end
+            if numel(want) ~= 2 || binning ~= 1
+                return
+            end
+            have = reshape(double(app.core.dataset_parameters.n_pixels), 1, []);
+            if ~isequal(want, have)
+                error("Quant4D:state", "The state was made for a %d x %d detector; this dataset's " + ...
+                    "patterns are %d x %d.", want(1), want(2), have(1), have(2))
+            end
+        end
     end
 
 
@@ -7957,1435 +9372,6 @@ classdef Quant4D < matlab.apps.App
         end
     end
 
-    % Sessions (.q4d.json, shared with Python Quant4D), undo/redo and window layouts
-    methods (Access = public)
-
-        function setup_session_menus(app)
-            % File > Open Session, Save Session, Restore Autosaved Session; Edit > Undo, Redo;
-            % Window > Layouts; the autosave (every 2 min) and undo (every 0.5 s) timers
-            m = struct();
-            anchor = app.SaveImagesMenu;
-            m.open = uimenu(app.FileMenu, "Text", "Open Session", "Separator", "on", ...
-                "Tag", "OpenSessionMenu", "MenuSelectedFcn", @(~,~) open_session(app));
-            m.save = uimenu(app.FileMenu, "Text", "Save Session", "Tag", "SaveSessionMenu", ...
-                "MenuSelectedFcn", @(~,~) save_session(app));
-            m.restore = uimenu(app.FileMenu, "Text", "Restore Autosaved Session", ...
-                "Tag", "RestoreAutosaveMenu", "MenuSelectedFcn", @(~,~) restore_autosave(app));
-            place_before([m.open m.save m.restore], anchor)
-            app.FileMenu.MenuSelectedFcn = @(~,~) enable_session_menus(app);
-
-            m.edit = uimenu(app.Quant4D_Fig, "Text", "Edit", "Tag", "EditMenu");
-            m.undo = uimenu(m.edit, "Text", "Undo", "Accelerator", "Z", "Tag", "UndoMenu", ...
-                "Enable", "off", "MenuSelectedFcn", @(~,~) undo_step(app));
-            m.redo = uimenu(m.edit, "Text", "Redo (Ctrl+Shift+Z)", "Accelerator", "Y", "Tag", "RedoMenu", ...
-                "Enable", "off", "MenuSelectedFcn", @(~,~) redo_step(app));
-            try
-                % top-level menus show in the order of the figure's children (last first): Edit after File
-                kids = app.Quant4D_Fig.Children;
-                isMenu = arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids);
-                menus = flip(kids(isMenu));
-                menus(menus == m.edit) = [];
-                k = find(menus == app.FileMenu, 1);
-                menus = [menus(1:k); m.edit; menus(k+1:end)];
-                kids(isMenu) = flip(menus);
-                app.Quant4D_Fig.Children = kids;
-            catch
-            end
-
-            windowMenu = app.ShowAllImagesMenu.Parent;
-            m.layouts = uimenu(windowMenu, "Text", "Layouts", "Tag", "LayoutsMenu");
-            place_before(m.layouts, app.ShowAllImagesMenu)
-            app.ShowAllImagesMenu.Separator = "on";
-            app.session_menus = m;
-            refresh_layouts_menu(app)
-            enable_session_menus(app)
-
-            if isempty(app.background_timers)
-                app.background_timers = [ ...
-                    timer("Name", "Quant4D autosave", "ExecutionMode", "fixedSpacing", "Period", 120, ...
-                          "StartDelay", 120, "BusyMode", "drop", "TimerFcn", @(~,~) call_if_valid(app, @autosave_session)), ...
-                    timer("Name", "Quant4D undo", "ExecutionMode", "fixedSpacing", "Period", 0.5, ...
-                          "StartDelay", 1, "BusyMode", "drop", "TimerFcn", @(~,~) call_if_valid(app, @record_undo))];
-                start(app.background_timers)
-            end
-
-            function place_before(new, before)
-                % menus show in reverse order of their parent's children
-                order = flip(before.Parent.Children);
-                for item = reshape(new, 1, [])
-                    order(order == item) = [];
-                end
-                k = find(order == before, 1);
-                if isempty(k)
-                    return
-                end
-                order = [order(1:k-1); reshape(new, [], 1); order(k:end)];
-                before.Parent.Children = flip(order);
-            end
-        end
-
-        function enable_session_menus(app)
-            m = app.session_menus;
-            if ~isfield(m, "save")
-                return
-            end
-            m.save.Enable = ~isempty(app.core.data);
-            m.restore.Enable = isfile(autosave_path(app));
-        end
-
-        function path = save_session(app, path)
-            % Save the analysis (capture_state) and where its dataset is to a .q4d.json file;
-            % asks where when `path` is not given. Returns the path written ("" if none).
-            arguments
-                app
-                path string = strings(0, 1)
-            end
-            if isempty(app.core.data)
-                notification_dialog(app, "warn", "Import a dataset first: a session is the analysis of a dataset.", "No Dataset")
-                path = "";
-                return
-            end
-            if isempty(path)
-                [folder, name] = fileparts(string(app.core.dataset_parameters.file_path));
-                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
-                    folder = string(getpref("Quant4D", "SessionFolder"));
-                end
-                [file, folder] = uiputfile({'*.q4d.json', 'Quant4D session (*.q4d.json)'; '*.json', 'JSON'}, ...
-                                           "Save Session", fullfile(folder, name + ".q4d.json"));
-                if isequal(file, 0)
-                    path = "";
-                    return
-                end
-                path = string(fullfile(folder, file));
-            end
-            if ~endsWith(lower(path), ".json")
-                path = path + ".q4d.json";
-            end
-            write_session_file(path, quant4d.internal.stateJson("encode", capture_state(app)));
-            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
-            app.session_path = path;
-        end
-
-        function ok = open_session(app, path, opts)
-            % Open a session file: apply it to the loaded dataset, or import the session's dataset
-            % (opts.dataset instead, if given) with the session's import settings and apply it then.
-            % A dataset that has moved is looked for beside the session file, then asked for
-            % (unless opts.ask is false).
-            arguments
-                app
-                path string = strings(0, 1)
-                opts.dataset string = strings(0, 1)
-                opts.ask (1,1) logical = true
-            end
-            ok = false;
-            if isempty(path)
-                folder = pwd;
-                if ispref("Quant4D", "SessionFolder") && isfolder(getpref("Quant4D", "SessionFolder"))
-                    folder = getpref("Quant4D", "SessionFolder");
-                end
-                [file, folder] = uigetfile({'*.q4d.json;*.json', 'Quant4D session (*.q4d.json)'}, "Open Session", folder);
-                if isequal(file, 0)
-                    return
-                end
-                path = string(fullfile(folder, file));
-            end
-            try
-                state = quant4d.internal.stateJson("decode", fileread(path));
-            catch problem
-                notification_dialog(app, "warn", "The session could not be opened:" + newline + problem.message, "Open Session");
-                return
-            end
-            setpref("Quant4D", "SessionFolder", char(fileparts(path)));
-            ds = getfield_or(state, "dataset", struct());
-            if ~isstruct(ds)
-                ds = struct();
-            end
-            target = string(getfield_or(ds, "path", ""));
-            if ~isempty(opts.dataset)
-                target = opts.dataset;
-            end
-            if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target)
-                ok = apply_session_now(app, state, path);
-                return
-            end
-            target = find_session_dataset(path, target, opts.ask);
-            if strlength(target) == 0
-                notification_dialog(app, "warn", "The session's dataset was not found:" + newline + ...
-                    string(getfield_or(ds, "path", "(none recorded)")), "Open Session");
-                return
-            end
-
-            % import it with the session's settings, then apply the session (import_finished)
-            mock_UI_callbacks(app, app.ShowImportWindow)
-            imp = app.core.ImportApp;
-            imp.ImportFilePath.Value = char(target);
-            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
-                                          "EventName", "ValueChanged"))
-            if isfield(ds, "import") && isstruct(ds.import)
-                imp.apply_import_settings(ds.import)
-            end
-            job = @(a) apply_session_now(a, state, path);
-            jobs = {};
-            if isfield(app.core.tmp_variables, "after_import")
-                jobs = app.core.tmp_variables.after_import;
-            end
-            app.core.tmp_variables.after_import = [jobs, {job}];
-            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
-            if isfield(app.core.tmp_variables, "after_import")
-                % the import did not run (e.g. settings the file cannot have): forget the job
-                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
-                notification_dialog(app, "warn", "The session's dataset could not be imported with the " + ...
-                    "session's settings; check them in the Import window.", "Open Session");
-                return
-            end
-            ok = true;
-
-            function tf = same_file(a, b)
-                tf = strlength(a) > 0 && strlength(b) > 0 && isfile(a) && isfile(b);
-                if tf
-                    da = dir(a); db = dir(b);
-                    tf = strcmp(fullfile(da.folder, da.name), fullfile(db.folder, db.name));
-                end
-            end
-        end
-
-        function ok = apply_session_now(app, state, path)
-            ok = false;
-            try
-                apply_state(app, state);
-            catch problem
-                notification_dialog(app, "warn", "The session does not fit the dataset:" + newline + problem.message, "Open Session");
-                return
-            end
-            app.session_path = string(path);
-            ok = true;
-        end
-
-        function path = autosave_path(~)
-            % Quant4D_autosave.q4d.json in MATLAB's preferences folder
-            path = string(fullfile(prefdir, "Quant4D_autosave.q4d.json"));
-        end
-
-        function saved = autosave_session(app)
-            % Save the analysis to autosave_path if it changed since the last autosave
-            saved = false;
-            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data)
-                return
-            end
-            % busy (an import or a calculation under a progress dialog, whose redraws let the
-            % timer run): the state may be half set up, so wait for the next tick
-            busy = ~app.core.enabled || (isfield(app.core.tmp_variables, "progress_dialog") && ...
-                isa(app.core.tmp_variables.progress_dialog, "handle") && isvalid(app.core.tmp_variables.progress_dialog));
-            if busy
-                return
-            end
-            try
-                text = string(quant4d.internal.stateJson("encode", capture_state(app)));
-                if isfield(app.core.tmp_variables, "autosaved") && app.core.tmp_variables.autosaved == text
-                    return
-                end
-                write_session_file(autosave_path(app), text);
-                app.core.tmp_variables.autosaved = text;
-                saved = true;
-            catch problem
-                warning("Quant4D:autosave", "Autosave failed: %s", problem.message)
-            end
-        end
-
-        function ok = restore_autosave(app)
-            ok = false;
-            if ~isfile(autosave_path(app))
-                notification_dialog(app, "warn", "There is no autosaved session.", "Restore Autosaved Session");
-                return
-            end
-            ok = open_session(app, autosave_path(app));
-        end
-
-        %% Undo / redo: snapshots of the calibration, detector, mask and ROI settings
-        function added = record_undo(app)
-            % Take a snapshot when the state has settled (the same at two checks in a row, so a
-            % drag is one step); called by the undo timer. Returns true when a step was added.
-            added = false;
-            if ~isvalid(app) || isempty(app.core) || isempty(app.core.data) || ~app.core.enabled || ...
-                    (isfield(app.core.tmp_variables, "restoring_undo") && app.core.tmp_variables.restoring_undo)
-                return
-            end
-            try
-                [text, dataset] = undo_snapshot(app);
-            catch
-                return
-            end
-            h = app.undo_history;
-            if dataset ~= h.dataset
-                h = struct("undo", {strings(0, 1)}, "redo", {strings(0, 1)}, "current", text, "pending", text, "dataset", dataset);
-                app.undo_history = h;
-                update_undo_menus(app)
-                return
-            end
-            if text ~= h.pending
-                h.pending = text;              % changed: wait until it stays put
-                app.undo_history = h;
-                return
-            end
-            if text ~= h.current
-                h.undo(end+1, 1) = h.current;
-                h.undo = h.undo(max(1, end-49):end);     % 50 steps
-                h.redo = strings(0, 1);
-                h.current = text;
-                added = true;
-            end
-            app.undo_history = h;
-            if added
-                update_undo_menus(app)
-            end
-        end
-
-        function ok = undo_step(app)
-            ok = step(app, "undo");
-        end
-
-        function ok = redo_step(app)
-            ok = step(app, "redo");
-        end
-
-        function update_undo_menus(app)
-            m = app.session_menus;
-            if ~isfield(m, "undo") || ~isvalid(m.undo)
-                return
-            end
-            h = app.undo_history;
-            m.undo.Enable = ~isempty(h.undo);
-            m.redo.Enable = ~isempty(h.redo);
-            what = "";
-            if ~isempty(h.undo), what = changed_section(h.undo(end), h.current); end
-            m.undo.Text = strtrim("Undo " + what);
-            what = "";
-            if ~isempty(h.redo), what = changed_section(h.current, h.redo(end)); end
-            m.redo.Text = strtrim("Redo " + what) + " (Ctrl+Shift+Z)";
-        end
-
-        %% Window > Layouts (MATLAB preference "Quant4D"/"Layouts")
-        function names = layout_names(~)
-            layouts = load_layouts();
-            names = sort(string(fieldnames(layouts)));
-            names = reshape(names, 1, []);
-        end
-
-        function save_layout(app, name)
-            name = strtrim(string(name));
-            if strlength(name) == 0 || name == "Default"
-                error("Quant4D:layout", "A layout cannot be called ""%s""", name)
-            end
-            layouts = load_layouts();
-            key = matlab.lang.makeValidName(name);
-            layouts.(key) = struct("name", name, "windows", capture_window_state(app));
-            setpref("Quant4D", "Layouts", jsonencode(layouts));
-            refresh_layouts_menu(app)
-        end
-
-        function ok = apply_layout(app, name)
-            ok = false;
-            name = string(name);
-            if name == "Default"
-                arrange_workspace(app)          % the arrangement made at startup
-                ok = true;
-                return
-            end
-            layouts = load_layouts();
-            key = matlab.lang.makeValidName(name);
-            if ~isfield(layouts, key)
-                return
-            end
-            wins = layouts.(key).windows;
-            if isempty(app.core.data)
-                % no dataset: move the windows but leave which are shown alone
-                for f = string(fieldnames(wins))'
-                    if isfield(wins.(f), "shown"), wins.(f) = rmfield(wins.(f), "shown"); end
-                end
-            end
-            apply_window_state(app, wins)
-            ok = true;
-        end
-
-        function delete_layout(app, name)
-            layouts = load_layouts();
-            key = matlab.lang.makeValidName(string(name));
-            if isfield(layouts, key)
-                layouts = rmfield(layouts, key);
-                setpref("Quant4D", "Layouts", jsonencode(layouts));
-            end
-            refresh_layouts_menu(app)
-        end
-
-        function refresh_layouts_menu(app)
-            m = app.session_menus;
-            if ~isfield(m, "layouts") || ~isvalid(m.layouts)
-                return
-            end
-            delete(m.layouts.Children)
-            uimenu(m.layouts, "Text", "Default", "MenuSelectedFcn", @(~,~) apply_layout(app, "Default"));
-            layouts = load_layouts();
-            keys = string(fieldnames(layouts));
-            names = strings(size(keys));
-            for k = 1:numel(keys)
-                names(k) = string(layouts.(keys(k)).name);
-            end
-            names = sort(names);
-            for name = reshape(names, 1, [])
-                uimenu(m.layouts, "Text", name, "MenuSelectedFcn", @(~,~) apply_layout(app, name));
-            end
-            uimenu(m.layouts, "Text", "Save Current Layout", "Separator", "on", ...
-                "MenuSelectedFcn", @(~,~) ask_layout_name(app));
-            if ~isempty(names)            % an empty submenu would be an entry that does nothing
-                del = uimenu(m.layouts, "Text", "Delete Layout");
-                for name = reshape(names, 1, [])
-                    uimenu(del, "Text", name, "MenuSelectedFcn", @(~,~) delete_layout(app, name));
-                end
-            end
-        end
-    end
-
-    methods (Access = private)
-        function [text, dataset] = undo_snapshot(app)
-            state = capture_state(app, ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
-            ds = getfield_or(state, "dataset", struct());
-            dataset = string(jsonencode(struct("path", getfield_or(ds, "path", ""), ...
-                "size_bytes", getfield_or(ds, "size_bytes", []), "mtime", getfield_or(ds, "mtime", []))));
-            state = rmfield(state, intersect(fieldnames(state), {'dataset', 'app_version'}));
-            text = string(quant4d.internal.stateJson("encode", state));
-        end
-
-        function ok = step(app, direction)
-            record_undo(app);                    % a change not yet recorded is the step to undo
-            record_undo(app);
-            h = app.undo_history;
-            from = h.(direction);
-            ok = ~isempty(from);
-            if ~ok
-                return
-            end
-            other = setdiff(["undo" "redo"], direction);
-            h.(other)(end+1, 1) = h.current;
-            target = from(end);
-            h.(direction) = from(1:end-1);
-            app.undo_history = h;
-            app.core.tmp_variables.restoring_undo = true;
-            cleanup = onCleanup(@() set_restoring(app, false));
-            apply_state(app, quant4d.internal.stateJson("decode", target), ...
-                        ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
-            clear cleanup
-            try
-                settled = undo_snapshot(app);    % as the app has it now (rounding may differ slightly)
-            catch
-                settled = target;
-            end
-            app.undo_history.current = settled;
-            app.undo_history.pending = settled;
-            update_undo_menus(app)
-
-            function set_restoring(app, value)
-                if isvalid(app)
-                    app.core.tmp_variables.restoring_undo = value;
-                end
-            end
-        end
-
-        function ask_layout_name(app)
-            answer = inputdlg("Name of this layout:", "Save Layout");
-            if isempty(answer) || strlength(strtrim(string(answer{1}))) == 0
-                return
-            end
-            try
-                save_layout(app, answer{1})
-            catch problem
-                notification_dialog(app, "warn", problem.message, "Save Layout");
-            end
-        end
-    end
-
-    % File > Open Recent, Help > Keyboard Shortcuts and the calibrated cursor readout
-    methods (Access = public)
-
-        function setup_extra_menus(app)
-            % Create File > Open Recent (after Import Data) and Help > Keyboard Shortcuts
-            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
-                app.recent_menu = uimenu(app.FileMenu, "Text", "Open Recent", "Tag", "OpenRecentMenu");
-                move_menu_after(app.recent_menu, app.ImportDatasetMenu)
-            end
-            refresh_recent_menu(app)
-            if isempty(app.shortcuts_menu) || ~isvalid(app.shortcuts_menu)
-                app.shortcuts_menu = uimenu(app.HelpMenu, "Text", "Keyboard Shortcuts (Ctrl+/)", ...
-                    "Tag", "KeyboardShortcutsMenu", "MenuSelectedFcn", @(~,~) show_shortcuts(app));
-                move_menu_after(app.shortcuts_menu, app.Quant4DHelpMenu)
-            end
-
-            function move_menu_after(menu, previous)
-                % Children are listed last-shown first
-                order = flip(menu.Parent.Children);
-                order(order == menu) = [];
-                k = find(order == previous, 1);
-                if isempty(k)
-                    k = numel(order);
-                end
-                order = [order(1:k); menu; order(k+1:end)];
-                menu.Parent.Children = flip(order);
-            end
-        end
-
-        function refresh_recent_menu(app)
-            % Rebuild File > Open Recent from the stored list (quant4d.internal.recentFiles)
-            if isempty(app.recent_menu) || ~isvalid(app.recent_menu)
-                return
-            end
-            delete(app.recent_menu.Children)
-            entries = quant4d.internal.recentFiles("list");
-            for k = 1:numel(entries)
-                path = string(entries(k).path);
-                [~, name, ext] = fileparts(path);
-                uimenu(app.recent_menu, "Text", sprintf("%d  %s%s", k, name, ext), ...
-                    "Tooltip", path, "UserData", path, "Enable", isfile(path), ...
-                    "MenuSelectedFcn", @(~,~) open_recent(app, path));
-            end
-            if isempty(entries)
-                uimenu(app.recent_menu, "Text", "(No recent files)", "Enable", "off");
-            end
-            uimenu(app.recent_menu, "Text", "Clear Recent", "Separator", "on", ...
-                "Enable", ~isempty(entries), "Tag", "ClearRecentMenu", ...
-                "MenuSelectedFcn", @(~,~) clear_recent(app));
-        end
-
-        function open_recent(app, path)
-            % Open the Import window on a recent file; a file imported before (and unchanged)
-            % gets its earlier import settings filled in
-            path = string(path);
-            if ~isfile(path)
-                notification_dialog(app, "warn", "File: '" + path + "' is not found!", 'File Unfound!');
-                refresh_recent_menu(app)
-                return
-            end
-            mock_UI_callbacks(app, app.ShowImportWindow)
-            imp = app.core.ImportApp;
-            imp.ImportFilePath.Value = char(path);
-            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
-                                          "EventName", "ValueChanged"))
-        end
-
-        function clear_recent(app)
-            quant4d.internal.recentFiles("clear");
-            refresh_recent_menu(app)
-        end
-
-        function import_finished(app)
-            % A dataset was imported: add it to File > Open Recent and run the jobs waiting for it
-            % (app.core.tmp_variables.after_import: function handles taking the app, e.g. a
-            % session waiting for its dataset)
-            try
-                quant4d.internal.recentFiles("note", capture_dataset_state(app));
-                refresh_recent_menu(app)
-            catch problem
-                warning("Quant4D:recentFiles", "Could not update the recent files: %s", problem.message)
-            end
-            if isfield(app.core.tmp_variables, "after_import")
-                jobs = app.core.tmp_variables.after_import;
-                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
-                for k = 1:numel(jobs)
-                    jobs{k}(app);
-                end
-            end
-        end
-
-        function list = shortcut_list(app)
-            % Every keyboard shortcut: the menu accelerators (read from the menus, so the list
-            % follows them) and the keys handled by key listeners. A table with Key, Action, Where.
-            if ismac
-                ctrl = "Cmd+";
-            else
-                ctrl = "Ctrl+";
-            end
-            keys = strings(0, 1); actions = strings(0, 1); where = strings(0, 1);
-            function add(key, action, place)
-                keys(end+1, 1) = key; actions(end+1, 1) = action; where(end+1, 1) = place;
-            end
-            menus = findall(app.Quant4D_Fig, "Type", "uimenu");
-            for m = reshape(menus, 1, [])
-                if strlength(string(m.Accelerator))
-                    path = string(m.Text);
-                    p = m.Parent;
-                    while isa(p, "matlab.ui.container.Menu")
-                        path = string(p.Text) + " > " + path;
-                        p = p.Parent;
-                    end
-                    add(ctrl + upper(string(m.Accelerator)), strrep(path, "&", ""), "Every window");
-                end
-            end
-            add(ctrl + "Shift+O", "File > Swap Dataset", "Every window");
-            add(ctrl + "Shift+S", "File > Save the images again (auto-save)", "Every window");
-            add(ctrl + "Shift+1", "Window > Diffraction mask", "Every window");
-            add(ctrl + "Shift+2", "Window > Real-space mask", "Every window");
-            add(ctrl + "/", "Help > Keyboard Shortcuts (this list)", "Every window");
-            add(ctrl + "Shift+Z", "Edit > Redo", "Every window");
-            add("F1", "Help > Quant4D Help", "Every window");
-            add("F5", "Update the images (Refresh)", "Every window");
-            add(ctrl + "F", "FFT of Region", "Image windows");
-            add("Delete", "Remove the selected annotation; a real-space selection returns to Full Image", "Image windows");
-            add("Delete", "Remove the selected mask (detector table focused)", "Custom Detectors");
-            add(ctrl + "+ / " + ctrl + "=", "Zoom in", "Image windows");
-            add(ctrl + "- / " + ctrl + "_", "Zoom out", "Image windows");
-            add("Home", "Show the whole image", "Image windows");
-            add("+ / -", "Line profile averaging width", "Line profile");
-            add("Escape", "Close the analysis window", "Analysis windows");
-            list = table(keys, actions, where, 'VariableNames', {'Key', 'Action', 'Where'});
-            list = unique(list, "rows", "stable");
-        end
-
-        function show_shortcuts(app)
-            % Help > Keyboard Shortcuts: a searchable list of every shortcut
-            if ~isempty(app.shortcuts_window) && isvalid(app.shortcuts_window)
-                figure(app.shortcuts_window)
-                return
-            end
-            list = shortcut_list(app);
-            fig = uifigure("Name", "Keyboard Shortcuts", "Position", [200 200 560 440], ...
-                           "Tag", "KeyboardShortcuts");
-            try quant4d.figureTheme(fig); catch; end
-            grid = uigridlayout(fig, [2 1], "RowHeight", {22, '1x'});
-            search = uieditfield(grid, "Placeholder", "Search shortcuts", "Tag", "ShortcutSearch");
-            tbl = uitable(grid, "Data", list, "ColumnWidth", {130, 'auto', 120}, ...
-                          "RowName", {}, "Tag", "ShortcutTable");
-            search.ValueChangingFcn = @(~, event) filter(event.Value);
-            search.ValueChangedFcn = @(source, ~) filter(source.Value);
-            fig.WindowKeyPressFcn = @(~, event) close_on_escape(event);
-            app.shortcuts_window = fig;
-
-            function filter(text)
-                text = lower(strtrim(string(text)));
-                if strlength(text) == 0
-                    tbl.Data = list;
-                    return
-                end
-                keep = contains(lower(list.Key), text) | contains(lower(list.Action), text) | ...
-                       contains(lower(list.Where), text);
-                tbl.Data = list(keep, :);
-            end
-            function close_on_escape(event)
-                if string(event.Key) == "escape"
-                    delete(fig)
-                end
-            end
-        end
-
-        function text = calibrated_text(app, id, x, y)
-            % Where image pixel (x, y) of window `id` is in physical units, as Python Quant4D's
-            % cursor readout (callbacks/readout.py): "" when that space is not calibrated.
-            %   diffraction: k=(kx, ky) mrad  |k|=... mrad  phi=...deg  d=... A (from the voltage)
-            %   real space : r=(x, y) unit (the scan position)
-            text = "";
-            id = string(id);
-            if isempty(app.core.dataset_parameters) || ~isfield(app.core.image_axes, id)
-                return
-            end
-            space = app.core.image_axes.(id).UserData.space;
-            if ~ismember(space, ["Diffraction" "Real"])
-                return
-            end
-            [per_pixel, units] = space_scale(app, space);
-            if isempty(per_pixel) || units == "px"
-                return
-            end
-            g = @(v) sprintf("%.4g", v);
-            if space == "Diffraction"
-                kx = (double(x) - app.TransBeamX.Value) * per_pixel;
-                ky = (double(y) - app.TransBeamY.Value) * per_pixel;
-                k = hypot(kx, ky);
-                text = "k=(" + g(kx) + ", " + g(ky) + ") mrad  |k|=" + g(k) + " mrad  φ=" + ...
-                       sprintf("%.1f", atan2d(ky, kx)) + "°";
-                kV = getfield_or(app.core.dataset_parameters, "kV", 0);
-                if k > 0 && ~isempty(kV) && kV > 0
-                    d = quant4d.electronWavelength(double(kV)) / (k * 1e-3);    % small angles: d = λ/θ
-                    text = text + "  d=" + g(d) + " Å";
-                end
-            else
-                [~, unitText] = quant4d.scanUnits(units);
-                text = "r=(" + g((double(x) - 1) * per_pixel) + ", " + g((double(y) - 1) * per_pixel) + ") " + unitText;
-            end
-        end
-    end
-
-    % Analysis state: capture and apply the whole analysis (sessions, undo, layouts, batch)
-    methods (Access = public)
-
-        function [centre, radius] = find_beam(app)
-            % The transmitted beam in the current diffraction pattern, without asking (batch runs):
-            % the circle imfindcircles finds nearest the pattern's centre, as auto_align takes.
-            % centre is 1-based [x y]; both are [] when no circle is found.
-            centre = [];
-            radius = [];
-            try
-                image = app.core.images.Diffraction * (-1)^app.core.SettingsApp.DispColorMapInvert.Value;
-                range = [1 round(max(app.core.dataset_parameters.n_pixels)/2)];
-                state = warning("off");
-                restore = onCleanup(@() warning(state));
-                [c, r] = imfindcircles(image, range);
-                if isempty(c)
-                    [c, r] = imfindcircles(imgaussfilt(image, 5), range);
-                end
-            catch
-                return
-            end
-            if isempty(c)
-                return
-            end
-            c = fliplr(c);
-            [~, k] = min(sqrt(sum((c - app.core.common_parameters.diffraction_center).^2, 2)));
-            centre = c(k, :);
-            radius = r(k);
-        end
-
-        function log = run_batch(app, state, files, out, opts)
-            % Run analysis `state` (see capture_state) over `files`, into folder `out`; see
-            % quant4d.batch for the options and the files written. Returns the log table.
-            arguments
-                app
-                state (1,1) struct
-                files string
-                out (1,1) string
-                opts.Images string = strings(1, 0)
-                opts.Formats string = "tif"
-                opts.RefindBeam (1,1) logical = true
-                opts.OnError (1,1) string {mustBeMember(opts.OnError, ["skip" "stop"])} = "skip"
-                opts.Progress = []
-                opts.Hide (1,1) logical = false
-            end
-            formats = replace(lower(erase(opts.Formats, ".")), "tiff", "tif");
-            if isempty(formats) || ~all(ismember(formats, ["tif" "png"]))
-                error("Quant4D:batch", "Formats must be ""tif"" and/or ""png""");
-            end
-            if ~isfolder(out)
-                mkdir(out);
-            end
-            files = reshape(files, 1, []);
-            columns = ["file" "status" "seconds" "beam_x" "beam_y" "outputs" "message"];
-            rows = strings(0, numel(columns));
-            quiet = app.quiet_dialogs;
-            app.quiet_dialogs = true;
-            restore = onCleanup(@() set_quiet(app, quiet));
-            for i = 1:numel(files)
-                if ~isempty(opts.Progress) && isequal(opts.Progress(i - 1, numel(files), files(i)), false)
-                    break
-                end
-                app.dialog_messages = strings(0, 1);
-                row = [files(i) "" "" "" "" "" ""];
-                started = tic;
-                try
-                    [outputs, beam] = batch_one(app, state, files(i), out, opts.Images, formats, opts.RefindBeam, opts.Hide);
-                    row(2) = "ok";
-                    row(4:5) = compose("%.3f", beam);
-                    row(6) = strjoin(outputs, ";");
-                catch problem
-                    row(2) = "error";
-                    app.dialog_messages = [string(problem.message); app.dialog_messages];
-                end
-                row(3) = compose("%.2f", toc(started));
-                row(7) = strjoin(unique(app.dialog_messages(strlength(app.dialog_messages) > 0), "stable"), " | ");
-                rows(end+1, :) = row; %#ok<AGROW>
-                if row(2) == "error" && opts.OnError == "stop"
-                    break
-                end
-            end
-            write_batch_log(fullfile(out, "batch_log.csv"), columns, rows);
-            log = array2table(rows, "VariableNames", columns);
-            if ~isempty(opts.Progress)
-                opts.Progress(numel(files), numel(files), "");
-            end
-
-            function set_quiet(app, value)
-                if isvalid(app)
-                    app.quiet_dialogs = value;
-                end
-            end
-        end
-
-        function [outputs, beam] = batch_one(app, state, file, out, images, formats, refind, hide)
-            % One file of run_batch: import, find the beam, apply, save
-            if ~isfile(file)
-                error("Quant4D:batch", "file not found");
-            end
-            % import with the session's settings, as open_session does
-            mock_UI_callbacks(app, app.ShowImportWindow)
-            imp = app.core.ImportApp;
-            imp.ImportFilePath.Value = char(file);
-            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
-                                          "EventName", "ValueChanged"))
-            ds = getfield_or(state, "dataset", struct());
-            if isstruct(ds) && isfield(ds, "import") && isstruct(ds.import)
-                imp.apply_import_settings(ds.import)
-            end
-            jobs = {};
-            if isfield(app.core.tmp_variables, "after_import")
-                jobs = app.core.tmp_variables.after_import;
-            end
-            app.core.tmp_variables.after_import = [jobs, {@(a) a.mark_batch_import()}];
-            app.core.tmp_variables.batch_imported = false;
-            imp.import_callbacks(struct("Source", imp.ImportData, "EventName", "ButtonPushed"))
-            if isfield(app.core.tmp_variables, "after_import")
-                app.core.tmp_variables = rmfield(app.core.tmp_variables, "after_import");
-            end
-            if ~app.core.tmp_variables.batch_imported || isempty(app.core.data)
-                error("Quant4D:batch", "the import did not finish (check the session's import settings against this file)");
-            end
-            if hide
-                hide_windows(app)
-            end
-
-            % the beam where it is in this file; the detectors keep their place relative to it
-            use = state;
-            if refind && isfield(state, "calibration") && isfield(state.calibration, "beam_centre_px")
-                centre = find_beam(app);
-                if isempty(centre)
-                    app.dialog_messages(end+1, 1) = "beam not found: the session's beam centre was used";
-                else
-                    found = centre - 1;                          % the JSON's 0-based pixels
-                    use = quant4d.internal.rescaleState(state, getfield_or(state.calibration, "mrad_per_px", 0), found);
-                    use.calibration.beam_centre_px = found;
-                end
-            end
-            apply_state(app, use);
-            drawnow
-
-            % the images: those asked for (Python names accepted), or every computed one of the mode
-            if isempty(images)
-                ids = string(app.core.ExportApp.SaveImageList.ItemsData);
-            else
-                ids = arrayfun(@(i) quant4d.internal.stateNames("image", "fromJson", i), reshape(images, 1, []));
-            end
-            ids = ids(arrayfun(@(i) isfield(app.core.images, i) && ~isempty(app.core.images.(i)), ids));
-            if isempty(ids)
-                error("Quant4D:batch", "no images were computed");
-            end
-            [~, stem] = fileparts(file);
-            exporter = app.core.ExportApp;
-            text = exporter.state_text();
-            outputs = strings(1, 0);
-            for id = ids
-                base = fullfile(out, stem + "_" + quant4d.internal.stateNames("image", "toJson", id));
-                if ismember("tif", formats)
-                    t = Tiff(char(base + ".tif"), "w");
-                    im = single(app.core.images.(id).');
-                    tags = struct("ImageLength", size(im, 1), "ImageWidth", size(im, 2), ...
-                        "Photometric", Tiff.Photometric.MinIsBlack, "BitsPerSample", 32, "SamplesPerPixel", 1, ...
-                        "SampleFormat", Tiff.SampleFormat.IEEEFP, "PlanarConfiguration", Tiff.PlanarConfiguration.Chunky, ...
-                        "Compression", Tiff.Compression.None);
-                    if strlength(text) > 0
-                        tags.ImageDescription = char(text);
-                    end
-                    t.setTag(tags);
-                    t.write(im);
-                    t.close();
-                    outputs(end+1) = base + ".tif"; %#ok<AGROW>
-                end
-                if ismember("png", formats)
-                    meta = exporter.png_metadata(id, text);
-                    imwrite(exporter.displayed_rgb(id), char(base + ".png"), meta{:});
-                    outputs(end+1) = base + ".png"; %#ok<AGROW>
-                end
-            end
-            session = fullfile(out, stem + ".q4d.json");
-            write_session_file(session, quant4d.internal.stateJson("encode", capture_state(app)));
-            outputs(end+1) = session;
-            outputs = arrayfun(@(p) string(regexprep(char(p), '^.*[\\/]', '')), outputs);
-            beam = [app.TransBeamX.Value app.TransBeamY.Value] - 1;
-        end
-
-        function mark_batch_import(app)
-            % import_finished job of a batch run: the file was imported
-            app.core.tmp_variables.batch_imported = true;
-        end
-
-        function hide_windows(app)
-            % A batch run that made its own app: keep its windows off the screen
-            figs = struct2cell(app.core.figures);
-            figs = [{app.Quant4D_Fig}; figs(:)];
-            for k = 1:numel(figs)
-                if isgraphics(figs{k})
-                    figs{k}.Visible = "off";
-                end
-            end
-        end
-
-        function v = app_version(~)
-            % The installed Quant4D version ("development version" when run from the source)
-            v = "development version";
-            try
-                info = matlab.addons.installedAddons;
-                k = find(info.Name == "Quant4D", 1);
-                if ~isempty(k)
-                    v = string(info.Version(k));
-                end
-            catch
-            end
-        end
-
-        function state = capture_state(app, sections)
-            % The app's analysis state as a struct, in the JSON schema shared with Python Quant4D
-            % (callbacks/state.py): positions are 0-based pixels and frames, names are Python's
-            % (quant4d.internal.stateNames).
-            %
-            % Parameters:
-            %    app (Quant4D)
-            %    sections (string) : the sections to read; all by default ("calibration" "mode"
-            %        "annular" "virtual" "custom" "roi" "display" "windows")
-            %
-            % Returns:
-            %    state (struct) : schema_version, app, dataset and the sections asked for
-            arguments
-                app
-                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
-            end
-            state = struct("schema_version", 1, "app", "Quant4D (MATLAB)", "app_version", app_version(app));
-            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
-                return
-            end
-            state.dataset = capture_dataset_state(app);
-            for name = sections
-                switch name
-                    case "calibration"
-                        d = app.core.dataset_parameters;
-                        bandpass = [];
-                        if isfield(app.core.common_parameters, "bandpass")
-                            bandpass = app.core.common_parameters.bandpass;
-                        end
-                        state.calibration = struct( ...
-                            "beam_centre_px", [app.TransBeamX.Value app.TransBeamY.Value] - 1, ...
-                            "beam_radius_px", app.TransBeamR.Value, ...
-                            "convergence_mrad", app.Alpha.Value, "mrad_per_px", app.mradPx.Value, ...
-                            "ring_step_mrad", app.AnnularStep.Value, "kV", getfield_or(d, "kV", []), ...
-                            "scan_step", getfield_or(d, "scan_step", []), ...
-                            "scan_units", getfield_or(d, "scan_units", ""), ...
-                            "bandpass", bandpass, "bandpass_units", "px");
-                    case "mode"
-                        state.mode = quant4d.internal.stateNames("mode", "toJson", string(app.Mode.Value));
-                    case "annular"
-                        r = app.AnnularRadiusRange.Value;
-                        state.annular = struct("inner_px", r(1), "outer_px", r(2), ...
-                            "ring_width_px", app.AnnularStep.Value/max(app.mradPx.Value, eps), ...
-                            "segments", app.NSeg.Value, "rungs", app.NRung.Value, ...
-                            "rotation_deg", app.DetectorRotationSlider.Value, ...
-                            "scan_dir_deg", mod(app.ScanDirectionSlider.Value, 360), ...
-                            "scan_y_flip", logical(app.FlipScanDirectionY.Value), ...
-                            "scan_dir_unlocked", logical(app.ScanDirectionLock.Value));
-                    case "virtual"
-                        c = app.core.common_parameters.virtual_aperture_center;
-                        if ~isempty(c)
-                            c = double(c) - 1;
-                        end
-                        state.virtual = struct("centre_px", c, "radius_px", app.VirtualApertureR.Value, ...
-                            "symmetry", double(app.VirtualApertureSymmetry.Value), ...
-                            "invert", logical(app.VirtualApertureInvert.Value), ...
-                            "mirror", logical(app.VirtualApertureMirror.Value), ...
-                            "mirror_angle_deg", app.VirtualApertureMirrorRotation.Value, ...
-                            "rotation_step", double(app.VirtualApertureRotationStep.Value));
-                    case "custom"
-                        state.custom = capture_custom_state(app);
-                    case "roi"
-                        g = real_roi_geometry(app);
-                        if ~isempty(g)
-                            g.center = g.center - 1;
-                            if isfield(g, "vertices")
-                                g.vertices = g.vertices - 1;
-                            end
-                        end
-                        fileMask = [];
-                        if string(app.RealROIShape.Value) == "file" && isfield(app.core.images, "RealROIFile")
-                            fileMask = app.core.images.RealROIFile;
-                        end
-                        state.roi = struct("shape", string(app.RealROIShape.Value), ...
-                            "invert", logical(app.RealROIInvert.Value), "geometry", g, ...
-                            "pattern", string(app.diffraction_dropdown.Value), "file_mask", fileMask);
-                    case "display"
-                        disp = struct();
-                        for id = reshape(app.core.ui_groups.image_id, 1, [])
-                            u = app.core.image_axes.(id).UserData;
-                            entry = struct("cmap", getfield_or(u, "colormap", "gray"), ...
-                                "invert", logical(getfield_or(u, "invert", false)), ...
-                                "maskOpa", getfield_or(u, "mask_opacity", 0), ...
-                                "brightness", getfield_or(u, "brightness", 50), ...
-                                "contrast", getfield_or(u, "contrast", 50), ...
-                                "gamma", getfield_or(u, "gamma", 1), ...
-                                "vecField", double(getfield_or(u, "vector_field", 0)));
-                            color = getfield_or(u, "vector_color", []);
-                            if numel(color) == 3
-                                entry.vecColor = sprintf("#%02x%02x%02x", round(255*color));
-                            end
-                            disp.(quant4d.internal.stateNames("image", "toJson", id)) = entry;
-                        end
-                        state.display = disp;
-                    case "windows"
-                        state.windows = capture_window_state(app);
-                end
-            end
-        end
-
-        function apply_state(app, state, sections)
-            % Set the app from an analysis state (see capture_state), then update the images.
-            %
-            % The dataset is not loaded here: the state is applied to the dataset that is open, which
-            % must have the detector size the state was made for.  Custom masks are restored for
-            % Circle, Polygon and Math types (other types are listed in a warning and skipped).
-            %
-            % Parameters:
-            %    app (Quant4D)
-            %    state (struct) : an analysis state (quant4d.internal.stateJson("decode", text))
-            %    sections (string) : the sections to set; by default all the state has
-            %
-            % Raises:
-            %    Quant4D:state : no dataset, another detector size, or an unknown mode
-            arguments
-                app
-                state struct
-                sections (1,:) string = ["calibration" "mode" "annular" "virtual" "custom" "roi" "display" "windows"]
-            end
-            if isempty(app.core.dataset_parameters) || isempty(app.core.data)
-                error("Quant4D:state", "Import a dataset first")
-            end
-            state = quant4d.internal.migrateState(state);
-            check_state_shape(app, state)
-            sections = sections(arrayfun(@(s) isfield(state, s) && ~isempty(state.(s)), sections));
-            geometry = ["calibration" "mode" "annular" "virtual" "custom" "roi"];
-
-            if ismember("calibration", sections)
-                c = state.calibration;
-                set_if(app.Alpha, getfield_or(c, "convergence_mrad", []))
-                r = getfield_or(c, "beam_radius_px", []);
-                if ~isempty(r)
-                    app.TransBeamR.Limits(2) = max(app.TransBeamR.Limits(2), r);
-                    app.TransBeamR.Value = r;
-                    app.TransBeamRSpinner.Value = r;
-                end
-                b = getfield_or(c, "beam_centre_px", []);
-                if numel(b) == 2
-                    app.TransBeamX.Value = clip(b(1) + 1, app.TransBeamX.Limits(1), app.TransBeamX.Limits(2));
-                    app.TransBeamY.Value = clip(b(2) + 1, app.TransBeamY.Limits(1), app.TransBeamY.Limits(2));
-                end
-                set_if(app.AnnularStep, getfield_or(c, "ring_step_mrad", []))
-                kV = getfield_or(c, "kV", []);
-                if ~isempty(kV)
-                    app.core.dataset_parameters.kV = kV;
-                end
-                step = getfield_or(c, "scan_step", []);
-                units = getfield_or(c, "scan_units", "");
-                if ~isempty(step) && strlength(string(units)) > 0
-                    app.core.dataset_parameters.scan_step = step;
-                    app.core.dataset_parameters.scan_units = string(units);
-                    app.core.dataset_parameters.scan_step_file = step/max(1, getfield_or(app.core.dataset_parameters, "frames_sampling", 1));
-                end
-                band = getfield_or(c, "bandpass", []);
-                if numel(band) == 2
-                    app.core.common_parameters.bandpass = reshape(band, 1, 2);
-                end
-                app.core.common_parameters.transmitted_beam_init = true;   % first-visit defaults must not replace the state's radii
-                transmitted_beam_callbacks(app, struct("Source", app.TransBeamX, "EventName", "ValueChanged", "Value", app.TransBeamX.Value))
-            end
-            if ismember("annular", sections)
-                a = state.annular;
-                lim = app.AnnularRadiusRange.Limits;
-                radii = sort(clip([getfield_or(a, "inner_px", 0) getfield_or(a, "outer_px", lim(2))], lim(1), lim(2)));
-                app.AnnularRadiusRange.Value = radii;
-                set_if(app.NSeg, getfield_or(a, "segments", []))
-                set_if(app.NRung, getfield_or(a, "rungs", []))
-                set_if(app.DetectorRotationSlider, getfield_or(a, "rotation_deg", []))
-                set_if(app.DetectorRotationSpinner, getfield_or(a, "rotation_deg", []))
-                sd = getfield_or(a, "scan_dir_deg", []);
-                if ~isempty(sd)
-                    sd = mod(sd, 360);
-                    if sd > app.ScanDirectionSlider.Limits(2)       % a slider of -180..180
-                        sd = sd - 360;
-                    end
-                    app.ScanDirectionSlider.Value = sd;
-                    app.ScanDirectionSpinner.Value = sd;
-                end
-                app.FlipScanDirectionY.Value = logical(getfield_or(a, "scan_y_flip", false));
-                app.ScanDirectionLock.Value = logical(getfield_or(a, "scan_dir_unlocked", app.ScanDirectionLock.Value));
-                app.core.common_parameters.com_radius_init = true;            % CoM must not reset the inner radius
-                app.core.common_parameters.scan_direction_initialized = true; % nor auto-align the scan direction
-            end
-            if ismember("virtual", sections)
-                v = state.virtual;
-                c = getfield_or(v, "centre_px", []);
-                if numel(c) == 2
-                    app.core.common_parameters.virtual_aperture_center = reshape(c, 1, 2) + 1;
-                end
-                set_if(app.VirtualApertureR, getfield_or(v, "radius_px", []))
-                sym = getfield_or(v, "symmetry", []);
-                if ~isempty(sym) && ismember(sym, app.VirtualApertureSymmetry.ItemsData)
-                    app.VirtualApertureSymmetry.Value = sym;
-                end
-                app.VirtualApertureInvert.Value = logical(getfield_or(v, "invert", false));
-                app.VirtualApertureMirror.Value = logical(getfield_or(v, "mirror", false));
-                set_if(app.VirtualApertureMirrorRotation, getfield_or(v, "mirror_angle_deg", []))
-                set_if(app.VirtualApertureMirrorRotationSpinner, getfield_or(v, "mirror_angle_deg", []))
-                stepValue = getfield_or(v, "rotation_step", []);
-                if ~isempty(stepValue) && ismember(double(stepValue), app.VirtualApertureRotationStep.ItemsData)
-                    app.VirtualApertureRotationStep.Value = double(stepValue);
-                end
-            end
-            if ismember("mode", sections)
-                mode = quant4d.internal.stateNames("mode", "fromJson", string(state.mode));
-                if ~ismember(mode, string(app.Mode.ItemsData))
-                    error("Quant4D:state", "Unknown detector mode %s", state.mode)
-                end
-                mock_UI_callbacks(app, app.Mode, mode)      % draws the mode from the values set above
-            elseif any(ismember(["calibration" "annular" "virtual"], sections))
-                mock_UI_callbacks(app, app.Mode)
-            end
-            if ismember("custom", sections)
-                apply_custom_state(app, state.custom)
-            end
-            if ismember("roi", sections)
-                apply_roi_state(app, state.roi)
-            end
-            if ismember("display", sections)
-                apply_display_state(app, state.display)
-            end
-            if ismember("windows", sections)
-                apply_window_state(app, state.windows)
-            end
-            if any(ismember(geometry, sections))
-                mock_UI_callbacks(app, app.UpdateImages)
-            end
-        end
-
-        function set_real_roi_geometry(app, g)
-            % Set the real-space ROI from numbers (1-based frames, as real_roi_geometry returns them),
-            % then update as a drag would
-            typ = string(app.RealROIShape.Value);
-            if ~isfield(app.core.annotations, "RealROI") || ~isfield(app.core.annotations.RealROI, "Real") || isempty(g)
-                return
-            end
-            roi = app.core.annotations.RealROI.Real;
-            if isempty(roi) || ~isvalid(roi)
-                return
-            end
-            s = real_roi_rotation_sign(app);
-            switch typ
-                case "point"
-                    roi.Position = round(reshape(g.center, 1, 2));
-                case "rectangle"
-                    sz = max(reshape(g.size, 1, 2), 1e-3);
-                    roi.Position = [reshape(g.center, 1, 2) - sz/2, sz];
-                    roi.RotationAngle = mod(s*getfield_or(g, "angle", 0), 360);
-                case "ellipse"
-                    roi.Center = reshape(g.center, 1, 2);
-                    roi.SemiAxes = max(reshape(g.size, 1, 2), 2e-3)/2;
-                    roi.RotationAngle = mod(s*getfield_or(g, "angle", 0), 360);
-                case "poly"
-                    roi.Position = reshape(g.vertices, [], 2);
-                otherwise
-                    return
-            end
-            move_real_ROI(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
-            refresh_real_roi_numbers(app)
-        end
-    end
-
-    methods (Access = private)
-
-        function ds = capture_dataset_state(app)
-            % Where the dataset came from and how it was imported
-            d = app.core.dataset_parameters;
-            path = string(getfield_or(d, "file_path", ""));
-            info = dir(path);
-            sizeBytes = []; mtime = [];
-            if isscalar(info)
-                sizeBytes = info.bytes;
-                mtime = posixtime(datetime(info.datenum, "ConvertFrom", "datenum", "TimeZone", "local"));
-            end
-            pixels = reshape(double(getfield_or(d, "n_pixels_total", [0 0])), 1, []);
-            frames = reshape(double(getfield_or(d, "n_frames_total", [0 0])), 1, []);
-            pxStart = reshape(double(getfield_or(d, "pixels_start", [1 1])), 1, []) - 1;
-            frStart = reshape(double(getfield_or(d, "frames_start", [1 1])), 1, []) - 1;
-            nPx = reshape(double(getfield_or(d, "n_pixels", pixels)), 1, []);
-            nFr = reshape(double(getfield_or(d, "n_frames", frames)), 1, []);
-            binning = double(getfield_or(d, "pixels_binning", 1));
-            sampling = double(getfield_or(d, "frames_sampling", 1));
-            detectorPart = [];
-            if any(pxStart ~= 0) || ~isequal(nPx, pixels) || binning ~= 1
-                detectorPart = struct("start", pxStart, "size", nPx, "binning", binning);
-            end
-            scanPart = [];
-            if any(frStart ~= 0) || ~isequal(nFr, frames) || sampling ~= 1
-                scanPart = struct("start", frStart, "size", nFr, "sampling", sampling);
-            end
-            axisOrder = "kr";
-            if ~isempty(app.core.ImportApp) && isvalid(app.core.ImportApp)
-                axisOrder = string(app.core.ImportApp.ImportAxisOrder.Value);   % (not kept in dataset_parameters)
-            end
-            imp = struct("axis_order", axisOrder, ...
-                "byte_order", string(getfield_or(d, "byte_orer", "l")), ...
-                "data_type", quant4d.internal.stateNames("dtype", "toJson", string(getfield_or(d, "data_type", "single"))), ...
-                "offset", getfield_or(d, "offset", 0), "frame_header", getfield_or(d, "header", 0), ...
-                "frame_footer", getfield_or(d, "footer", 0), "detector", pixels, "scan", frames, ...
-                "sub_image", string(getfield_or(d, "subimage", "")), ...
-                "memory", string(getfield_or(d, "memory_type", "Physical Memory")), ...
-                "kV", getfield_or(d, "kV", []), "scan_step", getfield_or(d, "scan_step_file", 1), ...
-                "scan_units", string(getfield_or(d, "scan_units", "pixels")), ...
-                "detector_part", detectorPart, "scan_part", scanPart);
-            ds = struct("path", path, "size_bytes", sizeBytes, "mtime", mtime, "import", imp);
-        end
-
-        function c = capture_custom_state(app)
-            % The custom masks: the table's settings for every mask, and the geometry of Circle and
-            % Polygon masks (other types keep their settings only; see apply_custom_state)
-            masks = {};
-            data = app.CustomDetectorTable.Data;
-            for k = 1:height(data)
-                id = string(data.ID(k));
-                entry = struct("id", id, "type", string(data.Type(k)), "label", string(data.Label(k)), ...
-                    "color", [1 0 0], "enabled", logical(data.Enable(k)), "shown", logical(data.Show(k)), ...
-                    "weight", double(data.Weight(k)), "mirrored", false, "inverted", false, ...
-                    "intra", "Union", "formula", "1", "p1", [], "p2", [], "r1", [], "r2", [], ...
-                    "vertices", [], "file_mask", [], "axis", [], "axisFree", false);
-                if isfield(app.core.annotations, "Custom") && isfield(app.core.annotations.Custom, id)
-                    roi = app.core.annotations.Custom.(id);
-                    u = roi{1}.UserData;
-                    entry.color = reshape(double(getfield_or(u, "Color", [1 0 0])), 1, 3);
-                    entry.mirrored = logical(getfield_or(u, "Mirrored", false));
-                    entry.inverted = logical(getfield_or(u, "Inverted", false));
-                    entry.intra = string(getfield_or(u, "IntraMask", "Union"));
-                    entry.axisFree = logical(getfield_or(u, "AxisFree", false));
-                    if isfield(u, "Formula")
-                        entry.formula = string(u.Formula);
-                    end
-                    switch entry.type
-                        case "Circle"
-                            entry.p1 = roi{1}.Center - 1;
-                            entry.r1 = roi{1}.Radius;
-                        case "Polygon"
-                            entry.vertices = roi{1}.Position - 1;
-                    end
-                end
-                if entry.type == "File" && isfield(app.core.masks, "CustomFile") && isfield(app.core.masks.CustomFile, id)
-                    entry.file_mask = double(app.core.masks.CustomFile.(id));
-                end
-                masks{end+1} = entry; %#ok<AGROW>
-            end
-            c = struct("combine", string(app.CustomDetectorInterMask.Value), "masks", {masks});
-        end
-
-        function apply_custom_state(app, c)
-            % Restore custom masks: every mask is created as the user would ("New ..."), then its
-            % table settings are set.  Circle geometry is set through the details table; other
-            % shapes keep the position a new mask starts at, and a warning lists them.
-            if ~isstruct(c)
-                return
-            end
-            if string(app.Mode.Value) ~= "Custom"
-                return
-            end
-            % remove the masks there are now
-            while height(app.CustomDetectorTable.Data) > 0
-                app.CustomDetectorTable.Selection = 1;
-                custom_detector_callbacks(app, struct("Source", app.CustomDetectorDeleteMask, "EventName", "ButtonPushed"))
-            end
-            if isfield(c, "combine") && ismember(string(c.combine), string(app.CustomDetectorInterMask.Items))
-                app.CustomDetectorInterMask.Value = char(c.combine);
-            end
-            masks = c.masks;
-            if isstruct(masks)
-                masks = num2cell(masks);
-            end
-            buttons = struct("Circle", app.CustomDetectorNewCircle, "Grid", app.CustomDetectorNewGrid, ...
-                "GridNoCenter", app.CustomDetectorNewGridNoCenter, "Bandpass", app.CustomDetectorNewBandpass, ...
-                "Wedge", app.CustomDetectorNewWedge, "Math", app.CustomDetectorNewMath);
-            skipped = strings(0);
-            for k = 1:numel(masks)
-                m = masks{k};
-                typ = string(m.type);
-                if ~isfield(buttons, typ)
-                    skipped(end+1) = string(m.id) + " (" + typ + ")"; %#ok<AGROW>
-                    continue
-                end
-                custom_detector_callbacks(app, struct("Source", buttons.(typ), "EventName", "ButtonPushed"))
-                row = height(app.CustomDetectorTable.Data);
-                app.CustomDetectorTable.Data.Label(row) = string(getfield_or(m, "label", m.id));
-                app.CustomDetectorTable.Data.Enable(row) = logical(getfield_or(m, "enabled", true));
-                app.CustomDetectorTable.Data.Show(row) = logical(getfield_or(m, "shown", true));
-                app.CustomDetectorTable.Data.Weight(row) = double(getfield_or(m, "weight", 1));
-                id = string(app.CustomDetectorTable.Data.ID(row));
-                roi = app.core.annotations.Custom.(id);
-                roi{1}.UserData.Inverted = logical(getfield_or(m, "inverted", false));
-                roi{1}.UserData.Mirrored = logical(getfield_or(m, "mirrored", false));
-                roi{1}.UserData.IntraMask = char(getfield_or(m, "intra", "Union"));
-                if typ == "Circle" && numel(getfield_or(m, "p1", [])) == 2
-                    roi{1}.Center = reshape(m.p1, 1, 2) + 1;
-                    roi{1}.Radius = getfield_or(m, "r1", roi{1}.Radius);
-                elseif typ ~= "Math"
-                    skipped(end+1) = id + " (" + typ + ": default position)"; %#ok<AGROW>
-                end
-                app.core.annotations.Custom.(id) = roi;
-                app.CustomDetectorTable.Selection = row;
-                mock_UI_callbacks(app, app.CustomDetectorTable)
-            end
-            if ~isempty(skipped)
-                warning("Quant4D:state", "Custom masks not fully restored: %s", strjoin(skipped, ", "))
-            end
-        end
-
-        function apply_roi_state(app, r)
-            if ~isstruct(r)
-                return
-            end
-            pattern = getfield_or(r, "pattern", "");
-            if strlength(string(pattern)) > 0 && ismember(string(pattern), string(app.diffraction_dropdown.Items))
-                app.diffraction_dropdown.Value = char(pattern);
-            end
-            shape = string(getfield_or(r, "shape", "full"));
-            if shape == "file"
-                mask = getfield_or(r, "file_mask", []);
-                if isempty(mask)
-                    shape = "full";
-                else
-                    app.core.images.RealROIFile = double(mask);
-                end
-            end
-            app.RealROIInvert.Value = logical(getfield_or(r, "invert", false)) && shape ~= "full";
-            if shape == "file"
-                % the shape callback would ask for a file: draw from the mask kept above
-                app.RealROIShape.Value = "file";
-                draw_real_ROI(app, struct("Source", app.RealROIShape, "EventName", "ValueChanged"), "file");
-                return
-            end
-            mock_UI_callbacks(app, app.RealROIShape, shape)     % draws a fresh ROI of that shape
-            g = getfield_or(r, "geometry", []);
-            if isstruct(g)
-                g.center = reshape(double(g.center), 1, []) + 1;
-                if isfield(g, "vertices") && ~isempty(g.vertices)
-                    g.vertices = double(g.vertices) + 1;
-                end
-                set_real_roi_geometry(app, g)
-            end
-        end
-
-        function apply_display_state(app, disp)
-            if ~isstruct(disp)
-                return
-            end
-            names = fieldnames(disp);
-            for k = 1:numel(names)
-                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
-                if ~isfield(app.core.image_axes, id)
-                    continue
-                end
-                e = disp.(names{k});
-                ax = app.core.image_axes.(id);
-                u = ax.UserData;
-                u.colormap = char(getfield_or(e, "cmap", getfield_or(u, "colormap", "gray")));
-                u.invert = logical(getfield_or(e, "invert", false));
-                u.mask_opacity = getfield_or(e, "maskOpa", 0);
-                u.brightness = getfield_or(e, "brightness", 50);
-                u.contrast = getfield_or(e, "contrast", 50);
-                u.gamma = getfield_or(e, "gamma", 1);
-                u.vector_field = logical(getfield_or(e, "vecField", 0));
-                hex = string(getfield_or(e, "vecColor", ""));
-                if strlength(hex) == 7
-                    u.vector_color = double([hex2dec(extractBetween(hex, 2, 3)) hex2dec(extractBetween(hex, 4, 5)) ...
-                                             hex2dec(extractBetween(hex, 6, 7))])/255;
-                end
-                ax.UserData = u;
-                cm = quant4d.mplColormap(u.colormap);
-                if u.invert
-                    cm = flipud(cm);
-                end
-                colormap(ax, cm)
-                if isfield(app.core.images, id) && ~isempty(app.core.images.(id))
-                    app.core.SettingsApp.plot_image(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"), id)
-                end
-            end
-            mock_UI_callbacks(app, app.core.SettingsApp.DisplayImage)   % the Display tab shows the selected image's values
-        end
-
-        function w = capture_window_state(app)
-            w = struct();
-            figs = window_figures(app);
-            names = fieldnames(figs);
-            for k = 1:numel(names)
-                f = figs.(names{k});
-                w.(names{k}) = struct("shown", f.Visible == "on", "geometry", f.Position);
-            end
-        end
-
-        function apply_window_state(app, wins)
-            if ~isstruct(wins)
-                return
-            end
-            figs = window_figures(app);
-            names = fieldnames(wins);
-            for k = 1:numel(names)
-                if ~isfield(figs, names{k})
-                    continue
-                end
-                e = wins.(names{k});
-                f = figs.(names{k});
-                g = getfield_or(e, "geometry", []);
-                if numel(g) == 4
-                    f.Position = reshape(double(g), 1, 4);
-                end
-                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
-                if isfield(e, "shown") && isfield(app.core.figures, id)
-                    if logical(e.shown)
-                        f.Visible = "on";
-                    else
-                        f.Visible = "off";
-                    end
-                end
-            end
-        end
-
-        function figs = window_figures(app)
-            % The windows a layout covers, under the JSON's names
-            figs = struct();
-            for id = reshape(app.core.ui_groups.image_id, 1, [])
-                if isfield(app.core.figures, id) && isvalid(app.core.figures.(id))
-                    figs.(quant4d.internal.stateNames("image", "toJson", id)) = app.core.figures.(id);
-                end
-            end
-            figs.Main = app.Quant4D_Fig;
-            others = struct("SettingsWindow", "SettingsApp", "ImportWindow", "ImportApp", "SaveWindow", "ExportApp");
-            for name = string(fieldnames(others)).'
-                a = app.core.(others.(name));
-                if ~isempty(a) && isvalid(a)
-                    props = properties(a);
-                    fig = props(endsWith(props, "_Fig") | endsWith(props, "UIFigure"));
-                    if ~isempty(fig)
-                        figs.(name) = a.(fig{1});
-                    end
-                end
-            end
-        end
-
-        function check_state_shape(app, state)
-            if ~isfield(state, "dataset") || ~isstruct(state.dataset) || ~isfield(state.dataset, "import")
-                return
-            end
-            imp = state.dataset.import;
-            part = getfield_or(imp, "detector_part", []);
-            binning = 1;
-            if isstruct(part)
-                want = reshape(double(part.size), 1, []);
-                binning = double(getfield_or(part, "binning", 1));
-            else
-                want = reshape(double(getfield_or(imp, "detector", [])), 1, []);
-            end
-            if numel(want) ~= 2 || binning ~= 1
-                return
-            end
-            have = reshape(double(app.core.dataset_parameters.n_pixels), 1, []);
-            if ~isequal(want, have)
-                error("Quant4D:state", "The state was made for a %d x %d detector; this dataset's " + ...
-                    "patterns are %d x %d.", want(1), want(2), have(1), have(2))
-            end
-        end
-    end
-
     % App creation
     methods (Access = public)
 
@@ -9398,132 +9384,4 @@ classdef Quant4D < matlab.apps.App
             end
         end
     end
-end
-function v = getfield_or(s, name, default)
-% s.(name) when s is a struct with that field and it is not empty or a lone NaN (null in a
-% session's JSON); otherwise `default`
-v = default;
-if isstruct(s) && isfield(s, name)
-    x = s.(name);
-    if ~isempty(x) && ~(isnumeric(x) && isscalar(x) && isnan(x))
-        v = x;
-    end
-end
-end
-
-function set_if(component, value)
-% component.Value = value (clipped to its limits) unless value is empty
-if isempty(value)
-    return
-end
-value = double(value);
-if isprop(component, "Limits")
-    value = min(max(value, component.Limits(1)), component.Limits(2));
-end
-component.Value = value;
-end
-
-
-function write_session_file(path, text)
-% Write a session file all at once: a half-written file never replaces a good one
-tmp = path + ".part";
-fid = fopen(tmp, "w", "n", "UTF-8");
-if fid < 0
-    error("Quant4D:session", "Cannot write %s", path)
-end
-fwrite(fid, char(text), "char");
-fclose(fid);
-movefile(tmp, path, "f");
-end
-
-
-function target = find_session_dataset(sessionPath, recorded, ask)
-% The session's dataset: where it was, beside the session file, or where the user says
-target = "";
-recorded = string(recorded);
-if strlength(recorded) && isfile(recorded)
-    target = recorded;
-    return
-end
-folder = fileparts(string(sessionPath));
-if strlength(recorded)
-    [~, name, ext] = fileparts(recorded);
-    beside = fullfile(folder, name + ext);
-    if isfile(beside)
-        target = string(beside);
-        return
-    end
-end
-if ask
-    [file, where] = uigetfile("*.*", "Where is " + recorded + "?", folder);
-    if ~isequal(file, 0)
-        target = string(fullfile(where, file));
-    end
-end
-end
-
-
-function layouts = load_layouts()
-% The saved window layouts (MATLAB preference "Quant4D"/"Layouts")
-layouts = struct();
-if ispref("Quant4D", "Layouts")
-    try
-        layouts = jsondecode(char(getpref("Quant4D", "Layouts")));
-    catch
-        layouts = struct();
-    end
-end
-if ~isstruct(layouts) || isempty(layouts)
-    layouts = struct();
-end
-end
-
-
-function name = changed_section(a, b)
-% The first analysis section that differs between undo snapshots a and b
-labels = dictionary(["calibration" "mode" "annular" "virtual" "custom" "roi"], ...
-    ["Calibration" "Detector Mode" "Annular Detector" "Virtual Aperture" "Custom Detectors" "Real-space ROI"]);
-name = "";
-try
-    sa = jsondecode(char(a)); sb = jsondecode(char(b));
-catch
-    return
-end
-for key = keys(labels)'
-    if ~isequaln(getfield_or(sa, key, []), getfield_or(sb, key, []))
-        name = labels(key);
-        return
-    end
-end
-end
-
-
-function call_if_valid(app, fn)
-% Run fn(app) from a timer, unless the app has closed; a timer must never raise
-if isvalid(app)
-    try
-        fn(app);
-    catch
-    end
-end
-end
-
-function write_batch_log(path, columns, rows)
-% batch_log.csv of a batch run: a header, then one row per file (fields quoted as needed)
-fid = fopen(path, "w", "n", "UTF-8");
-if fid < 0
-    error("Quant4D:batch", "Cannot write %s", path);
-end
-closer = onCleanup(@() fclose(fid));
-fprintf(fid, "%s\n", strjoin(csv_quote(columns), ","));
-for k = 1:size(rows, 1)
-    fprintf(fid, "%s\n", strjoin(csv_quote(rows(k, :)), ","));
-end
-end
-
-function out = csv_quote(values)
-out = string(values);
-out(ismissing(out)) = "";
-needs = contains(out, [",", """", newline, char(13)]);
-out(needs) = """" + replace(out(needs), """", """""") + """";
 end
