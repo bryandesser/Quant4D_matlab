@@ -769,22 +769,27 @@ classdef Quant4D < matlab.apps.App
         end
 
         function keep_window_on_screen(app, fig)
+            % The window's whole frame inside the work area of the monitor it is on (the primary's
+            % when it is on none): a window on a shorter monitor beside the primary went off its top
+            % (feedback 2026-12-23).
             if fig.WindowStyle == "docked"
                 return
             end
             screen = app.core.sys_constants;
-            position = fig.Position;
             top = window_top_inset(app, fig);
-            fit = @(area) quant4d.fitWindowToWorkArea(position, area, ...
+            fig.Position = quant4d.fitWindowToWorkArea(fig.Position, window_work_area(app, fig), ...
                 screen.title_height, screen.decor_height, screen.decor_width, top);
-            % Keep windows the user has already moved to another monitor.
-            for k = 1:size(screen.monitor_positions, 1)
-                area = screen.monitor_positions(k,:);
-                if ~isequal(area(1:2), screen.screen_size(1:2)) && isequal(position, fit(area))
-                    return
-                end
+        end
+
+        function area = window_work_area(app, fig)
+            % The work area (taskbar left out) of the monitor `fig` is on.
+            screen = app.core.sys_constants;
+            workAreas = zeros(0, 4);
+            if isfield(screen, "work_areas")
+                workAreas = screen.work_areas;
             end
-            fig.Position = fit(screen.screen_avail);
+            area = quant4d.internal.currentWorkArea(fig.Position, screen.monitor_positions, ...
+                screen.screen_avail, workAreas);
         end
 
         function enable_virtual_aperture_UI(app)
@@ -3739,8 +3744,7 @@ classdef Quant4D < matlab.apps.App
             fig = app.core.figures.Import;
             screen = app.core.sys_constants;
             % on the main window's monitor (its work area: the taskbar left out)
-            area = quant4d.internal.currentWorkArea(app.Quant4D_Fig.Position, ...
-                screen.monitor_positions, screen.screen_avail);
+            area = window_work_area(app, app.Quant4D_Fig);
             figSize = fig.Position(3:4);
             inset = window_top_inset(app, fig);
             center = area(1:2) + area(3:4)/2 - [0 inset/2];
@@ -3774,26 +3778,59 @@ classdef Quant4D < matlab.apps.App
                 return
             end
             app.firstSettingsShow = false;
-            position = app.core.tmp_variables.window_positions.Settings;
-            top = sum(app.core.sys_constants.screen_avail([2 4]));
-            % twice, as the Default layout does: the frame (and so the inset) is only measured right
-            % once the window has been drawn; once only, it opened a title bar too low (2026-12-22)
+            align_settings_with_main(app)
+            % and again once the window is drawn: before that its frame (and so the inset) is not
+            % measured right, and it opened a title bar too low (feedback 2026-12-22, 2026-12-23)
+            t = timer("StartDelay", 0.4, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(src, ~) realign(src));
+            start(t)
+
+            function realign(src)
+                try
+                    if isvalid(app) && isvalid(fig) && fig.Visible == "on"
+                        align_settings_with_main(app)
+                    end
+                catch
+                end
+                delete(src)
+            end
+        end
+
+        function align_settings_with_main(app)
+            % The Settings window beside the main window, title bars level (as the Default layout
+            % places it), on the main window's monitor.
+            fig = app.core.figures.Settings;
+            main = app.Quant4D_Fig;
             for pass = 1:2
                 drawnow nocallbacks
-                position(2) = top - window_top_inset(app, fig) - position(4);
+                frameTop = sum(main.Position([2 4])) + window_top_inset(app, main);
+                position = fig.Position;
+                position(1) = sum(main.Position([1 3])) + 1;
+                position(2) = frameTop - window_top_inset(app, fig) - position(4);
                 fig.Position = position;
             end
             keep_window_on_screen(app, fig)
-            app.core.tmp_variables.window_positions.Settings = fig.Position;
+            if isfield(app.core.tmp_variables, "window_positions")
+                app.core.tmp_variables.window_positions.Settings = fig.Position;
+            end
         end
 
-        function arrange_workspace(app)
+        function arrange_workspace(app, onPrimary)
             % Align the title bars at the work area's top edge, even though
             % only the main window has a menu bar above its client area.
+            arguments
+                app
+                onPrimary (1,1) logical = false
+            end
             screen = app.core.sys_constants;
-            % the work area of the monitor the main window is on now (feedback 2026-12-22)
-            area = quant4d.internal.currentWorkArea(app.Quant4D_Fig.Position, ...
-                screen.monitor_positions, screen.screen_avail);
+            % the work area of the monitor the main window is on now (feedback 2026-12-22); at
+            % startup the primary's, where the splash was (its design-time position can be on any
+            % monitor, or none: feedback 2026-12-23)
+            if onPrimary
+                area = screen.screen_avail;
+            else
+                area = window_work_area(app, app.Quant4D_Fig);
+            end
             top = sum(area([2 4]));
             figs = app.core.figures;
             mainSize = app.Quant4D_Fig.Position(3:4);
@@ -3834,7 +3871,7 @@ classdef Quant4D < matlab.apps.App
         function place_app_windows(app)
             % Apply positions again after App Designer has drawn the windows.
             drawnow
-            arrange_workspace(app)
+            arrange_workspace(app, true)
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -4533,7 +4570,7 @@ classdef Quant4D < matlab.apps.App
 
             % Screen size, work area and window decorations (works without Java)
             info = quant4d.screenInfo();
-            for name = ["screen_size" "monitor_positions" "screen_pixel_scale" "title_height" "menu_height" "decor_height" "decor_width" "screen_avail"]
+            for name = ["screen_size" "monitor_positions" "screen_pixel_scale" "title_height" "menu_height" "decor_height" "decor_width" "screen_avail" "work_areas"]
                 app.core.sys_constants.(name) = info.(name);
             end
         end
