@@ -9,6 +9,9 @@ Changelog
 Matches the Python version 1.4.0: sessions, undo, batch processing, publication
 export, measuring tools and window layouts.
 
+* **Units in the tool windows (2026-12-23)**: the line profile, FFT, Measure and
+  Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also in
+  the tables they copy and save.  Metadata files keep the unit codes.
 * **Tool windows and startup (2026-12-23)**: the mouse wheel zooms the line profile
   and FFT windows; Home shows the whole plot, and Delete closes a line profile, FFT,
   Measure or Region Statistics window with its line or rectangle.  The startup

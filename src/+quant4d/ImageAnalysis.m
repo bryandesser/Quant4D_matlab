@@ -462,7 +462,8 @@ classdef ImageAnalysis < handle
                 distance = distance*scale;
                 set(tool.Plot, XData=distance, YData=intensity)
                 tool.showLimits(quant4d.internal.profileLimits(distance, intensity))
-                xlabel(tool.Axes, "Distance (" + units + ")")
+                [~, unitText] = quant4d.scanUnits(units);       % shown as Å; the metadata keeps the code
+                xlabel(tool.Axes, "Distance (" + unitText + ")")
                 tool.Result = struct("distance", distance, "intensity", intensity, ...
                     "metadata", struct("source", tool.Source.Name, "endpoints_xy", position-1, ...
                     "width_px", width, "distance_units", units, "pixel_size", scale));
@@ -498,7 +499,7 @@ classdef ImageAnalysis < handle
                 scale = 1;
                 units = "px";
             end
-            units = string(units);
+            [~, units] = quant4d.scanUnits(units);     % shown as Å and µm
             fmt = @(v) string(sprintf('%.6g', v));
             if tool.Mode == "Measure"
                 p = position - 1;
@@ -597,8 +598,9 @@ classdef ImageAnalysis < handle
             else
                 freqUnits = "1/" + units;
             end
-            xlabel(tool.Axes, "kx (" + freqUnits + ")")
-            ylabel(tool.Axes, "ky (" + freqUnits + ")")
+            freqText = tool.frequencyText(freqUnits);
+            xlabel(tool.Axes, "kx (" + freqText + ")")
+            ylabel(tool.Axes, "ky (" + freqText + ")")
             [tool.Result.kx, tool.Result.ky] = quant4d.fftAxes(tool.Spectrum, scale);
             tool.Result.metadata.frequency_units = freqUnits;
             tool.Result.metadata.spacing_units = units;
@@ -625,6 +627,15 @@ classdef ImageAnalysis < handle
             tool.FullLimits = full;
         end
 
+        function text = frequencyText(~, units)
+            % Frequency units as shown: 1/A as 1/Å, 1/um as 1/µm (the metadata keeps the codes)
+            text = string(units);
+            if startsWith(text, "1/")
+                [~, inverse] = quant4d.scanUnits(extractAfter(text, 2));
+                text = "1/" + inverse;
+            end
+        end
+
         function readFFT(tool)
             k = tool.Axes.CurrentPoint(1,1:2);
             radius = hypot(k(1), k(2));
@@ -634,10 +645,11 @@ classdef ImageAnalysis < handle
             amplitude = tool.DisplaySamples.amplitude;
             usable = amplitude(row,column) > 16*eps(max(amplitude, [], "all"));
             if radius > 0 && usable
-                spacing = sprintf('%.4g %s', 1/radius, tool.Result.metadata.spacing_units);
+                [~, unitText] = quant4d.scanUnits(tool.Result.metadata.spacing_units);
+                spacing = sprintf('%.4g %s', 1/radius, unitText);
             end
             tool.Controls.Info.Text = sprintf('kx %.4g, ky %.4g %s   |k| %.4g   d %s   angle %.1f°', ...
-                k(1), k(2), tool.Result.metadata.frequency_units, radius, spacing, atan2d(k(2), k(1)));
+                k(1), k(2), tool.frequencyText(tool.Result.metadata.frequency_units), radius, spacing, atan2d(k(2), k(1)));
         end
 
         function copyProfile(tool)

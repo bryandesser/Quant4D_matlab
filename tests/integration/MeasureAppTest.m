@@ -35,6 +35,26 @@ classdef MeasureAppTest < q4dtest.AppTestCase
             tc.verifyFalse(isvalid(tool));
         end
 
+        function realSpaceUnitsAreShownAsSymbols(tc)
+            % the scan step's "A" is written Å in the tool windows; the metadata keeps the code
+            app = tc.App;
+            app.core.dataset_parameters.scan_units = "A";
+            app.core.dataset_parameters.scan_step = 0.5;
+            app.open_image_analysis("Real", "Line Profile");
+            tool = app.core.analysis.Real.LineProfile;
+            ax = findobj(tool.Figure, "Type", "axes");
+            tc.verifyEqual(string(ax.XLabel.String), "Distance (Å)");
+            tc.verifyEqual(string(tool.result().metadata.distance_units), "A");
+            app.open_image_analysis("Real", "FFT of Region");
+            tool = app.core.analysis.Real.FFTOfRegion;
+            ax = findobj(tool.Figure, "Type", "axes");
+            tc.verifyEqual(string(ax.XLabel.String), "kx (1/Å)");
+            tc.verifyEqual(string(tool.result().metadata.frequency_units), "1/A");
+            app.open_image_analysis("Real", "Measure");
+            tool = app.core.analysis.Real.Measure;
+            tc.verifySubstring(char(tool.tableText(",")), 'Length (Å)');
+        end
+
         function regionStatisticsAndCsv(tc)
             tc.App.open_image_analysis("Diffraction", "Region Statistics");
             tool = tc.App.core.analysis.Diffraction.RegionStatistics;
