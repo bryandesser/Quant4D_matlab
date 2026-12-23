@@ -15,6 +15,7 @@ classdef ImageAnalysis < handle
         ReadFFTScale = []          % FFT: @() [pixel size, units], [] size when not calibrated
         OpenCalibration = []       % FFT: opens where the calibration is set
         FullLimits = []            % FFT: the whole plot's limits, to keep a zoom when redrawn
+        ScaleDrag = []             % Ctrl+drag scaling the axes: the press and the limits then
         SourceShape
         Listeners = event.listener.empty
         Plot
@@ -190,7 +191,7 @@ classdef ImageAnalysis < handle
                 tool.Plot = plot(tool.Axes, NaN, NaN, LineWidth=1.2);
                 ylabel(tool.Axes, "Intensity")
                 grid(tool.Axes, "on")
-                tool.enableZoom()
+                tool.enableZoom(true)   % along the line only: the y limits stay (feedback 2026-12-23)
             else
                 view.RowHeight = {'1x', 55, 25};
                 bar = uigridlayout(view, [2 7], Padding=[0 0 0 0], ...
@@ -233,15 +234,58 @@ classdef ImageAnalysis < handle
             end
         end
 
-        function enableZoom(tool)
+        function enableZoom(tool, xOnly)
             % wheel zoom, drag pan and a restore-view button, as on the image windows
-            % (feedback 2026-12-22)
+            % (feedback 2026-12-22); `xOnly` (the line profile): along x only, the y limits stay.
+            % Ctrl+drag scales the axes about the press: right / up zooms x / y in (feedback
+            % 2026-12-23).
+            arguments
+                tool
+                xOnly (1,1) logical = false
+            end
             try
                 axtoolbar(tool.Axes, {'pan', 'zoomin', 'zoomout', 'restoreview'});
-                tool.Axes.Interactions = [panInteraction zoomInteraction];
+                if xOnly
+                    tool.Axes.Interactions = [panInteraction(Dimensions="x") zoomInteraction(Dimensions="x")];
+                else
+                    tool.Axes.Interactions = [panInteraction zoomInteraction];
+                end
                 enableDefaultInteractivity(tool.Axes)
             catch
             end
+            set(tool.Figure, WindowButtonDownFcn=@(~,~) tool.scaleStart(), ...
+                WindowButtonMotionFcn=@(~,~) tool.scaleMove(), WindowButtonUpFcn=@(~,~) tool.scaleStop())
+        end
+
+        function scaleStart(tool)
+            % Ctrl+click (SelectionType "alt") on the plot starts scaling its axes
+            tool.ScaleDrag = [];
+            if tool.Figure.SelectionType ~= "alt" || ...
+                    ~any(string(tool.Figure.CurrentModifier) == "control")
+                return
+            end
+            c = tool.Axes.CurrentPoint(1, 1:2);
+            if c(1) < min(tool.Axes.XLim) || c(1) > max(tool.Axes.XLim) || ...
+                    c(2) < min(tool.Axes.YLim) || c(2) > max(tool.Axes.YLim)
+                return
+            end
+            tool.ScaleDrag = struct("press", tool.Figure.CurrentPoint, "centre", c, ...
+                "xlim", tool.Axes.XLim, "ylim", tool.Axes.YLim);
+        end
+
+        function scaleMove(tool)
+            s = tool.ScaleDrag;
+            if isempty(s)
+                return
+            end
+            d = tool.Figure.CurrentPoint - s.press;            % pixels: right, up
+            f = exp(d/120);
+            tool.Axes.XLim = s.centre(1) + (s.xlim - s.centre(1))/f(1);
+            tool.Axes.YLim = s.centre(2) + (s.ylim - s.centre(2))/f(2);
+        end
+
+        function scaleStop(tool)
+            tool.ScaleDrag = [];
         end
 
         function openCalibration(tool)

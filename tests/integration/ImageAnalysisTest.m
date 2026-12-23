@@ -6,6 +6,19 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
     end
 
     methods (Test)
+        function profileZoomsAlongTheLineOnly(tc)
+            % feedback 2026-12-23: pan and wheel zoom keep the y limits; Ctrl+drag scales
+            app = tc.App;
+            menu = app.core.image_axes.Diffraction.ContextMenu;
+            profile = findobj(menu, "Tag", "LineProfile");
+            hgfeval(profile.MenuSelectedFcn, profile, [])
+            tool = app.core.analysis.Diffraction.LineProfile;
+            ax = findobj(tool.Figure, "Type", "axes");
+            dims = arrayfun(@(i) string(i.Dimensions), ax.Interactions);
+            tc.verifyEqual(dims, ["x" "x"]);
+            tc.verifyNotEmpty(tool.Figure.WindowButtonDownFcn, "Ctrl+drag scales the axes");
+        end
+
         function menusOpenLiveAnalysisAndCloseWithSource(tc)
             app = tc.App;
             fig = app.core.figures.Diffraction;
