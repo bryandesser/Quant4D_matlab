@@ -16,7 +16,8 @@ the same windows, controls, wording, shortcuts and defaults.
   on whole frames. **Swap Diffraction X/Y** on a square detector asks whether
   the beam alignment still holds and keeps the detectors and masks, transposed
   (a non-square detector is aligned again). The annular integration step fits a
-  whole number of times into the transmitted beam. The FFT starts linear with
+  whole number of times into the transmitted beam, preferring a round step
+  (0.1, 0.25, 0.5 mrad, ...) when one divides α. The FFT starts linear with
   the mean kept, is calibrated for a diffraction pattern too (1/mrad, or Å),
   offers a link to the calibration when there is none, and the FFT and profile
   plots pan and zoom. Open Session imports the file again when the loaded

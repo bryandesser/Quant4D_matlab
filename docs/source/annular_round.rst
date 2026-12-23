@@ -22,7 +22,10 @@ plotted, rather than calculated from the entire dataset. The initial value for
 maximum of 250 steps. This balances reasonably fine control of detector geometry
 and computational efficiency; however, the user can directly change this step
 size for finer/coarser control, at which point the pre-calculation is repeated
-with the new step size. 
+with the new step size. The step is fitted so a whole number of steps reaches
+the transmitted beam's edge, so an annulus can be set to α exactly; when a round
+step (0.1, 0.2, 0.25, 0.5, 1 mrad, ...) divides α and is within a factor of two
+of the step asked for, the nearest one is used (α = 10 mrad: 0.3 becomes 0.25).
 
 .. video:: ../_static/annular_round.mp4
     :width: 100%

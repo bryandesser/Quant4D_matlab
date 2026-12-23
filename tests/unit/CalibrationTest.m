@@ -156,6 +156,17 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEqual(quant4d.internal.fitRingStep(20, 3), 3);         % at most the radius
             tc.verifyEqual(quant4d.internal.fitRingStep(1.5, 0), 1.5);      % no beam yet: unchanged
         end
+
+        function ringStepPrefersARoundStepDividingAlpha(tc)
+            % feedback 2026-12-23: alpha = 12.5 px * 0.8 mrad/px = 10 mrad
+            mrad = @(asked) 0.8*quant4d.internal.fitRingStep(asked/0.8, 12.5, 0.8);
+            tc.verifyEqual(mrad(0.3), 0.25, "AbsTol", 1e-12);
+            tc.verifyEqual(mrad(0.5), 0.5, "AbsTol", 1e-12);
+            tc.verifyEqual(mrad(0.1), 0.1, "AbsTol", 1e-12);
+            % alpha = 9.855.. mrad: no round step fits, radius/n
+            w = quant4d.internal.fitRingStep(0.3/0.7371, 13.37, 0.7371);
+            tc.verifyEqual(13.37/w, round(13.37/w), "AbsTol", 1e-9);
+        end
     end
 
     methods (Static)

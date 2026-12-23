@@ -1323,7 +1323,7 @@ classdef Quant4DSettings < matlab.apps.App
                 % the step that fits the beam: a whole number of steps out to its edge
                 mradPx = max(main.mradPx.Value, eps);
                 main.AnnularStep.Value = mradPx * ...
-                    quant4d.internal.fitRingStep(main.AnnularStep.Value/mradPx, main.TransBeamR.Value);
+                    quant4d.internal.fitRingStep(main.AnnularStep.Value/mradPx, main.TransBeamR.Value, main.mradPx.Value);
             end
             if any(event.Source == [main.AnnularStep, main.mradPx]) && ...
                     ismember(main.Mode.Value, ["Annular", "CoM", "DPC"])

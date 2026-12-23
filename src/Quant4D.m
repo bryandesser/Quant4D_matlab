@@ -1358,7 +1358,7 @@ classdef Quant4D < matlab.apps.App
             else
                 width = app.AnnularStep.Value/max(app.mradPx.Value, eps);
             end
-            app.AnnularStep.Value = app.mradPx.Value * quant4d.internal.fitRingStep(width, radius);
+            app.AnnularStep.Value = app.mradPx.Value * quant4d.internal.fitRingStep(width, radius, app.mradPx.Value);
 
             % Update ROI
             set(app.core.annotations.TransBeam,"Center",trans_beam_center,'Radius',radius)
