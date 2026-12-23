@@ -1117,12 +1117,8 @@ classdef Quant4DExport < matlab.apps.App
                         app.DiffractionPartialExportYStart.Value = app.core.dataset_parameters.n_pixels(2) - app.DiffractionPartialExportY.Value + 1;
                     end
 
-                    pos = [app.DiffractionPartialExportXStart.Value,...
-                           app.DiffractionPartialExportYStart.Value,...
-                           app.DiffractionPartialExportX.Value * app.DiffractionPartialExportPixelsDist.Value,...
-                           app.DiffractionPartialExportY.Value * app.DiffractionPartialExportPixelsDist.Value];
-
-                    app.core.annotations.Export.Diffraction.Position  = pos;
+                    % the rectangles on the image windows and the export details
+                    update_export_range(app, event);
 
                 
                 case {app.RealPartialExportXStart,...
@@ -1141,12 +1137,8 @@ classdef Quant4DExport < matlab.apps.App
                         app.RealPartialExportYStart.Value = app.core.dataset_parameters.n_frames(2) - app.RealPartialExportY.Value + 1;
                     end
 
-                    pos = [app.RealPartialExportXStart.Value,...
-                           app.RealPartialExportYStart.Value,...
-                           app.RealPartialExportX.Value * app.RealPartialExportFramesDist.Value,...
-                           app.RealPartialExportY.Value * app.RealPartialExportFramesDist.Value];
-
-                    app.core.annotations.Export.Real.Position  = pos;
+                    % the rectangles on the image windows and the export details
+                    update_export_range(app, event);
                     
                 case {app.RealPartialExportFramesDist, ...
                       app.DiffractionPartialExportPixelsDist}

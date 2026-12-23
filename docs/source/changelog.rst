@@ -9,6 +9,10 @@ Changelog
 Matches the Python version 1.4.0: sessions, undo, batch processing, publication
 export, measuring tools and window layouts.
 
+* **Fixes (2026-12-23, last)**: the export summary follows a start or size typed for
+  a partial export (it changed only when the rectangle was dragged; the exported
+  data was right), and the Measure and Region Statistics windows no longer show a
+  stray "Label".
 * **Units in the tool windows (2026-12-23)**: the line profile, FFT, Measure and
   Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also in
   the tables they copy and save.  Metadata files keep the unit codes.

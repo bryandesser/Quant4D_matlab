@@ -221,7 +221,7 @@ classdef ImageAnalysis < handle
                 uibutton(bar, Text="Copy", ButtonPushedFcn=@(~,~) tool.copyTable(), ...
                     Tooltip="Copy the table to the clipboard (tab-separated)");
                 uibutton(bar, Text="CSV…", ButtonPushedFcn=@(~,~) tool.exportTable());
-                tool.Controls.Info = uilabel(view);
+                tool.Controls.Info = uilabel(view, Text="");
                 return
             end
             tool.Axes = uiaxes(view);

@@ -12,6 +12,11 @@ Choose an open tool again to bring its window forward.
 Line profile
 ------------
 
+.. image:: ../_static/line_profile.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and its intensity profile
+
 Move the line or either endpoint to change the measurement. **Width**
 averages parallel samples across the line. The shaded band on the source
 image shows the sampled width. The arrow marks the end of the profile.
@@ -29,6 +34,11 @@ while drawing. A completed line has a minimum length of one pixel.
 FFT of Region
 -------------
 
+.. image:: ../_static/region_fft.png
+    :align: center
+    :width: 100%
+    :alt: A rectangle on the real-space image and its FFT
+
 Move, resize, or rotate the rectangle to change the sampled region.
 The transform uses the rectangle's axes. **Hann** applies a periodic
 window. **Subtract mean** removes the window-weighted mean when Hann
@@ -44,6 +54,11 @@ physical calibration.
 
 Measure
 -------
+
+.. image:: ../_static/measure.png
+    :align: center
+    :width: 100%
+    :alt: A line on the real-space image and the Measure table
 
 Right-click an image and choose **Measure**. Move the line or either end;
 Shift snaps it to 45-degree steps, as the line profile. The window gives

@@ -34,6 +34,21 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.verifyEqual(double(h5readatt(f, "/metadata", "detector_count_xy"))', tc.DET);   % 1-D attributes read back as columns
         end
 
+        function typedPartialRangeUpdatesTheSummary(tc)
+            % the details follow a start or size typed in the fields, not only a dragged rectangle
+            tc.selectExport("raw", "l");
+            e = tc.App.core.ExportApp;
+            notes = @() strjoin(string(e.ExportNotes.Value), newline);
+            tc.uiPress(e.ExportPartialFrames);
+            tc.uiType(e.RealPartialExportXStart, 3);
+            tc.uiType(e.RealPartialExportX, 2);
+            tc.verifySubstring(char(notes()), 'X = 3–4 (2 fr');
+            tc.uiPress(e.ExportPartialPixels);
+            tc.uiType(e.DiffractionPartialExportXStart, 5);
+            tc.uiType(e.DiffractionPartialExportX, 10);
+            tc.verifySubstring(char(notes()), 'X = 5–14 (10 px');
+        end
+
         function emdExportRoundTrip(tc)
             % as the Python version: a py4DSTEM DataCube with its calibration, the images
             % selected on the Save Images tab and Quant4D's session record

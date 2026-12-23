@@ -26,6 +26,7 @@ classdef MeasureAppTest < q4dtest.AppTestCase
         function measureALine(tc)
             tc.App.open_image_analysis("Diffraction", "Measure");
             tool = tc.App.core.analysis.Diffraction.Measure;
+            tc.verifyEmpty(findall(tool.Figure, "Type", "uilabel", "Text", "Label"), "no label without a text");
             tool.ROI.Position = [5 5; 11 13];                    % 1-based: 6 x 8 px
             tool.refresh(tc.App.analysis_image("Diffraction"), true);     % as a move of the line does
             r = tool.result();
