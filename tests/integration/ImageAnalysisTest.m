@@ -15,8 +15,39 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
             tool = app.core.analysis.Diffraction.LineProfile;
             ax = findobj(tool.Figure, "Type", "axes");
             dims = arrayfun(@(i) string(i.Dimensions), ax.Interactions);
-            tc.verifyEqual(dims, ["x" "x"]);
+            tc.verifyEqual(dims, "x");
+            whole = [ax.XLim ax.YLim];
+            tc.verifyNotEmpty(tool.Figure.WindowScrollWheelFcn);
+            tool.zoomAt([mean(ax.XLim) 0], 1)
+            tc.verifyEqual(diff(ax.XLim), diff(whole(1:2))/1.25, RelTol=1e-6);
+            tc.verifyEqual(ax.YLim, whole(3:4), "the y limits stay");
+            tool.zoomAt([mean(ax.XLim) 0], -10)
+            tc.verifyEqual(ax.XLim, whole(1:2), "never past the whole profile", AbsTol=1e-9);
             tc.verifyNotEmpty(tool.Figure.WindowButtonDownFcn, "Ctrl+drag scales the axes");
+        end
+
+        function homeShowsAllAndDeleteClosesTheToolWindows(tc)
+            % feedback 2026-12-23: Home resets the FFT and the line profile; Delete closes any
+            % tool window and takes its line or rectangle off the image
+            app = tc.App;
+            press = @(tool, key) tool.Figure.WindowKeyPressFcn(tool.Figure, ...
+                struct("Key", key, "Modifier", {{}}, "Character", ''));
+            for mode = ["Line Profile" "FFT of Region" "Measure" "Region Statistics"]
+                app.open_image_analysis("Diffraction", mode)
+                tool = app.core.analysis.Diffraction.(matlab.lang.makeValidName(mode));
+                roi = tool.ROI;
+                if ismember(mode, ["Line Profile" "FFT of Region"])
+                    ax = findobj(tool.Figure, "Type", "axes");
+                    whole = [ax.XLim ax.YLim];
+                    tool.zoomAt([mean(ax.XLim) mean(ax.YLim)], 2)
+                    tc.verifyLessThan(diff(ax.XLim), diff(whole(1:2)), mode);
+                    press(tool, 'home')
+                    tc.verifyEqual([ax.XLim ax.YLim], whole, mode, AbsTol=1e-9);
+                end
+                press(tool, 'delete')
+                tc.verifyFalse(isvalid(tool), mode);
+                tc.verifyFalse(isvalid(roi), mode);
+            end
         end
 
         function menusOpenLiveAnalysisAndCloseWithSource(tc)

@@ -14,7 +14,8 @@ classdef ImageAnalysis < handle
         ReadVoltage
         ReadFFTScale = []          % FFT: @() [pixel size, units], [] size when not calibrated
         OpenCalibration = []       % FFT: opens where the calibration is set
-        FullLimits = []            % FFT: the whole plot's limits, to keep a zoom when redrawn
+        FullLimits = []            % the whole plot's limits [x x y y], to keep a zoom when redrawn
+        ZoomXOnly = false          % the line profile: the wheel zooms along the line only
         ScaleDrag = []             % Ctrl+drag scaling the axes: the press and the limits then
         SourceShape
         Listeners = event.listener.empty
@@ -77,7 +78,52 @@ classdef ImageAnalysis < handle
             end
         end
 
+        function handled = windowKey(tool, event)
+            % Keys that work wherever the focus is in the window (feedback 2026-12-23): Delete
+            % closes it and removes its line or rectangle from the image, Home shows the whole
+            % plot. Not while a number is being edited: there they belong to its text.
+            handled = false;
+            if ~isvalid(tool) || tool.Closing || ~isempty(event.Modifier) || ...
+                    isa(tool.Figure.CurrentObject, "matlab.ui.control.Spinner")
+                return
+            end
+            switch string(event.Key)
+                case "delete"
+                    delete(tool)
+                    handled = true;
+                case "home"
+                    if ~tool.isMeasure()
+                        tool.resetView()
+                        handled = true;
+                    end
+            end
+        end
+
+        function resetView(tool)
+            % The whole profile or FFT (Home, a double-click, the toolbar's restore button)
+            if ~isempty(tool.FullLimits)
+                tool.Axes.XLim = tool.FullLimits(1:2);
+                tool.Axes.YLim = tool.FullLimits(3:4);
+            end
+        end
+
+        function zoomAt(tool, centre, steps)
+            % Zoom in by `steps` wheel steps (negative: out) about `centre` [x y] of the plot
+            if isempty(tool.FullLimits)
+                return
+            end
+            factor = 1.25^steps;
+            tool.Axes.XLim = quant4d.internal.zoomLimits(tool.Axes.XLim, tool.FullLimits(1:2), centre(1), factor);
+            if ~tool.ZoomXOnly
+                tool.Axes.YLim = quant4d.internal.zoomLimits(tool.Axes.YLim, tool.FullLimits(3:4), centre(2), factor);
+            end
+        end
+
         function handled = key(tool, event)
+            handled = false;
+            if ~isvalid(tool)              % the window's own key function has just closed it
+                return
+            end
             handled = true;
             if strcmp(event.Key, "escape")
                 delete(tool)
@@ -245,7 +291,7 @@ classdef ImageAnalysis < handle
         end
 
         function enableZoom(tool, xOnly)
-            % wheel zoom, drag pan and a restore-view button, as on the image windows
+            % wheel zoom about the cursor, drag pan and a restore-view button, as on the image windows
             % (feedback 2026-12-22); `xOnly` (the line profile): along x only, the y limits stay.
             % Ctrl+drag scales the axes about the press: right / up zooms x / y in (feedback
             % 2026-12-23).
@@ -253,30 +299,51 @@ classdef ImageAnalysis < handle
                 tool
                 xOnly (1,1) logical = false
             end
+            % The wheel is handled here, as on the image windows: the axes' own zoomInteraction did
+            % not react to it (feedback 2026-12-23).
+            tool.ZoomXOnly = xOnly;
             try
-                axtoolbar(tool.Axes, {'pan', 'zoomin', 'zoomout', 'restoreview'});
+                bar = axtoolbar(tool.Axes, {'pan', 'zoomin', 'zoomout', 'restoreview'});
                 if xOnly
-                    tool.Axes.Interactions = [panInteraction(Dimensions="x") zoomInteraction(Dimensions="x")];
+                    tool.Axes.Interactions = panInteraction(Dimensions="x");
                 else
-                    tool.Axes.Interactions = [panInteraction zoomInteraction];
+                    tool.Axes.Interactions = panInteraction;
                 end
                 enableDefaultInteractivity(tool.Axes)
+                set(findobj(bar.Children, "Tag", "restoreview"), "ButtonPushedFcn", @(~,~) tool.resetView())
             catch
             end
+            tool.Figure.WindowScrollWheelFcn = @(~,event) tool.wheel(event);
             set(tool.Figure, WindowButtonDownFcn=@(~,~) tool.scaleStart(), ...
                 WindowButtonMotionFcn=@(~,~) tool.scaleMove(), WindowButtonUpFcn=@(~,~) tool.scaleStop())
         end
 
+        function wheel(tool, event)
+            c = tool.Axes.CurrentPoint(1, 1:2);
+            if tool.onPlot(c)
+                tool.zoomAt(c, -event.VerticalScrollCount)      % up (negative): in
+            end
+        end
+
+        function tf = onPlot(tool, c)
+            tf = c(1) >= tool.Axes.XLim(1) && c(1) <= tool.Axes.XLim(2) && ...
+                c(2) >= tool.Axes.YLim(1) && c(2) <= tool.Axes.YLim(2);
+        end
+
         function scaleStart(tool)
-            % Ctrl+click (SelectionType "alt") on the plot starts scaling its axes
+            % Ctrl+click (SelectionType "alt") on the plot starts scaling its axes; a double-click
+            % shows the whole plot
             tool.ScaleDrag = [];
-            if tool.Figure.SelectionType ~= "alt" || ...
-                    ~any(string(tool.Figure.CurrentModifier) == "control")
+            c = tool.Axes.CurrentPoint(1, 1:2);
+            if ~tool.onPlot(c)
                 return
             end
-            c = tool.Axes.CurrentPoint(1, 1:2);
-            if c(1) < min(tool.Axes.XLim) || c(1) > max(tool.Axes.XLim) || ...
-                    c(2) < min(tool.Axes.YLim) || c(2) > max(tool.Axes.YLim)
+            if tool.Figure.SelectionType == "open"
+                tool.resetView()
+                return
+            end
+            if tool.Figure.SelectionType ~= "alt" || ...
+                    ~any(string(tool.Figure.CurrentModifier) == "control")
                 return
             end
             tool.ScaleDrag = struct("press", tool.Figure.CurrentPoint, "centre", c, ...
@@ -394,6 +461,7 @@ classdef ImageAnalysis < handle
                 [scale, units] = tool.scale();
                 distance = distance*scale;
                 set(tool.Plot, XData=distance, YData=intensity)
+                tool.showLimits(quant4d.internal.profileLimits(distance, intensity))
                 xlabel(tool.Axes, "Distance (" + units + ")")
                 tool.Result = struct("distance", distance, "intensity", intensity, ...
                     "metadata", struct("source", tool.Source.Name, "endpoints_xy", position-1, ...
@@ -520,18 +588,7 @@ classdef ImageAnalysis < handle
             dx = n/(nx*scale);
             dy = n/(ny*scale);
             full = [kx(1)-dx/2 kx(end)+dx/2 ky(1)-dy/2 ky(end)+dy/2];
-            if isempty(tool.FullLimits) || isequal([tool.Axes.XLim tool.Axes.YLim], tool.FullLimits)
-                tool.Axes.XLim = full(1:2);         % the whole FFT
-                tool.Axes.YLim = full(3:4);
-            else
-                % zoomed: kept in proportion while the region moves
-                old = tool.FullLimits;
-                fx = (tool.Axes.XLim - old(1))/max(diff(old(1:2)), eps);
-                fy = (tool.Axes.YLim - old(3))/max(diff(old(3:4)), eps);
-                tool.Axes.XLim = full(1) + fx*diff(full(1:2));
-                tool.Axes.YLim = full(3) + fy*diff(full(3:4));
-            end
-            tool.FullLimits = full;
+            tool.showLimits(full)
             tool.DisplaySamples = struct("amplitude", amplitude, "x", kx, "y", ky);
             if units == "px"
                 freqUnits = "cycles/px";
@@ -550,6 +607,22 @@ classdef ImageAnalysis < handle
                 "log", tool.Controls.Log.Value, "clip", [tool.Controls.Low.Value tool.Controls.High.Value], ...
                 "bin", n, "binning", tool.Controls.Binning.Value);
             tool.Controls.Info.Text = sprintf('%d × %d FFT', nx, ny);
+        end
+
+        function showLimits(tool, full)
+            % The plot's limits are now `full` [x x y y]: show it all, or keep a zoom in proportion
+            % (while the line or region moves)
+            if isempty(tool.FullLimits) || isequal([tool.Axes.XLim tool.Axes.YLim], tool.FullLimits)
+                tool.Axes.XLim = full(1:2);
+                tool.Axes.YLim = full(3:4);
+            else
+                old = tool.FullLimits;
+                fx = (tool.Axes.XLim - old(1))/max(diff(old(1:2)), eps);
+                fy = (tool.Axes.YLim - old(3))/max(diff(old(3:4)), eps);
+                tool.Axes.XLim = full(1) + fx*diff(full(1:2));
+                tool.Axes.YLim = full(3) + fy*diff(full(3:4));
+            end
+            tool.FullLimits = full;
         end
 
         function readFFT(tool)

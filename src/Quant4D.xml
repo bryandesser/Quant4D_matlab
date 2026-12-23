@@ -14,6 +14,10 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Import Data'</Text>
                     </Menu>
+                    <Menu name='OpenSessionMenu'>
+                        <Text>'Open Session'</Text>
+                        <Tooltip>'Open a saved analysis (.q4d.json), importing its dataset if needed'</Tooltip>
+                    </Menu>
                     <Menu name='OpenRecentMenu'>
                         <Text>'Open Recent'</Text>
                     </Menu>
@@ -40,12 +44,8 @@
                             </Menu>
                         </Children>
                     </Menu>
-                    <Menu name='OpenSessionMenu'>
-                        <Separator>'on'</Separator>
-                        <Text>'Open Session'</Text>
-                        <Tooltip>'Open a saved analysis (.q4d.json), importing its dataset if needed'</Tooltip>
-                    </Menu>
                     <Menu name='SaveSessionMenu'>
+                        <Separator>'on'</Separator>
                         <Text>'Save Session'</Text>
                         <Tooltip>'Save the analysis (calibration, detectors, masks, ROI, display, windows) and where its dataset is'</Tooltip>
                     </Menu>

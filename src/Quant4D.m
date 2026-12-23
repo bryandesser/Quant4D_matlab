@@ -779,6 +779,48 @@ classdef Quant4D < matlab.apps.App
             top = window_top_inset(app, fig);
             fig.Position = quant4d.fitWindowToWorkArea(fig.Position, window_work_area(app, fig), ...
                 screen.title_height, screen.decor_height, screen.decor_width, top);
+            settle_on_first_show(app, fig)
+        end
+
+        function tf = only_drawn_low(app, fig, placed)
+            % `fig` is still where it was `placed`, or off by no more than its title and menu bars:
+            % drawn there by the system, not moved by the user
+            screen = app.core.sys_constants;
+            bars = max(32, screen.decor_height) + max(22, screen.menu_height) + 2;
+            d = abs(fig.Position - placed);
+            tf = d(1) < 2 && d(2) <= bars && max(d(3:4)) <= bars;
+        end
+
+        function settle_on_first_show(app, fig)
+            % A window shown for the first time can be drawn a menu bar lower than its Position,
+            % which then still reads right: once it is drawn, put it where its Position says
+            % (feedback 2026-12-23: sometimes Settings, sometimes an image window opened low
+            % until Ctrl+Home). Once per window; not if the user has moved it meanwhile.
+            if isappdata(fig, "Quant4DSettled")
+                return
+            end
+            setappdata(fig, "Quant4DSettled", true)
+            target = fig.Position;
+            inset = window_top_inset(app, fig);
+            t = timer("StartDelay", 0.4, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(~, ~) settle(), "StopFcn", @(src, ~) delete(src));
+            start(t)
+
+            function settle()
+                try
+                    if ~isvalid(app) || ~isvalid(fig)
+                        return
+                    end
+                    if fig.Visible ~= "on"
+                        rmappdata(fig, "Quant4DSettled")    % try again when it is shown
+                    elseif only_drawn_low(app, fig, target)
+                        % the frame's top where it was meant to be, its height now known
+                        target(2) = target(2) + inset - window_top_inset(app, fig);
+                        move_window(app, fig, target)
+                    end
+                catch
+                end
+            end
         end
 
         function area = window_work_area(app, fig)
@@ -1897,8 +1939,15 @@ classdef Quant4D < matlab.apps.App
                 ReadFFTScale=@() fft_scale(app, ax.UserData.space), ...
                 OpenCalibration=@() open_calibration(app, ax.UserData.space));
             tool = tools.(kind);
-            tool.Figure.WindowKeyPressFcn = @(fig, event) shortcut_key(app, fig, event);
+            tool.Figure.WindowKeyPressFcn = @(fig, event) tool_key(app, tool, fig, event);
             app.core.analysis.(id) = tools;
+        end
+
+        function tool_key(app, tool, fig, event)
+            % A key in an analysis window: the app's shortcuts, then the window's Delete and Home
+            if ~shortcut_key(app, fig, event)
+                tool.windowKey(event);
+            end
         end
 
         function update_image_menu(app, id, menu)
@@ -3734,6 +3783,9 @@ classdef Quant4D < matlab.apps.App
             app.PreviewGrid.Visible = hasFile;
             app.ModePanel.Visible = hasFile;
             app.EmptyDatasetGrid.Visible = ~hasFile;
+            if showImage
+                settle_on_first_show(app, app.core.figures.Preview)
+            end
             set([app.core.figures.Preview, app.core.figures.Settings], "Visible", showImage)
             if showImage && importer.Import_Fig.Visible == "on"
                 figure(importer.Import_Fig)
@@ -3923,6 +3975,13 @@ classdef Quant4D < matlab.apps.App
             % Apply positions again after App Designer has drawn the windows.
             drawnow
             arrange_workspace(app, true)
+            % and again when every window is drawn, as Ctrl+Home does: windows measured before they
+            % were drawn could open a menu bar low, a different one each time (feedback
+            % 2026-12-23). Twice, as a slow start draws them late; not once the user has moved one.
+            t = timer("StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
+                "TasksToExecute", 2, "BusyMode", "drop", ...
+                "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
+            start(t)
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -3933,6 +3992,25 @@ classdef Quant4D < matlab.apps.App
             % preview panel, preview image or Settings window during startup, hide them again
             if app.Mode.Value == "Preview"
                 show_preview_windows(app)
+            end
+
+            function rearrange()
+                try
+                    if ~isvalid(app)
+                        return
+                    end
+                    placed = app.core.tmp_variables.window_positions;
+                    placed.Quant4D = placed.Main;
+                    figs = app.core.figures;
+                    figs.Quant4D = app.Quant4D_Fig;
+                    for name = ["Quant4D" "Settings" "Diffraction" "Preview" "Real" "Import"]
+                        if figs.(name).Visible == "on" && ~only_drawn_low(app, figs.(name), placed.(name))
+                            return
+                        end
+                    end
+                    arrange_workspace(app)
+                catch
+                end
             end
         end
 
@@ -5699,7 +5777,9 @@ classdef Quant4D < matlab.apps.App
             add(ctrl + "- / " + ctrl + "_", "Zoom out", "Image windows");
             add("Home", "Show the whole image", "Image windows");
             add("+ / -", "Line profile averaging width", "Line profile");
+            add("Home", "Show the whole profile or FFT", "Line profile and FFT windows");
             add("Escape", "Close the analysis window", "Analysis windows");
+            add("Delete", "Close the analysis window and remove its line or rectangle", "Analysis windows");
             list = table(keys, actions, where, 'VariableNames', {'Key', 'Action', 'Where'});
             list = unique(list, "rows", "stable");
         end
@@ -8845,6 +8925,7 @@ classdef Quant4D < matlab.apps.App
                             enable_windows(app,false);
                             app.core.tmp_variables.drawing = true;
                             finish = onCleanup(@() finish_roi_drawing(app));
+                            settle_on_first_show(app, app.core.figures.Diffraction)
                             app.core.figures.Diffraction.Visible = "on";
                             figure(app.core.figures.Diffraction);
                             app.core.figures.Diffraction.UserData.grayout.Visible = "off";

@@ -69,3 +69,9 @@ The zoom keys need **Ctrl** (**Command** on macOS). When a line profile is
 active, the same keys without Ctrl (**+**, **=**, **−**, **_**) change its
 averaging width instead. Escape closes the analysis window, or uses the
 existing close action in Import and Export Data.
+
+In a line profile or FFT window the mouse wheel zooms about the cursor (a profile
+along the line only) and **Home**, or a double-click, shows the whole plot.
+**Delete** in a line profile, FFT, Measure or Region Statistics window closes it and
+removes its line or rectangle from the image (while a number is being edited it
+deletes text as usual).
