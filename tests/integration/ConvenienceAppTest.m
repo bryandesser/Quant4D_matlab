@@ -61,6 +61,29 @@ classdef ConvenienceAppTest < q4dtest.AppTestCase
             tc.verifyGreaterThanOrEqual(height(tbl.Data), 2);
         end
 
+        function ctrlMMeasuresAndCtrlHomeIsTheDefaultLayout(tc)
+            % feedback 2026-12-23: Ctrl+M is Measure (not Custom Aperture Maths); Ctrl+Home the
+            % Default layout; Ctrl+L a line profile, as the Python version
+            tc.importSynthetic();
+            app = tc.App;
+            tc.verifyEqual(string(app.CustomApertureMathsMenu.Accelerator), "");
+            list = app.shortcut_list();
+            tc.verifyTrue(any(endsWith(list.Key, "+M") & list.Action == "Measure"));
+            tc.verifyTrue(any(endsWith(list.Key, "+L") & list.Action == "Line Profile"));
+            tc.verifyTrue(any(endsWith(list.Key, "+Home") & contains(list.Action, "Default")));
+            fig = app.core.figures.Real;
+            app.annotation_shortcut(fig, struct("Key", "m", "Modifier", {{'control'}}));
+            tc.verifyTrue(isfield(app.core.analysis, "Real") && isfield(app.core.analysis.Real, "Measure"));
+            figs = app.core.figures;
+            app.apply_layout("Default");
+            drawnow
+            place = figs.Real.Position;
+            figs.Real.Position = place + [120 -80 0 0];
+            app.annotation_shortcut(app.Quant4D_Fig, struct("Key", "home", "Modifier", {{'control'}}));
+            drawnow
+            tc.verifyEqual(figs.Real.Position, place, AbsTol=2);
+        end
+
         function calibratedDataTipText(tc)
             tc.importSynthetic();
             tc.verifyEqual(tc.App.calibrated_text("Preview", 1, 1), "");

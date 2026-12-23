@@ -3368,6 +3368,11 @@ classdef Quant4D < matlab.apps.App
             elseif key == "f" && any(ismember(modifiers, ["control" "command"])) && ...
                     ismember(fig.UserData.space, ["Diffraction" "Real" "Preview"])
                 open_image_analysis(app, id, "FFT of Region")
+            elseif ismember(key, ["l" "m"]) && any(ismember(modifiers, ["control" "command"])) && ...
+                    ~any(modifiers == "shift") && ismember(fig.UserData.space, ["Diffraction" "Real"])
+                % Ctrl+L: Line Profile; Ctrl+M: Measure (feedback 2026-12-23), as the Python version
+                tools = struct("l", "Line Profile", "m", "Measure");
+                open_image_analysis(app, id, tools.(key))
             elseif key == "delete" && isempty(event.Modifier)
                 delete_selected_annotation(app, id)
             end
@@ -3479,6 +3484,8 @@ classdef Quant4D < matlab.apps.App
                 main_menu_selected(app, struct("Source", app.Quant4DHelpMenu))
             elseif isempty(modifiers) && key == "f5" && app.UpdateImages.Enable
                 mock_UI_callbacks(app, app.UpdateImages)
+            elseif control && ~shifted && key == "home"
+                apply_layout(app, "Default")       % Window > Layouts > Default (feedback 2026-12-23)
             elseif control && ~any(modifiers == "alt")
                 if shifted && any(key == ["1" "2"])
                     % Menu accelerators cannot include Shift: Ctrl+Shift+1 and Ctrl+Shift+2 show
@@ -5487,7 +5494,8 @@ classdef Quant4D < matlab.apps.App
                 return
             end
             delete(m.layouts.Children)
-            uimenu(m.layouts, "Text", "Default", "MenuSelectedFcn", @(~,~) apply_layout(app, "Default"));
+            uimenu(m.layouts, "Text", "Default", "MenuSelectedFcn", @(~,~) apply_layout(app, "Default"), ...
+                "Tooltip", "The startup arrangement (Ctrl+Home; Cmd+Home on macOS)");
             layouts = quant4d.internal.loadLayouts();
             keys = string(fieldnames(layouts));
             names = strings(size(keys));
@@ -5669,6 +5677,9 @@ classdef Quant4D < matlab.apps.App
             add("F1", "Help > Quant4D Help", "Every window");
             add("F5", "Update the images (Refresh)", "Every window");
             add(ctrl + "F", "FFT of Region", "Image windows");
+            add(ctrl + "L", "Line Profile", "Image windows");
+            add(ctrl + "M", "Measure", "Image windows");
+            add(ctrl + "Home", "Window > Layouts > Default", "Every window");
             add("Delete", "Remove the selected annotation; a real-space selection returns to Full Image", "Image windows");
             add("Delete", "Remove the selected mask (detector table focused)", "Custom Detectors");
             add(ctrl + "+ / " + ctrl + "=", "Zoom in", "Image windows");

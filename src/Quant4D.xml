@@ -238,7 +238,6 @@
                         </Children>
                     </Menu>
                     <Menu name='CustomApertureMathsMenu'>
-                        <Accelerator>'M'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Custom Aperture Maths'</Text>
