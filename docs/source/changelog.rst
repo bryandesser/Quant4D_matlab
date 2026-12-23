@@ -3,11 +3,11 @@
 Changelog
 =========
 
-3.5 (December 2026)
--------------------
+3.6 (unreleased)
+----------------
 
-`Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
-the same windows, controls, wording, shortcuts and defaults.
+Matches the Python version 1.4.0: sessions, undo, batch processing, publication
+export, measuring tools and window layouts.
 
 * **Tool windows and startup (2026-12-23)**: the mouse wheel zooms the line profile
   and FFT windows; Home shows the whole plot, and Delete closes a line profile, FFT,
@@ -104,6 +104,13 @@ the same windows, controls, wording, shortcuts and defaults.
 * ``Quant4D.capture_state`` / ``apply_state`` read and set the whole analysis
   (calibration, detector settings, masks, ROI, display, windows) in the JSON
   layout of the Python version, for sessions, undo and batch processing.
+
+3.5 (December 2026)
+-------------------
+
+`Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
+the same windows, controls, wording, shortcuts and defaults.
+
 * Interface parity with the Python version:
 
   * The toolbar mode menu appears once a dataset is loaded. Only the
