@@ -92,6 +92,8 @@ classdef Quant4DExport < matlab.apps.App
         EnabledListener                 event.listener
         DefaultLabelTemplate string = "{image}: {mode}"
         PhaseImages string = ["CoMPh" "CoMPhMag"]      % coloured by direction: the colour wheel overlay
+        PanelOrder string = strings(1, 0)    % the selected images in the order they were clicked
+        FileNames string = strings(1, 0)     % the file name of each list item (the labels add the panel letter)
     end
 
     methods (Access = public)
@@ -390,10 +392,12 @@ classdef Quant4DExport < matlab.apps.App
                     ang = ang + app.core.SettingsApp.detector_coordinate_unit() + "_";
                 end
 
-                app.SaveImageList.Items = app.SaveImagePrefix.Value + ang + app.SaveImageList.ItemsData;
+                names = app.SaveImagePrefix.Value + ang + string(app.SaveImageList.ItemsData);
                 if app.core.MainApp.Mode.Value == "DPC"
-                    app.SaveImageList.Items = replace(app.SaveImageList.Items, "CoM", "DPC");
+                    names = replace(names, "CoM", "DPC");
                 end
+                app.FileNames = reshape(names, 1, []);
+                refresh_panel_letters(app)
             end
         end
 
@@ -425,7 +429,7 @@ classdef Quant4DExport < matlab.apps.App
             % Any error must still close the progress dialog, which re-enables the windows
             try
                 for id = reshape(string(app.SaveImageList.Value),1,[])
-                    imgfile = fullfile(app.SaveDirectoryPath.Value, app.SaveImageList.Items{app.SaveImageList.ItemsData == id});
+                    imgfile = fullfile(app.SaveDirectoryPath.Value, app.FileNames(string(app.SaveImageList.ItemsData) == id));
 
                     if app.SaveImagePNG.Value
                         if app.SaveImageAnnotations.Value
@@ -787,9 +791,37 @@ classdef Quant4DExport < matlab.apps.App
             spec = quant4d.panelSpec(spec);
         end
 
+        function follow_panel_order(app)
+            % The selected images in the order they were clicked (as the Python version): ones
+            % still selected keep their place, newly selected ones go to the end
+            selected = reshape(string(app.SaveImageList.Value), 1, []);
+            order = app.PanelOrder(ismember(app.PanelOrder, selected));
+            app.PanelOrder = [order selected(~ismember(selected, order))];
+            refresh_panel_letters(app)
+        end
+
+        function refresh_panel_letters(app)
+            % Each selected image's label ends with its letter in the panel: "Real  (a)"
+            ids = reshape(string(app.SaveImageList.ItemsData), 1, []);
+            labels = app.FileNames;
+            if numel(labels) ~= numel(ids)
+                labels = ids;
+            end
+            app.PanelOrder = app.PanelOrder(ismember(app.PanelOrder, ids));
+            for k = 1:numel(app.PanelOrder)
+                i = find(ids == app.PanelOrder(k), 1);
+                labels(i) = labels(i) + "  (" + quant4d.internal.panelLetter(k) + ")";
+            end
+            if ~isequal(string(app.SaveImageList.Items), labels)
+                app.SaveImageList.Items = cellstr(labels);
+            end
+        end
+
         function panel_dialog(app)
-            % Save Figure Panel: the images selected in the list, to a file the user picks
-            ids = string(app.SaveImageList.Value);
+            % Save Figure Panel: the images selected in the list, in the order they were clicked
+            % (each shows its letter in the list), to a file the user picks
+            follow_panel_order(app)
+            ids = app.PanelOrder;
             if isempty(ids)
                 app.core.MainApp.notification_dialog("warn", "Select the images for the panel in the list.", "Nothing Selected");
                 return
@@ -929,6 +961,7 @@ classdef Quant4DExport < matlab.apps.App
                 case app.SaveImageList % Save image list selection change
                     % If user selects all of the images in the list, tick the "Save All" checkbox
                     app.SaveImageSelectAll.Value = numel(app.SaveImageList.Value) == numel(app.SaveImageList.Items);
+                    follow_panel_order(app)
 
                     % ... and it is what an EMD export embeds
                     if app.ExportDataType.Value == "emd"
@@ -961,6 +994,7 @@ classdef Quant4DExport < matlab.apps.App
                     else
                         app.SaveImageList.Value = {};
                     end
+                    follow_panel_order(app)
                 
                 case {app.SaveImagePNG app.SaveImageAnnotations}
                     % Enable/Disable PNG options

@@ -73,7 +73,9 @@ can add, for the time of the save:
 
 The choices are remembered between sessions.
 
-**Save Figure Panel…** tiles the images selected in the list into one figure
+**Save Figure Panel…** tiles the images selected in the list, in the order they
+were clicked (each selected image shows its letter in the list: *Real  (a)*; click
+one off and on again to move it to the end), into one figure
 (PNG, PDF, SVG or TIFF) with the number of **Panel columns** chosen, a/b/c labels
 and the image names. When every image has the same scale the panel has one scale
 bar, on the last tile; otherwise each tile has its own. From code::

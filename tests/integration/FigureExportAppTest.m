@@ -105,6 +105,26 @@ classdef FigureExportAppTest < q4dtest.AppTestCase
             tc.verifyError(@() e.build_panel(struct("ids", "Nope")), "Quant4D:panel");
         end
 
+        function panelFollowsTheClickOrderWithLetters(tc)
+            % feedback 2026-12-23: as Python, the list shows each selected image's panel letter
+            e = tc.App.core.ExportApp;
+            e.SaveImageList.Value = {'Real'};
+            e.follow_panel_order();
+            e.SaveImageList.Value = {'Diffraction', 'Real'};
+            e.follow_panel_order();
+            tc.verifyEqual(e.PanelOrder, ["Real" "Diffraction"]);
+            labels = string(e.SaveImageList.Items);
+            ids = string(e.SaveImageList.ItemsData);
+            tc.verifyTrue(endsWith(labels(ids == "Real"), "(a)"));
+            tc.verifyTrue(endsWith(labels(ids == "Diffraction"), "(b)"));
+            e.SaveImageList.Value = {'Diffraction'};
+            e.follow_panel_order();
+            labels = string(e.SaveImageList.Items);
+            tc.verifyTrue(endsWith(labels(ids == "Diffraction"), "(a)"));
+            tc.verifyFalse(contains(labels(ids == "Real"), "("));
+            tc.verifyEqual(quant4d.internal.panelLetter(27), "aa");
+        end
+
         function panelOfColourImages(tc)
             % feedback 2026-12-23: an RGB image (CoM phase, colour wheel, masks) failed with
             % "Number of elements must not change"
