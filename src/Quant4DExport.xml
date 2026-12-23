@@ -180,7 +180,7 @@
                                                                                             <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Text>'Save Figure Panel…'</Text>
-                                                                                        <Tooltip>'Tile the selected images into one figure, labelled a, b, c, ... (drag the list to order them)'</Tooltip>
+                                                                                        <Tooltip>'Tile the selected images into one figure, labelled a, b, c, ... in the order of the list'</Tooltip>
                                                                                     </Button>
                                                                                 </Children>
                                                                             </GridLayout>
@@ -277,6 +277,7 @@
                                                                             <Row>2</Row>
                                                                         </Layout>
                                                                         <Multiselect>'on'</Multiselect>
+                                                                        <Tooltip>'The images to save.  A figure panel takes them in the order of the list.'</Tooltip>
                                                                         <Value>{}</Value>
                                                                         <ValueChangedFcn>save_callbacks</ValueChangedFcn>
                                                                     </ListBox>
