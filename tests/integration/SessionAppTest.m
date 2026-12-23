@@ -163,8 +163,8 @@ classdef SessionAppTest < q4dtest.AppTestCase
         function menusArePlaced(tc)
             m = tc.App.session_menus;
             fileItems = flip(tc.App.FileMenu.Children);
-            % above Open Recent, whose list opens over the items below it (feedback 2026-12-23)
-            tc.verifyLessThan(find(fileItems == m.open), find(fileItems == tc.App.OpenRecentMenu));
+            % the session entries together, as the Python version
+            tc.verifyEqual(find(fileItems == m.save), find(fileItems == m.open) + 1);
             tc.verifyLessThan(find(fileItems == m.save), find(fileItems == tc.App.SaveImagesMenu));
             kids = tc.App.Quant4D_Fig.Children;
             menus = flip(kids(arrayfun(@(c) isa(c, "matlab.ui.container.Menu"), kids)));

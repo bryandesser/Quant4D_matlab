@@ -11,9 +11,16 @@ classdef MeasureAppTest < q4dtest.AppTestCase
 
     methods (Test)
         function menuHasTheTools(tc)
-            menu = tc.App.core.image_axes.Diffraction.ContextMenu;
-            tc.verifyNotEmpty(findobj(menu, Tag="Measure"));
-            tc.verifyNotEmpty(findobj(menu, Tag="RegionStats"));
+            % the Python version's order, with the keys shown (feedback 2026-12-23)
+            for id = ["Diffraction" "Real"]
+                items = flip(tc.App.core.image_axes.(id).ContextMenu.Children);
+                tc.verifyEqual(string({items.Tag}), ...
+                    ["ResetImageView" "LineProfile" "RegionFFT" "Measure" "RegionStats"], id);
+                tc.verifyTrue(logical(items(2).Separator), id);
+                tc.verifyTrue(endsWith(string(items(2).Text), "+L)"), id);
+                tc.verifyTrue(endsWith(string(items(3).Text), "+F)"), id);
+                tc.verifyTrue(endsWith(string(items(4).Text), "+M)"), id);
+            end
         end
 
         function measureALine(tc)

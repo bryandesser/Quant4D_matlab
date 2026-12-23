@@ -13,8 +13,9 @@ the same windows, controls, wording, shortcuts and defaults.
   and FFT windows; Home shows the whole plot, and Delete closes a line profile, FFT,
   Measure or Region Statistics window with its line or rectangle.  The startup
   arrangement is applied again once the windows are drawn, and each window is put in
-  place again after it is first shown.  File > Open Session is above Open Recent,
-  whose list opened over it.
+  place again after it is first shown.  An image's right-click menu is the Python
+  version's: Reset View first, then the tools with their keys (a real-space ROI is
+  deleted from its own right-click menu).
 * **Feedback fixes (2026-12-23, later)**: windows are really moved to their place
   (a window shown for the first time could sit a menu bar lower than its
   Position, and Ctrl+Home did not move it); Ctrl+Home no longer prints
