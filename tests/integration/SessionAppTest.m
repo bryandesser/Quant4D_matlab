@@ -62,6 +62,7 @@ classdef SessionAppTest < q4dtest.AppTestCase
             q4dtest.AppTestCase.closeApp(tc.App);
             tc.App = q4dtest.AppTestCase.newApp();
             tc.addTeardown(@q4dtest.AppTestCase.closeApp, tc.App);
+            tc.waitForWindowPlacement();
             tc.verifyTrue(tc.App.open_session(path, ask=false));
             drawnow
             tc.verifyEqual(string(tc.App.core.dataset_parameters.file_path), dataset);

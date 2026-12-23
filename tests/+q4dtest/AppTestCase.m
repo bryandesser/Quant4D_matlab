@@ -42,6 +42,11 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             tc.TempDir = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
             tc.App = q4dtest.AppTestCase.newApp();
             tc.addTeardown(@q4dtest.AppTestCase.closeApp, tc.App);
+            % The app places its windows again 0.5 s and 2 s after the startup. In a test that is
+            % already moving or drawing windows, that redraw can start inside another: the likely
+            % cause of the CI job gui-1 hanging now and then (seen in SessionAppTest/
+            % defaultLayoutRestoresTheStartupArrangement, the first thing it does).
+            tc.waitForWindowPlacement();
             tc.defaultExportChoices();
         end
     end
