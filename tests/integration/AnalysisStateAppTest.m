@@ -62,6 +62,22 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             tc.verifyEqual(r.geometry.size, [3 2], "AbsTol", 1e-6);
         end
 
+        function fileRoiFromASessionCanBeInverted(tc)
+            % feedback 2026-12-23: Invert stayed greyed after a session with an ROI from a file
+            tc.chooseMode("Annular");
+            m = zeros(tc.App.core.dataset_parameters.n_frames);  m(2:3, 2:4) = 1;
+            s = tc.App.capture_state();
+            s.roi = struct("shape", "file", "invert", false, "pattern", "sum", "file_mask", m, "geometry", []);
+            tc.App.apply_state(s, "roi");
+            drawnow
+            tc.verifyEqual(string(tc.App.RealROIShape.Value), "file");
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Enable));
+            tc.App.RealROIInvert.Value = true;
+            tc.App.realspace_ROI_callbacks(struct("Source", tc.App.RealROIInvert, "EventName", "ValueChanged"));
+            drawnow
+            tc.verifyEqual(logical(tc.App.core.masks.real), ~logical(m));
+        end
+
         function pythonFixtureApplies(tc)
             % a session written in the shared format (tests/fixtures/sessions) sets the MATLAB app
             root = fileparts(fileparts(mfilename("fullpath")));

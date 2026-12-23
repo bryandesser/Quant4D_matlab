@@ -3485,7 +3485,7 @@ classdef Quant4D < matlab.apps.App
             elseif isempty(modifiers) && key == "f5" && app.UpdateImages.Enable
                 mock_UI_callbacks(app, app.UpdateImages)
             elseif control && ~shifted && key == "home"
-                apply_layout(app, "Default")       % Window > Layouts > Default (feedback 2026-12-23)
+                apply_layout(app, "Default");      % Window > Layouts > Default (feedback 2026-12-23)
             elseif control && ~any(modifiers == "alt")
                 if shifted && any(key == ["1" "2"])
                     % Menu accelerators cannot include Shift: Ctrl+Shift+1 and Ctrl+Shift+2 show
@@ -3788,19 +3788,32 @@ classdef Quant4D < matlab.apps.App
             align_settings_with_main(app)
             % and again once the window is drawn: before that its frame (and so the inset) is not
             % measured right, and it opened a title bar too low (feedback 2026-12-22, 2026-12-23)
+            % (deleted from its StopFcn: deleting it from its own TimerFcn warned "You are deleting
+            % one or more running timer objects", feedback 2026-12-23)
             t = timer("StartDelay", 0.4, "ExecutionMode", "singleShot", ...
-                "TimerFcn", @(src, ~) realign(src));
+                "TimerFcn", @(~, ~) realign(), "StopFcn", @(src, ~) delete(src));
             start(t)
 
-            function realign(src)
+            function realign()
                 try
                     if isvalid(app) && isvalid(fig) && fig.Visible == "on"
                         align_settings_with_main(app)
                     end
                 catch
                 end
-                delete(src)
             end
+        end
+
+        function move_window(~, fig, position)
+            % Put `fig` at `position`, also when its Position already says so: a window shown for
+            % the first time can sit elsewhere on screen (Settings a menu bar lower) while its
+            % Position holds the value set, and setting the same value again does not move it
+            % (feedback 2026-12-23: Ctrl+Home only fixed windows that had been moved)
+            if fig.Visible == "on" && max(abs(fig.Position - position)) < 0.5
+                fig.Position = position + [0 1 0 0];
+                drawnow nocallbacks
+            end
+            fig.Position = position;
         end
 
         function align_settings_with_main(app)
@@ -3823,7 +3836,7 @@ classdef Quant4D < matlab.apps.App
                 position = fig.Position;
                 position(1) = sum(main.Position([1 3])) + 1;
                 position(2) = frameTop - window_top_inset(app, fig) - position(4);
-                fig.Position = position;
+                move_window(app, fig, position)
             end
             keep_window_on_screen(app, fig)
             if isfield(app.core.tmp_variables, "window_positions")
@@ -3883,7 +3896,7 @@ classdef Quant4D < matlab.apps.App
                     for k = 1:numel(ids)
                         position = place_at_top(figs.(ids(k)), anchor(1) + k*dx, imageSize);
                         position(2) = max(area(2), position(2) - k*step);   % down as far as fits
-                        figs.(ids(k)).Position = position;
+                        move_window(app, figs.(ids(k)), position)
                     end
                 end
                 if pass == 1
@@ -3902,7 +3915,7 @@ classdef Quant4D < matlab.apps.App
                     screen.decor_height, screen.decor_width, inset);
                 % Fit can shrink an oversized window. Keep its frame at the top.
                 position(2) = top - inset - position(4);
-                fig.Position = position;
+                move_window(app, fig, position)
             end
         end
 
@@ -6515,8 +6528,13 @@ classdef Quant4D < matlab.apps.App
             end
             app.RealROIInvert.Value = logical(quant4d.internal.getfieldOr(r, "invert", false)) && shape ~= "full";
             if shape == "file"
-                % the shape callback would ask for a file: draw from the mask kept above
+                % the shape callback would ask for a file: draw from the mask kept above (and
+                % allow Invert, as the shape callback does: feedback 2026-12-23)
                 app.RealROIShape.Value = "file";
+                app.RealROIInvert.Enable = true;
+                change_icon_background(app, app.RealROIInvert)
+                set([app.RealROIFrameLabel; app.RealXLabel; app.RealROIFrameX; app.RealYLabel; app.RealROIFrameY], ...
+                    "Enable", false)
                 draw_real_ROI(app, struct("Source", app.RealROIShape, "EventName", "ValueChanged"), "file");
                 return
             end
