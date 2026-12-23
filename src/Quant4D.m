@@ -3801,9 +3801,18 @@ classdef Quant4D < matlab.apps.App
             % places it), on the main window's monitor.
             fig = app.core.figures.Settings;
             main = app.Quant4D_Fig;
+            % the main window still where the startup / Default arrangement put it: the work area's
+            % top, exactly as Default places Settings (its own inset measured before it is first
+            % drawn put it a title bar too low: feedback 2026-12-22, 2026-12-23)
+            arranged = quant4d.internal.getfieldOr(app.core.tmp_variables, "main_arranged", []);
+            atTop = isstruct(arranged) && max(abs(main.Position - arranged.position)) < 2;
             for pass = 1:2
                 drawnow nocallbacks
-                frameTop = sum(main.Position([2 4])) + window_top_inset(app, main);
+                if atTop
+                    frameTop = arranged.top;
+                else
+                    frameTop = sum(main.Position([2 4])) + window_top_inset(app, main);
+                end
                 position = fig.Position;
                 position(1) = sum(main.Position([1 3])) + 1;
                 position(2) = frameTop - window_top_inset(app, fig) - position(4);
@@ -3874,6 +3883,7 @@ classdef Quant4D < matlab.apps.App
                     drawnow nocallbacks
                 end
             end
+            app.core.tmp_variables.main_arranged = struct("position", app.Quant4D_Fig.Position, "top", top);
             app.core.tmp_variables.window_positions = struct("Main", main, "Settings", settings, ...
                 "Diffraction", diffraction, "Preview", preview, "Real", real, ...
                 "Import", importer, "Save", figs.Save.Position);

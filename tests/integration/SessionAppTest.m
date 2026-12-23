@@ -148,6 +148,18 @@ classdef SessionAppTest < q4dtest.AppTestCase
             end
         end
 
+        function settingsOpensLevelWithTheMainWindow(tc)
+            % feedback 2026-12-23: on first show Settings came up a title bar lower than after
+            % Window > Layouts > Default; while the main window is unmoved they now agree
+            figs = tc.App.core.figures;
+            tc.App.apply_layout("Default");
+            drawnow
+            want = figs.Settings.Position;
+            figs.Settings.Position(2) = want(2) - 40;
+            tc.App.align_settings_with_main();
+            tc.verifyEqual(figs.Settings.Position(1:2), want(1:2), AbsTol=2);
+        end
+
         function menusArePlaced(tc)
             m = tc.App.session_menus;
             fileItems = flip(tc.App.FileMenu.Children);
