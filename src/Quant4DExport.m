@@ -429,7 +429,9 @@ classdef Quant4DExport < matlab.apps.App
             % Any error must still close the progress dialog, which re-enables the windows
             try
                 for id = reshape(string(app.SaveImageList.Value),1,[])
-                    imgfile = fullfile(app.SaveDirectoryPath.Value, app.FileNames(string(app.SaveImageList.ItemsData) == id));
+                    % char: the extensions below are joined with [ ]
+                    imgfile = char(fullfile(app.SaveDirectoryPath.Value, ...
+                        app.FileNames(string(app.SaveImageList.ItemsData) == id)));
 
                     if app.SaveImagePNG.Value
                         if app.SaveImageAnnotations.Value

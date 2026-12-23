@@ -103,10 +103,10 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
         function pointROISitsOnWholeFrames(tc)
             tc.shape("point");
             roi = tc.App.core.annotations.RealROI.Real;
-            roi.Position = [3.4 5.6];
+            roi.Position = [3.4 2.6];               % the scan is 6 x 4 frames
             roi.Selected = true;
             tc.App.nudge_selected_annotation("Real", [1 0]);
-            tc.verifyEqual(roi.Position, [4 6]);
+            tc.verifyEqual(roi.Position, [4 3]);
             tc.shape("full");
         end
 

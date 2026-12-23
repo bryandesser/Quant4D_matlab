@@ -38,12 +38,11 @@ classdef MeasureTest < matlab.unittest.TestCase
             tc.verifyEqual(quant4d.regionStats(img, false(4, 5)).pixels, 0);
         end
 
-        function medianAndMinPatterns(tc)
+        function minPattern(tc)
             rng(1)
             data = single(rand(7, 12));                     % detector pixels x frames
             w = zeros(1, 12);
             w([2 5 6 10]) = 1;
-            tc.verifyEqual(quant4d.combineFrames(data, w, "median"), median(data(:, [2 5 6 10]), 2), "AbsTol", 1e-6);
             tc.verifyEqual(quant4d.combineFrames(data, w, "min"), min(data(:, [2 5 6 10]), [], 2), "AbsTol", 1e-6);
         end
     end

@@ -157,7 +157,7 @@ classdef DisplayTest < q4dtest.AppTestCase
                 press(source, "h")
                 tc.verifyEqual(string(windows.Diffraction.Visible), "off");
                 tc.verifyEqual(string(windows.Real.Visible), "off");
-                press(source, "a")
+                press(source, "u")
                 tc.verifyEqual(string(windows.Diffraction.Visible), "on");
                 tc.verifyEqual(string(windows.Real.Visible), "on");
             end

@@ -102,7 +102,9 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.Alpha, app.Alpha.Value*1.25);
             tc.chooseMode("Annular");
             tc.verifyNotEqual(app.core.previous_values.annular_key, key);
-            tc.verifyEqual(app.AnnularStep.Value, step);
+            % the step follows the new alpha: a whole number of steps fits in it
+            steps = app.Alpha.Value/app.AnnularStep.Value;
+            tc.verifyEqual(steps, round(steps), "AbsTol", 0.01);
             tc.verifyRealMatchesMask(app.core.masks.annular);
         end
 

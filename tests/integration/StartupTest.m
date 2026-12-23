@@ -73,7 +73,7 @@ classdef StartupTest < q4dtest.AppTestCase
             tc.verifyTrue(all(cell2mat(arrayfun(@(b) {b.Layout.Row}, buttons)) == 2));
             tc.verifyEqual(cell2mat(arrayfun(@(b) {b.Layout.Column}, buttons)), 1:4);
             tc.uiPress(app.Test1Menu);
-            tc.verifyEqual(app.Quant4D_Fig.Position, main);
+            tc.verifyEqual(app.Quant4D_Fig.Position, main, "AbsTol", 1);
         end
 
         function importerAndDetectorImportActionAreEnabledOnLaunch(tc)

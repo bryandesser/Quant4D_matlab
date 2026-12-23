@@ -89,6 +89,7 @@ classdef ImageAnalysisTest < q4dtest.AppTestCase
         function fftStartsLinearWithTheMeanAndIsCalibrated(tc)
             % feedback 2026-12-22: linear, the mean kept, a diffraction FFT in 1/mrad
             app = tc.App;
+            tc.chooseMode("Annular");               % calibrates the pattern
             menu = app.core.image_axes.Diffraction.ContextMenu;
             fftMenu = findobj(menu, "Tag", "RegionFFT");
             hgfeval(fftMenu.MenuSelectedFcn, fftMenu, [])
