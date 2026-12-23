@@ -58,6 +58,14 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
         function roiFromFileInverts(tc)
             % feedback 2026-12-23: a real-space ROI from a file can be inverted
             m = false(tc.SCAN);  m(2:4, 2:3) = true;
+            tc.App.enable_windows(false);              % as while the "Mask Imported" note is up
+            tc.App.RealROIInvert.Enable = true;
+            tc.App.enable_windows(true);
+            tc.App.RealROIShape.Value = "file";
+            tc.App.enable_windows(true);
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Enable), "kept on re-enabling");
+            tc.App.RealROIShape.Value = "full";
+            tc.App.enable_windows(true);
             f = fullfile(tc.TempDir, "roi.png");
             imwrite(m.', f);                           % images are stored row-major (y, x)
             q4dtest.dialogs("queue", "file", f);

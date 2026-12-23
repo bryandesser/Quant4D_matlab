@@ -3945,6 +3945,15 @@ classdef Quant4D < matlab.apps.App
 
             % Real-space ROI controls, keep disabled in Import Preview Mode
             set(app.RealPanel, "Enable",switch_on_off(app, state && ~preview_mode))
+            if state && ~preview_mode
+                % re-enabling the panel can bring its controls back as they were when it was
+                % disabled: an ROI from a file, loaded while the "Mask Imported" note was up,
+                % kept Invert greyed (feedback 2026-12-23)
+                shape = string(app.RealROIShape.Value);
+                app.RealROIInvert.Enable = shape ~= "full";
+                set([app.RealROIFrameLabel; app.RealXLabel; app.RealROIFrameX; app.RealYLabel; app.RealROIFrameY], ...
+                    "Enable", shape == "point")
+            end
 
             % Other UIs can be enabled in Import Preview Mode
             set([app.ShowImportWindow; app.ShowSaveWindow; app.AutoSaveImage; ...
