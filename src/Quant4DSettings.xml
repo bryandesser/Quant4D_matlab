@@ -63,6 +63,7 @@
                                                                             <Row>4</Row>
                                                                         </Layout>
                                                                         <Limits>[0 100]</Limits>
+                                                                        <Tooltip>'Dims the parts of the selected image outside its mask (the detector or real-space ROI). No effect where the mask covers everything: Align mode, or the full real-space ROI.'</Tooltip>
                                                                         <ValueChangedFcn>display_callbacks</ValueChangedFcn>
                                                                         <ValueChangingFcn>display_callbacks</ValueChangingFcn>
                                                                         <ValueDisplayFormat>'%.4g%%'</ValueDisplayFormat>
@@ -74,7 +75,7 @@
                                                                         </Layout>
                                                                         <MajorTicks>[]</MajorTicks>
                                                                         <MinorTicks>[0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100]</MinorTicks>
-                                                                        <Tooltip>'Mask opacity displayed on pattern'</Tooltip>
+                                                                        <Tooltip>'Dims the parts of the selected image outside its mask (the detector or real-space ROI). No effect where the mask covers everything: Align mode, or the full real-space ROI.'</Tooltip>
                                                                         <ValueChangedFcn>display_callbacks</ValueChangedFcn>
                                                                         <ValueChangingFcn>display_callbacks</ValueChangingFcn>
                                                                     </Slider>
@@ -86,7 +87,7 @@
                                                                             <Row>4</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Reset mask opacity to 0 %'</Tooltip>
+                                                                        <Tooltip>'Reset the mask opacity to 0 %'</Tooltip>
                                                                     </Button>
                                                                     <Spinner name='DisplayGammaSpinner'>
                                                                         <Layout>
@@ -121,7 +122,7 @@
                                                                             <Row>3</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Reset Gamma'</Tooltip>
+                                                                        <Tooltip>'Reset gamma to 1'</Tooltip>
                                                                     </Button>
                                                                     <Spinner name='DisplayContrastSpinner'>
                                                                         <Layout>
@@ -154,7 +155,7 @@
                                                                             <Row>2</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Reset Contrast'</Tooltip>
+                                                                        <Tooltip>'Reset the contrast to 50 %'</Tooltip>
                                                                     </Button>
                                                                     <Spinner name='DisplayBrightnessSpinner'>
                                                                         <Layout>
@@ -187,7 +188,7 @@
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Reset Brightness'</Tooltip>
+                                                                        <Tooltip>'Reset the brightness to 50 %'</Tooltip>
                                                                     </Button>
                                                                 </Children>
                                                             </GridLayout>
@@ -254,7 +255,7 @@
                                                                             <Row>2</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Invert colormap'</Tooltip>
+                                                                        <Tooltip>'Invert the colour map'</Tooltip>
                                                                         <ValueChangedFcn>display_callbacks</ValueChangedFcn>
                                                                     </StateButton>
                                                                     <DropDown name='DispColorMap' label='ColormapLabel'>
@@ -281,7 +282,7 @@
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Stop changing the selected image when clicking on a new image'</Tooltip>
+                                                                        <Tooltip>'Lock image selection: keep image statistics and histogram tied to this image regardless of window selection'</Tooltip>
                                                                         <ValueChangedFcn>display_callbacks</ValueChangedFcn>
                                                                     </StateButton>
                                                                     <DropDown name='DisplayImage' label='ImageLabel'>
@@ -309,7 +310,7 @@
                                                                             <Row>1</Row>
                                                                         </Layout>
                                                                         <Text>''</Text>
-                                                                        <Tooltip>'Bring selected image to front'</Tooltip>
+                                                                        <Tooltip>'Bring the selected image''s window to the front'</Tooltip>
                                                                     </Button>
                                                                 </Children>
                                                             </GridLayout>
@@ -384,7 +385,7 @@
                                                                                                                             <Column>[6 7]</Column>
                                                                                                                             <Row>4</Row>
                                                                                                                         </Layout>
-                                                                                                                        <Tooltip>'Units of the diffraction scale and of every detector value: mrad per pixel, 1/Å per pixel (at the accelerating voltage set on import), or pixels (uncalibrated)'</Tooltip>
+                                                                                                                        <Tooltip>'Units of the diffraction scale: mrad per pixel, 1/Å per pixel (at the accelerating voltage set on import), or pixels (uncalibrated)'</Tooltip>
                                                                                                                         <Value>'mrad'</Value>
                                                                                                                         <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                                                                     </DropDown>
@@ -394,7 +395,7 @@
                                                                                                                             <Row>4</Row>
                                                                                                                         </Layout>
                                                                                                                         <Limits>[0 Inf]</Limits>
-                                                                                                                        <Tooltip>'Diffraction scale (the main window mrad/px): changing it recalculates the convergence angle, detector values in mrad, scale bars and export'</Tooltip>
+                                                                                                                        <Tooltip>'Diffraction scale (the main window''s mrad/px): changing it recalculates the convergence angle, detector coordinates in mrad, scale bars and export'</Tooltip>
                                                                                                                         <Value>1</Value>
                                                                                                                         <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                                                                         <ValueDisplayFormat>'%.4f'</ValueDisplayFormat>
@@ -413,7 +414,7 @@
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Diffraction'</Tag>
                                                                                                                         <Text>'Scale bar'</Text>
-                                                                                                                        <Tooltip>'Scale bar on the diffraction windows: mrad once the transmitted beam is set (or a file calibrated it) and the detector values are in mrad, else pixels'</Tooltip>
+                                                                                                                        <Tooltip>'Scale bar on the diffraction windows: mrad once the transmitted beam is set (or a file calibrated it) and the detector coordinates are in mrad, else pixels'</Tooltip>
                                                                                                                         <Value>true</Value>
                                                                                                                         <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                                                                     </CheckBox>
@@ -425,6 +426,7 @@
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Diffraction'</Tag>
                                                                                                                         <Text>'Set all'</Text>
+                                                                                                                        <Tooltip>'Set every diffraction window to this size'</Tooltip>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetDiffractionWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -494,7 +496,7 @@
                                                                                                                                     <Row>1</Row>
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Diffraction'</Tag>
-                                                                                                                                <Tooltip>'Rotate Image Display'</Tooltip>
+                                                                                                                                <Tooltip>'Rotate the view (clockwise)'</Tooltip>
                                                                                                                                 <Value>0</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </DropDown>
@@ -506,7 +508,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Diffraction'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Reverse Y-axis Direction'</Tooltip>
+                                                                                                                                <Tooltip>'Reverse the Y direction (on: y increases downwards)'</Tooltip>
                                                                                                                                 <Value>true</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
@@ -518,7 +520,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Diffraction'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Reverse X-axis Direction'</Tooltip>
+                                                                                                                                <Tooltip>'Reverse the X direction'</Tooltip>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ShowDiffractionAxes'>
@@ -529,7 +531,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Diffraction'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Show Axis Directions on Images'</Tooltip>
+                                                                                                                                <Tooltip>'Show axis directions on the images'</Tooltip>
                                                                                                                                 <Value>true</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
@@ -589,7 +591,7 @@
                                                                                                                             <Row>4</Row>
                                                                                                                         </Layout>
                                                                                                                         <Limits>[0.0001 1000000]</Limits>
-                                                                                                                        <Tooltip>'Distance between neighbouring probe positions of the loaded data (the file step times the import sampling); used for export'</Tooltip>
+                                                                                                                        <Tooltip>'Distance between neighbouring probe positions of the loaded data (the file''s step times the import sampling); used for export'</Tooltip>
                                                                                                                         <Value>1</Value>
                                                                                                                         <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                                                                         <ValueDisplayFormat>'%.4g'</ValueDisplayFormat>
@@ -640,6 +642,7 @@
                                                                                                                         </Layout>
                                                                                                                         <Tag>'Real'</Tag>
                                                                                                                         <Text>'Set all'</Text>
+                                                                                                                        <Tooltip>'Set every real-space window to this size'</Tooltip>
                                                                                                                     </Button>
                                                                                                                     <Button name='SetRealWindow'>
                                                                                                                         <ButtonPushedFcn>resize_window</ButtonPushedFcn>
@@ -689,7 +692,7 @@
                                                                                                                                     <Row>1</Row>
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Real'</Tag>
-                                                                                                                                <Tooltip>'Rotate Image Display'</Tooltip>
+                                                                                                                                <Tooltip>'Rotate the view (clockwise)'</Tooltip>
                                                                                                                                 <Value>0</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </DropDown>
@@ -701,7 +704,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Real'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Reverse Y-axis Direction'</Tooltip>
+                                                                                                                                <Tooltip>'Reverse the Y direction (on: y increases downwards)'</Tooltip>
                                                                                                                                 <Value>true</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
@@ -713,7 +716,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Real'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Reverse X-axis Direction'</Tooltip>
+                                                                                                                                <Tooltip>'Reverse the X direction'</Tooltip>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
                                                                                                                             <StateButton name='ShowRealAxes'>
@@ -724,7 +727,7 @@
                                                                                                                                 </Layout>
                                                                                                                                 <Tag>'Real'</Tag>
                                                                                                                                 <Text>''</Text>
-                                                                                                                                <Tooltip>'Show Axis Directions on Images'</Tooltip>
+                                                                                                                                <Tooltip>'Show axis directions on the images'</Tooltip>
                                                                                                                                 <Value>true</Value>
                                                                                                                                 <ValueChangedFcn>axis_direction_callbacks</ValueChangedFcn>
                                                                                                                             </StateButton>
@@ -804,7 +807,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'CoMX'</Tag>
                                                                                         <Text>'CoM X'</Text>
-                                                                                        <Tooltip>'Show CoM/DPC X Image'</Tooltip>
+                                                                                        <Tooltip>'Show the centre of mass along X'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMYWindow'>
@@ -814,7 +817,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'CoMY'</Tag>
                                                                                         <Text>'CoM Y'</Text>
-                                                                                        <Tooltip>'Show CoM/DPC Y Image'</Tooltip>
+                                                                                        <Tooltip>'Show the centre of mass along Y'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMMagnitudeWindow'>
@@ -824,7 +827,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'CoMMag'</Tag>
                                                                                         <Text>'|CoM|'</Text>
-                                                                                        <Tooltip>'Show CoM/DPC Magnitude Image'</Tooltip>
+                                                                                        <Tooltip>'Show the centre-of-mass magnitude, |CoM|'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseWindow'>
@@ -834,7 +837,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'CoMPh'</Tag>
                                                                                         <Text>'CoM φ'</Text>
-                                                                                        <Tooltip>'Show CoM/DPC Phase Image'</Tooltip>
+                                                                                        <Tooltip>'Show the phase vector image, CoM φ'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowCoMPhaseMagnitudeWindow'>
@@ -844,7 +847,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'CoMPhMag'</Tag>
                                                                                         <Text>'|CoM| φ'</Text>
-                                                                                        <Tooltip>'Show CoM/DPC Phase (Magnitude-shaded) Image'</Tooltip>
+                                                                                        <Tooltip>'Show the phase magnitude image, |CoM| φ'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowColorWheelWindow'>
@@ -855,7 +858,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'ColorWheel'</Tag>
                                                                                         <Text>'Wheel'</Text>
-                                                                                        <Tooltip>'Show Color Wheel for Phase Vector Field Direction'</Tooltip>
+                                                                                        <Tooltip>'Show the phase colour wheel'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowdCoMWindow'>
@@ -865,7 +868,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'dCoM'</Tag>
                                                                                         <Text>'dCoM'</Text>
-                                                                                        <Tooltip>'Show dCoM/dDPC Image'</Tooltip>
+                                                                                        <Tooltip>'Show the differential centre of mass (dCoM)'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                     <StateButton name='ShowiCoMWindow'>
@@ -875,7 +878,7 @@
                                                                                         </Layout>
                                                                                         <Tag>'iCoM'</Tag>
                                                                                         <Text>'iCoM'</Text>
-                                                                                        <Tooltip>'Show iCoM/iDPC Image'</Tooltip>
+                                                                                        <Tooltip>'Show the integrated centre of mass (iCoM)'</Tooltip>
                                                                                         <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                                     </StateButton>
                                                                                 </Children>
@@ -899,7 +902,7 @@
                                                                                             <Row>1</Row>
                                                                                         </Layout>
                                                                                         <Text>''</Text>
-                                                                                        <Tooltip>'Change Vector Field color'</Tooltip>
+                                                                                        <Tooltip>'Colour of the vector-field arrows'</Tooltip>
                                                                                     </Button>
                                                                                     <DropDown name='DisplayVectorField' label='DispVecFieldLabel'>
                                                                                         <Items>{'None', '1:1', '1:2', '1:4', '1:8', '1:16'}</Items>
@@ -930,7 +933,7 @@
                                                                                 </Layout>
                                                                                 <Tag>'RealMask'</Tag>
                                                                                 <Text>'Mask'</Text>
-                                                                                <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                                                <Tooltip>'Show the real-space mask window'</Tooltip>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowRealWindow'>
@@ -940,7 +943,7 @@
                                                                                 </Layout>
                                                                                 <Tag>'Real'</Tag>
                                                                                 <Text>'Image'</Text>
-                                                                                <Tooltip>'Show Real-space Image'</Tooltip>
+                                                                                <Tooltip>'Show the real-space image window'</Tooltip>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionMaskWindow2'>
@@ -951,7 +954,7 @@
                                                                                 </Layout>
                                                                                 <Tag>'DiffractionMask'</Tag>
                                                                                 <Text>'Mask'</Text>
-                                                                                <Tooltip>'Show Diffraction Mask'</Tooltip>
+                                                                                <Tooltip>'Show the diffraction mask window'</Tooltip>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                             <StateButton name='ShowDiffractionWindow'>
@@ -961,7 +964,7 @@
                                                                                 </Layout>
                                                                                 <Tag>'Diffraction'</Tag>
                                                                                 <Text>'Pattern'</Text>
-                                                                                <Tooltip>'Show Diffraction Pattern'</Tooltip>
+                                                                                <Tooltip>'Show the diffraction pattern window'</Tooltip>
                                                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                                                             </StateButton>
                                                                         </Children>
@@ -977,7 +980,7 @@
                                                                     <Row>2</Row>
                                                                 </Layout>
                                                                 <Title>'iCoM / dCoM bandpass filter'</Title>
-                                                                <Tooltip>'Apply a bandpass, lowpass, or highpass filter. Units are in pixels applied in fourier space.'</Tooltip>
+                                                                <Tooltip>'Bandpass, lowpass or highpass filter for iCoM/dCoM (iDPC/dDPC): spatial frequencies kept, in pixels of the scan''s Fourier transform, 1/Å or mrad.'</Tooltip>
                                                                 <Children>
                                                                     <GridLayout name='BandpassFilterGrid'>
                                                                         <ColumnSpacing>4</ColumnSpacing>
@@ -993,7 +996,7 @@
                                                                                     <Column>3</Column>
                                                                                     <Row>2</Row>
                                                                                 </Layout>
-                                                                                <Tooltip>'Units of the filter: pixels of the scan''s Fourier transform (one cycle per scan width), 1/Å or mrad (both need a calibrated scan step; mrad also the accelerating voltage)'</Tooltip>
+                                                                                <Tooltip>'Units of the filter: pixels of the scan''s Fourier transform, 1/Å or mrad (both need a calibrated scan step; mrad also the accelerating voltage)'</Tooltip>
                                                                                 <Value>'px'</Value>
                                                                                 <ValueChangedFcn>first_moment</ValueChangedFcn>
                                                                             </DropDown>
@@ -1004,6 +1007,7 @@
                                                                                 </Layout>
                                                                                 <Limits>[0 100]</Limits>
                                                                                 <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                <Tooltip>'Lowest spatial frequency kept (in the units chosen beside)'</Tooltip>
                                                                                 <ValueChangedFcn>first_moment</ValueChangedFcn>
                                                                                 <ValueChangingFcn>first_moment</ValueChangingFcn>
                                                                                 <ValueDisplayFormat>'%d px'</ValueDisplayFormat>
@@ -1015,6 +1019,7 @@
                                                                                 </Layout>
                                                                                 <Limits>[0 100]</Limits>
                                                                                 <RoundFractionalValues>'on'</RoundFractionalValues>
+                                                                                <Tooltip>'Highest spatial frequency kept (in the units chosen beside)'</Tooltip>
                                                                                 <Value>100</Value>
                                                                                 <ValueChangedFcn>first_moment</ValueChangedFcn>
                                                                                 <ValueChangingFcn>first_moment</ValueChangingFcn>
@@ -1027,6 +1032,7 @@
                                                                                 </Layout>
                                                                                 <MajorTicks>[]</MajorTicks>
                                                                                 <MinorTicks>[0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 60 62 64 66 68 70 72 74 76 78 80 82 84 86 88 90 92 94 96 98 100]</MinorTicks>
+                                                                                <Tooltip>'Bandpass, lowpass or highpass filter for iCoM/dCoM (iDPC/dDPC): spatial frequencies kept, in pixels of the scan''s Fourier transform, 1/Å or mrad.'</Tooltip>
                                                                                 <ValueChangedFcn>first_moment</ValueChangedFcn>
                                                                                 <ValueChangingFcn>first_moment</ValueChangingFcn>
                                                                             </RangeSlider>
@@ -1147,7 +1153,7 @@
                                                     <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Tooltip>{'• MATLAB syntax, limited to operators, indexing, [ ] and common functions (abs, sqrt, max, sum, rot90, circshift, ...; see the documentation).'; '• The X/Y dimensions (in images) are corresponding to the 1st/2nd dimensions (Rows/Columns) of arrays, respectively.'}</Tooltip>
+                                                <Tooltip>{'• MATLAB syntax and functions are used (evaluated safely, not by eval).'; '• Masks are referred to by their IDs (A, B, …, AA, …).'; '• The X/Y dimensions of the images correspond to the 1st/2nd dimensions (rows/columns) of the arrays.'; '• Functions: abs sqrt exp log log2 log10 sin cos tan round floor ceil fix sign mod rem max min sum mean any all rot90 fliplr flipud circshift transpose double single logical not and or xor zeros ones numel size isnan isinf; constants pi eps Inf NaN true false.'}</Tooltip>
                                             </Image>
                                             <Label name='MathExample'>
                                                 <Interpreter>'html'</Interpreter>

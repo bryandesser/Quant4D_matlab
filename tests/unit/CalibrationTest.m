@@ -124,6 +124,54 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEmpty(c.scan);
             tc.verifyEmpty(c.detector);
         end
+
+        function sessionOfAnotherImportIsNotTheSame(tc)
+            % feedback 2026-12-22: Open Session imports again when the file was imported otherwise
+            loaded = struct("detector", [64 64], "scan", [32 32], "detector_part", [], ...
+                "scan_part", [], "sub_image", "", "axis_order", "kr");
+            tc.verifyTrue(quant4d.internal.sameImport(loaded, jsondecode(jsonencode(loaded))));
+            tc.verifyTrue(quant4d.internal.sameImport(loaded, struct("detector", [64; 64])));
+            part = loaded;
+            part.scan_part = struct("start", [0 0], "size", [16 16], "sampling", 1);
+            tc.verifyFalse(quant4d.internal.sameImport(loaded, part));
+            other = loaded;
+            other.detector = [128 128];
+            tc.verifyFalse(quant4d.internal.sameImport(loaded, other));
+        end
+
+        function savePathHasOneKindOfSeparator(tc)
+            % feedback 2026-12-22: "C:/data/run1\" showed in the Save window
+            s = filesep;
+            tc.verifyEqual(quant4d.internal.cleanPath("C:/data/run1\"), "C:" + s + "data" + s + "run1");
+            tc.verifyEqual(quant4d.internal.cleanPath("/home/me//data/"), s + "home" + s + "me" + s + "data");
+            tc.verifyEqual(quant4d.internal.cleanPath("C:\"), "C:" + s);
+            tc.verifyEqual(quant4d.internal.cleanPath(""), "");
+        end
+
+        function ringStepDividesTheBeamRadius(tc)
+            % feedback 2026-12-22: a whole number of annular steps out to the beam's edge
+            w = quant4d.internal.fitRingStep(1.37, 10.4);
+            tc.verifyEqual(10.4/w, round(10.4/w), "AbsTol", 1e-9);
+            tc.verifyEqual(round(10.4/w), 8);
+            tc.verifyEqual(quant4d.internal.fitRingStep(20, 3), 3);         % at most the radius
+            tc.verifyEqual(quant4d.internal.fitRingStep(1.5, 0), 1.5);      % no beam yet: unchanged
+        end
+
+        function ringStepPrefersARoundStepDividingAlpha(tc)
+            % feedback 2026-12-23: alpha = 12.5 px * 0.8 mrad/px = 10 mrad
+            mrad = @(asked) 0.8*quant4d.internal.fitRingStep(asked/0.8, 12.5, 0.8);
+            tc.verifyEqual(mrad(0.3), 0.25, "AbsTol", 1e-12);
+            tc.verifyEqual(mrad(0.5), 0.5, "AbsTol", 1e-12);
+            tc.verifyEqual(mrad(0.1), 0.1, "AbsTol", 1e-12);
+            % feedback 2026-12-23: alpha = 12 mrad from a rounded scale (12/7 and 0.429 before)
+            tc.verifyEqual(1.6282*quant4d.internal.fitRingStep(1, 7.37, 1.6282), 2, "RelTol", 5e-3);
+            tc.verifyEqual(0.4349*quant4d.internal.fitRingStep(1, 27.59, 0.4349), 0.5, "RelTol", 5e-3);
+            % alpha = 12.37 mrad: only 0.01 divides it, too fine: radius/n
+            tc.verifyEqual(quant4d.internal.fitRingStep(1, 40, 0.3093), 1, "AbsTol", 1e-12);
+            % alpha = 9.855.. mrad: no round step fits, radius/n
+            w = quant4d.internal.fitRingStep(0.3/0.7371, 13.37, 0.7371);
+            tc.verifyEqual(13.37/w, round(13.37/w), "AbsTol", 1e-9);
+        end
     end
 
     methods (Static)

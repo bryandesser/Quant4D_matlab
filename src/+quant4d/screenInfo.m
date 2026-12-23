@@ -14,6 +14,7 @@ function info = screenInfo()
 %     info (struct) : fields screen_size, monitor_positions, screen_pixel_scale,
 %         title_height, menu_height, decor_height, decor_width and screen_avail
 %         ([left bottom width height] of the main screen excluding the taskbar),
+%         work_areas (the same for every monitor, one row per row of monitor_positions),
 %         plus source ("java", "dotnet" or "default")
 
 info.screen_size = get(groot, 'ScreenSize');
@@ -28,26 +29,32 @@ info.decor_width = 16;
 info.screen_avail = info.screen_size;
 info.source = "default";
 
+info.work_areas = zeros(0, 4);
+
+done = false;
 if ispc
     try
         info = fromDotNet(info);
-        return
+        done = true;
     catch
     end
 end
-if usejava('awt')
+if ~done && usejava('awt')
     try
         info = fromJava(info);
-        return
+        done = true;
     catch
     end
 end
-if ismac
+if ~done && ismac
     % Menu bar at the top; the Dock is ignored
     info.title_height = 28;
     info.decor_height = 28;
     info.decor_width = 0;
     info.screen_avail = [1 1 info.screen_size(3) info.screen_size(4) - 25];
+end
+if size(info.work_areas, 1) ~= size(info.monitor_positions, 1)
+    info.work_areas = quant4d.internal.monitorWorkAreas(info.monitor_positions, info.screen_avail);
 end
 end
 
@@ -88,4 +95,30 @@ bottom = double((b.Y + b.Height) - (a.Y + a.Height));
 info.screen_avail = [[left bottom] * scale + 1, [double(a.Width) double(a.Height)] * scale];
 info.screen_pixel_scale = scale;
 info.source = "dotnet";
+% every monitor's work area, in MATLAB's coordinates (from the primary's bottom left), in the
+% order of MonitorPositions (matched by their rectangles)
+try
+    screens = System.Windows.Forms.Screen.AllScreens;
+    n = double(screens.Length);
+    bounds = zeros(n, 4);
+    works = zeros(n, 4);
+    toMatlab = @(r) [double(r.X - b.X) * scale + 1, ...
+        double((b.Y + b.Height) - (r.Y + r.Height)) * scale + 1, ...
+        double(r.Width) * scale, double(r.Height) * scale];
+    for k = 1:n
+        s = screens.Get(k - 1);
+        bounds(k, :) = toMatlab(s.Bounds);
+        works(k, :) = toMatlab(s.WorkingArea);
+    end
+    monitors = info.monitor_positions;
+    areas = zeros(size(monitors, 1), 4);
+    for k = 1:size(monitors, 1)
+        [~, j] = min(sum(abs(bounds - monitors(k, :)), 2));
+        % in MonitorPositions' rectangle, inset as .NET reports for that screen
+        inset = works(j, :) - bounds(j, :);
+        areas(k, :) = monitors(k, :) + inset;
+    end
+    info.work_areas = areas;
+catch
+end
 end

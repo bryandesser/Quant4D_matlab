@@ -25,6 +25,8 @@ In MATLAB, change to the repository root. Running `buildtool` adds the folders i
 
 The app uses App Designer's plain-text format. Each window is a pair of files (`Quant4D.m` with `Quant4D.xml`, and the same for Settings, Import and Export); keep each pair together. Numerical functions and file readers live in `src/+quant4d/`.
 
+App Designer keeps only the blocks it knows in a window's `.m` file: the properties blocks, the `methods (Access = public)` block before the callbacks, the callbacks block and the App creation block. Put new methods in the public block before the callbacks, and helper functions in `src/+quant4d/+internal/`. Do not add another `methods` block after the callbacks, or a local function after the `classdef`. App Designer drops them, and the app then fails at startup with "Unrecognized function or variable". `tests/unit/AppFileLayoutTest.m` checks this.
+
 ## Making a change
 
 1. Branch from `master`, for example `fix/com-rotation` or `feature/new-reader`.

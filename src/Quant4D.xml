@@ -14,6 +14,9 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Import Data'</Text>
                     </Menu>
+                    <Menu name='OpenRecentMenu'>
+                        <Text>'Open Recent'</Text>
+                    </Menu>
                     <Menu name='SwapDatasetMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Swap Dataset'</Text>
@@ -37,6 +40,18 @@
                             </Menu>
                         </Children>
                     </Menu>
+                    <Menu name='OpenSessionMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Open Session'</Text>
+                        <Tooltip>'Open a saved analysis (.q4d.json), importing its dataset if needed'</Tooltip>
+                    </Menu>
+                    <Menu name='SaveSessionMenu'>
+                        <Text>'Save Session'</Text>
+                        <Tooltip>'Save the analysis (calibration, detectors, masks, ROI, display, windows) and where its dataset is'</Tooltip>
+                    </Menu>
+                    <Menu name='RestoreAutosaveMenu'>
+                        <Text>'Restore Autosaved Session'</Text>
+                    </Menu>
                     <Menu name='SaveImagesMenu'>
                         <Accelerator>'S'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -53,6 +68,23 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Quit'</Text>
+                    </Menu>
+                </Children>
+            </Menu>
+            <Menu name='EditMenu'>
+                <Text>'Edit'</Text>
+                <Children>
+                    <Menu name='UndoMenu'>
+                        <Accelerator>'Z'</Accelerator>
+                        <Enable>'off'</Enable>
+                        <Text>'Undo'</Text>
+                        <Tooltip>'Detector, calibration and ROI settings (not display settings or windows)'</Tooltip>
+                    </Menu>
+                    <Menu name='RedoMenu'>
+                        <Accelerator>'Y'</Accelerator>
+                        <Enable>'off'</Enable>
+                        <Text>'Redo (Ctrl+Shift+Z)'</Text>
+                        <Tooltip>'Detector, calibration and ROI settings (not display settings or windows)'</Tooltip>
                     </Menu>
                 </Children>
             </Menu>
@@ -76,16 +108,19 @@
                                 <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                                 <Tag>'2'</Tag>
                                 <Text>'Active'</Text>
+                                <Tooltip>'Recalculate on every change, including during a drag.'</Tooltip>
                             </Menu>
                             <Menu name='CalculationReducedMenu'>
                                 <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                                 <Tag>'1'</Tag>
                                 <Text>'Reduced'</Text>
+                                <Tooltip>'Recalculate when a change is finished.'</Tooltip>
                             </Menu>
                             <Menu name='CalculationPassiveMenu'>
                                 <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                                 <Tag>'0'</Tag>
                                 <Text>'Passive'</Text>
+                                <Tooltip>'Recalculate with Update Images or when the detector mode changes.'</Tooltip>
                             </Menu>
                         </Children>
                     </Menu>
@@ -203,7 +238,6 @@
                         </Children>
                     </Menu>
                     <Menu name='CustomApertureMathsMenu'>
-                        <Accelerator>'M'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Custom Aperture Maths'</Text>
@@ -214,8 +248,12 @@
                         <Separator>'on'</Separator>
                         <Text>'Update All Images'</Text>
                     </Menu>
+                    <Menu name='LayoutsMenu'>
+                        <Separator>'on'</Separator>
+                        <Text>'Layouts'</Text>
+                    </Menu>
                     <Menu name='ShowAllImagesMenu'>
-                        <Accelerator>'A'</Accelerator>
+                        <Accelerator>'U'</Accelerator>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Separator>'on'</Separator>
                         <Text>'Show All Images'</Text>
@@ -234,6 +272,9 @@
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
                         <Text>'Quant4D Help'</Text>
                         <Tooltip>'F1'</Tooltip>
+                    </Menu>
+                    <Menu name='KeyboardShortcutsMenu'>
+                        <Text>'Keyboard Shortcuts (Ctrl+/)'</Text>
                     </Menu>
                     <Menu name='AboutQuant4DMenu'>
                         <MenuSelectedFcn>main_menu_selected</MenuSelectedFcn>
@@ -313,7 +354,7 @@
                                                                     <Column>3</Column>
                                                                     <Row>3</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Bottom right scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X , Y]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_X2_Y'>
                                                                 <AltText>'Bottom center scan position'</AltText>
@@ -323,7 +364,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>3</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Bottom center scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X/2 , Y ]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_1_Y'>
                                                                 <AltText>'Bottom left scan position'</AltText>
@@ -333,7 +374,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>3</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Bottom left scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ 1 , Y ]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_X_Y2'>
                                                                 <AltText>'Middle right scan position'</AltText>
@@ -343,7 +384,7 @@
                                                                     <Column>3</Column>
                                                                     <Row>2</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Middle right scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X , Y/2]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_X2_Y2'>
                                                                 <AltText>'Center scan position'</AltText>
@@ -353,7 +394,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>2</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Center scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X/2, Y/2 ]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_1_Y2'>
                                                                 <AltText>'Middle left scan position'</AltText>
@@ -363,7 +404,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>2</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Middle left scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ 1 , Y/2]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_X_1'>
                                                                 <AltText>'Top right scan position'</AltText>
@@ -373,7 +414,7 @@
                                                                     <Column>3</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Top right scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X , 1 ]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_X2_1'>
                                                                 <AltText>'Top center scan position'</AltText>
@@ -383,7 +424,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Top center scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ X/2 , 1 ]'</Tooltip>
                                                             </Image>
                                                             <Image name='PreviewFrame_1_1'>
                                                                 <AltText>'Top left scan position'</AltText>
@@ -393,7 +434,7 @@
                                                                     <Column>1</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Top left scan position'</Tooltip>
+                                                                <Tooltip>'Preview the frame at [ 1 , 1 ]'</Tooltip>
                                                             </Image>
                                                         </Children>
                                                     </GridLayout>
@@ -594,6 +635,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Auto align'</Text>
+                                                                <Tooltip>'Find the transmitted beam automatically.  If it picks the wrong disk, double-click the right one on the diffraction pattern.'</Tooltip>
                                                             </Button>
                                                             <Button name='TBCrossAlign'>
                                                                 <ButtonPushedFcn>transmitted_beam_callbacks</ButtonPushedFcn>
@@ -602,7 +644,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Cross align'</Text>
-                                                                <Tooltip>'Align transmitted beam location as the crossing point of two lines'</Tooltip>
+                                                                <Tooltip>'Beam centre at the crossing of two lines: drag their end points onto two Kikuchi lines (drag a line to move it).  Push OK when finished.'</Tooltip>
                                                             </Button>
                                                             <Image name='AlignmentHelpIcon'>
                                                                 <ImageSource>'help.svg'</ImageSource>
@@ -610,7 +652,7 @@
                                                                     <Column>4</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>{'1. Set "Convergence Angle"'; '2. Align the transmitted beam''s X/Y location'; '3. Switch from "Alignment" to another mode'}</Tooltip>
+                                                                <Tooltip>{'1. Set "Convergence angle"'; '2. Align the transmitted beam''s X/Y location'; '3. Switch from "Alignment" to another mode'}</Tooltip>
                                                             </Image>
                                                         </Children>
                                                     </GridLayout>
@@ -652,7 +694,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Limits>[1e-05 Inf]</Limits>
-                                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
+                                                                <Tooltip>'Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly); a round step (0.1, 0.25, 0.5 mrad, ...) is preferred when one divides α. Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.'</Tooltip>
                                                                 <Value>0.5</Value>
                                                                 <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
                                                                 <ValueDisplayFormat>'%.3f mrad'</ValueDisplayFormat>
@@ -664,7 +706,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Annular integration step'</Text>
-                                                                <Tooltip>'Set fine/coarse step size for annular integration (in mrad). Defaults to a maximum of 250 steps, but can be made arbitrarily large at the expense of computational and memory resources. '</Tooltip>
+                                                                <Tooltip>'Step size of the annular integration (mrad), rounded so a whole number of steps fits the transmitted beam (an annulus can then be set to α exactly); a round step (0.1, 0.25, 0.5 mrad, ...) is preferred when one divides α. Defaults to a maximum of 250 steps out to the farthest corner; finer steps cost computation time and memory.'</Tooltip>
                                                                 <WordWrap>'on'</WordWrap>
                                                             </Label>
                                                         </Children>
@@ -845,6 +887,7 @@
                                                         <MajorTicks>[]</MajorTicks>
                                                         <MinorTicks>[]</MinorTicks>
                                                         <Tag>'ScanDir'</Tag>
+                                                        <Tooltip>'Scanning direction (unlock to change it by hand)'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
                                                     </Slider>
@@ -856,7 +899,7 @@
                                                         </Layout>
                                                         <Tag>'ScanDir'</Tag>
                                                         <Text>''</Text>
-                                                        <Tooltip>'Flip Scan Y Direction'</Tooltip>
+                                                        <Tooltip>'Flip the scan''s Y direction relative to the detector'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                     <Spinner name='ScanDirectionSpinner'>
@@ -867,6 +910,7 @@
                                                         <Limits>[-180 180]</Limits>
                                                         <Step>4</Step>
                                                         <Tag>'ScanDir'</Tag>
+                                                        <Tooltip>'Scanning direction (unlock to change it by hand)'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                         <ValueChangingFcn>annular_detector_callbacks</ValueChangingFcn>
                                                         <ValueDisplayFormat>'%.2f°'</ValueDisplayFormat>
@@ -886,6 +930,7 @@
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'Auto'</Text>
+                                                        <Tooltip>'Estimate the scan direction (and Y flip) automatically by minimising the curl of the CoM/DPC field'</Tooltip>
                                                     </Button>
                                                     <StateButton name='ScanDirectionLock'>
                                                         <Icon>'lock.svg'</Icon>
@@ -895,6 +940,7 @@
                                                         </Layout>
                                                         <Tag>'ScanDir'</Tag>
                                                         <Text>''</Text>
+                                                        <Tooltip>'Unlock to set the scanning direction by hand (Auto finds it from the data)'</Tooltip>
                                                         <ValueChangedFcn>annular_detector_callbacks</ValueChangedFcn>
                                                     </StateButton>
                                                 </Children>
@@ -1034,6 +1080,7 @@
                                                                 <Limits>[-180 180]</Limits>
                                                                 <MajorTicks>[]</MajorTicks>
                                                                 <MinorTicks>[-180 -174 -168 -162 -156 -150 -144 -138 -132 -126 -120 -114 -108 -102 -96 -90 -84 -78 -72 -66 -60 -54 -48 -42 -36 -30 -24 -18 -12 -6 0 6 12 18 24 30 36 42 48 54 60 66 72 78 84 90 96 102 108 114 120 126 132 138 144 150 156 162 168 174 180]</MinorTicks>
+                                                                <Tooltip>'Angle of the mirror line through the beam centre (available when Mirror is on)'</Tooltip>
                                                                 <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
                                                                 <ValueChangingFcn>virtual_aperture_callbacks</ValueChangingFcn>
                                                             </Slider>
@@ -1044,6 +1091,7 @@
                                                                 </Layout>
                                                                 <Limits>[-180 180]</Limits>
                                                                 <Step>4</Step>
+                                                                <Tooltip>'Angle of the mirror line through the beam centre (available when Mirror is on)'</Tooltip>
                                                                 <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
                                                                 <ValueChangingFcn>virtual_aperture_callbacks</ValueChangingFcn>
                                                                 <ValueDisplayFormat>'%.2f°'</ValueDisplayFormat>
@@ -1063,7 +1111,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Mirrored'</Tooltip>
+                                                                <Tooltip>'Add a mirror image of the apertures, reflected through the mirror line'</Tooltip>
                                                                 <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                         </Children>
@@ -1124,7 +1172,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Invert virtual aperture mask'</Tooltip>
+                                                                <Tooltip>'Invert the aperture: use everything outside it (virtual dark field)'</Tooltip>
                                                                 <ValueChangedFcn>virtual_aperture_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <Button name='VirtualApertureRotateCW'>
@@ -1135,6 +1183,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
+                                                                <Tooltip>'Rotate the aperture clockwise by the step'</Tooltip>
                                                             </Button>
                                                             <DropDown name='VirtualApertureRotationStep'>
                                                                 <Items>{'90°', '60°', '45°', '30°', '22.5°', '10°', '5°', '2°', '1°', '0.5°', '0.25°'}</Items>
@@ -1154,6 +1203,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
+                                                                <Tooltip>'Rotate the aperture anticlockwise by the step'</Tooltip>
                                                             </Button>
                                                             <Button name='VirtualApertureReset'>
                                                                 <ButtonPushedFcn>virtual_aperture_callbacks</ButtonPushedFcn>
@@ -1163,7 +1213,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Home'</Tooltip>
+                                                                <Tooltip>'Put the aperture back on the transmitted beam, with its radius'</Tooltip>
                                                             </Button>
                                                         </Children>
                                                     </GridLayout>
@@ -1308,7 +1358,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Display diffraction coordinates with a Cartesian or polar system'</Tooltip>
+                                                                <Tooltip>'Show the selected mask''s coordinates as polar (ρ, θ) or Cartesian (x, y)'</Tooltip>
                                                                 <Value>'Polar'</Value>
                                                                 <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
                                                             </DropDown>
@@ -1318,7 +1368,7 @@
                                                                     <Column>3</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Display diffraction coordinates as absolute positions or relative to the transmitted beam'</Tooltip>
+                                                                <Tooltip>'Measure coordinates from the transmitted beam (Relative) or the pattern''s corner (Absolute)'</Tooltip>
                                                                 <Value>'Relative'</Value>
                                                                 <ValueChangedFcn>detector_coordinates_callbacks</ValueChangedFcn>
                                                             </DropDown>
@@ -1354,7 +1404,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Rotate mask'</Tooltip>
+                                                                <Tooltip>'Rotate clockwise'</Tooltip>
                                                             </Button>
                                                             <Button name='CustomDetectorRotateCCW'>
                                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1364,7 +1414,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Rotate mask'</Tooltip>
+                                                                <Tooltip>'Rotate anticlockwise'</Tooltip>
                                                             </Button>
                                                             <DropDown name='CustomDetectorRotationStep'>
                                                                 <Items>{'180°', '90°', '60°', '45°', '30°', '22.5°', '10°', '5°', '2°', '1°', '0.5°', '0.25°'}</Items>
@@ -1382,7 +1432,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>{'Combine different regions in mask as:'; 'Union, e.g. A = A1 ∪ A2 ∪ A3;'; 'Intersection, e.g. A = A1 ∩ A2 ∩ A3;'; 'Additive, e.g. A = A1 + A2 + A3.'}</Tooltip>
+                                                                <Tooltip>{'Combine the regions of the selected mask (its apertures, or a mask and its mirror) as:'; 'Union: A = A1 ∪ A2 ∪ A3'; 'Intersection: A = A1 ∩ A2 ∩ A3'; 'Additive: A = A1 + A2 + A3'}</Tooltip>
                                                                 <Value>'Union'</Value>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </DropDown>
@@ -1413,6 +1463,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
+                                                                <Tooltip>'Flip across the horizontal axis (y → -y)'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <StateButton name='CustomDetectorFlipVertical'>
@@ -1422,6 +1473,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
+                                                                <Tooltip>'Flip across the vertical axis (x → -x)'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <StateButton name='CustomDetectorTranspose'>
@@ -1431,6 +1483,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
+                                                                <Tooltip>'Transpose (x, y → y, x)'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <StateButton name='CustomDetectorMirror'>
@@ -1440,7 +1493,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Mirrored'</Tooltip>
+                                                                <Tooltip>'Mirror through the centre axis (the beam centre unless moved)'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <StateButton name='CustomDetectorAxis'>
@@ -1450,7 +1503,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Free the centre axis: drag the point that appears to move the mask''s centre (mirror centre, grid origin, band-pass centre, wedge apex) off the beam centre; right-click the point to reset it to the beam centre. Press again to lock it there.'</Tooltip>
+                                                                <Tooltip>'Free the centre axis: drag the point that appears to move the mask''s centre (mirror centre, grid origin, band-pass centre, wedge apex) off the beam centre; right-click the point to reset it to the beam centre.  Untick to lock it there.'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <StateButton name='CustomDetectorInvert'>
@@ -1460,7 +1513,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Invert mask'</Tooltip>
+                                                                <Tooltip>'Invert the mask'</Tooltip>
                                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                                             </StateButton>
                                                             <Button name='CustomDetectorColor'>
@@ -1471,7 +1524,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>''</Text>
-                                                                <Tooltip>'Change color of current mask display'</Tooltip>
+                                                                <Tooltip>'Mask colour'</Tooltip>
                                                             </Button>
                                                         </Children>
                                                     </GridLayout>
@@ -1511,7 +1564,7 @@
                                                     <Column>4</Column>
                                                     <Row>1</Row>
                                                 </Layout>
-                                                <Tooltip>{'Combine different custom masks as:'; 'Union, e.g. Final = A ∪ B ∪ C;'; 'Intersection, e.g. Final = A ∩ B ∩ C;'; 'Additive, e.g. Final = A*WtA + B*WtB + C*WtC;'; 'Current-only, i.e. only the selected mask.'; 'Zero-weighted masks are always ignored. Weightings have no effect in Union and Intersection. Weightings are applied unnormalised in Additive and Current-only.'}</Tooltip>
+                                                <Tooltip>{'Combine the masks as:'; 'Union: A ∪ B ∪ C'; 'Intersection: A ∩ B ∩ C'; 'Additive: A·wA + B·wB + C·wC'; 'Current Only: the selected mask alone'; 'Color Mix: each mask''s image in its colour'; 'Masks of weight 0 are left out. Weights do nothing in Union and Intersection, and are not normalised in Additive and Current Only.'}</Tooltip>
                                                 <Value>'Color Mix'</Value>
                                                 <ValueChangedFcn>custom_detector_callbacks</ValueChangedFcn>
                                             </DropDown>
@@ -1531,7 +1584,7 @@
                                                 </Layout>
                                                 <Tag>'DiffractionMask'</Tag>
                                                 <Text>''</Text>
-                                                <Tooltip>'Show Diffraction Mask Image'</Tooltip>
+                                                <Tooltip>'Show / hide the diffraction mask'</Tooltip>
                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                             </StateButton>
                                         </Children>
@@ -1556,7 +1609,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add grid mask without including transmitted beam'</Tooltip>
+                                                <Tooltip>'New grid of apertures without the transmitted beam (every 2nd lattice site)'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewMath'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1566,7 +1619,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add mask from formula'</Tooltip>
+                                                <Tooltip>'Mask from a formula over other masks'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewFromFile'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1576,7 +1629,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add mask from file'</Tooltip>
+                                                <Tooltip>'Mask from an image file'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewPolygon'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1586,7 +1639,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add polygon mask'</Tooltip>
+                                                <Tooltip>'Draw a polygon mask: click its vertices on the diffraction pattern, then the first again to close it (Esc cancels)'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewWedge'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1596,7 +1649,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add wedge mask'</Tooltip>
+                                                <Tooltip>'New wedge'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewBandpass'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1606,7 +1659,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add bandpass mask'</Tooltip>
+                                                <Tooltip>'New band-pass (ring)'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewGrid'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1616,7 +1669,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add grid mask'</Tooltip>
+                                                <Tooltip>'New grid of apertures'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorNewCircle'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1626,7 +1679,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Add circular mask'</Tooltip>
+                                                <Tooltip>'New circular aperture'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorDuplicateMask'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1636,7 +1689,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Duplicate selected mask'</Tooltip>
+                                                <Tooltip>'Duplicate the selected mask (new ID, same settings)'</Tooltip>
                                             </Button>
                                             <Button name='CustomDetectorDeleteMask'>
                                                 <ButtonPushedFcn>custom_detector_callbacks</ButtonPushedFcn>
@@ -1647,7 +1700,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Delete selected mask'</Tooltip>
+                                                <Tooltip>'Delete the selected mask'</Tooltip>
                                             </Button>
                                         </Children>
                                     </GridLayout>
@@ -1711,6 +1764,7 @@
                                                     <Column>2</Column>
                                                     <Row>1</Row>
                                                 </Layout>
+                                                <Tooltip>{'The real-space region whose diffraction patterns are combined:'; 'Full Image: every scan position'; 'Point: one position (x, y)'; 'Ellipse: axis 1, axis 2 and angle; Rectangle: height, width and angle'; 'Draw Polygon: click its vertices on the real-space image'; 'From File: a mask image'}</Tooltip>
                                                 <Value>'full'</Value>
                                                 <ValueChangedFcn>realspace_ROI_callbacks</ValueChangedFcn>
                                             </DropDown>
@@ -1826,7 +1880,7 @@
                                                             <Row>1</Row>
                                                         </Layout>
                                                         <Text>'No scan step: set one…'</Text>
-                                                        <Tooltip>'Opens Settings > Windows > Real-space at the scan step'</Tooltip>
+                                                        <Tooltip>'Opens Settings &gt; Windows &gt; Real-space at the scan step'</Tooltip>
                                                     </Button>
                                                     <Label name='RealROICenterXLabel'>
                                                         <Layout>
@@ -1941,7 +1995,7 @@
                                                 </Layout>
                                                 <Tag>'RealMask'</Tag>
                                                 <Text>''</Text>
-                                                <Tooltip>'Show Real-space Mask'</Tooltip>
+                                                <Tooltip>'Show / hide the real-space mask'</Tooltip>
                                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                                             </StateButton>
                                             <StateButton name='RealROIInvert'>
@@ -1951,7 +2005,7 @@
                                                     <Row>1</Row>
                                                 </Layout>
                                                 <Text>''</Text>
-                                                <Tooltip>'Invert real-space mask'</Tooltip>
+                                                <Tooltip>'Invert the real-space ROI: use everything outside it'</Tooltip>
                                                 <ValueChangedFcn>realspace_ROI_callbacks</ValueChangedFcn>
                                             </StateButton>
                                         </Children>
@@ -1995,6 +2049,7 @@
                                     <Row>4</Row>
                                 </Layout>
                                 <Text>'Import data'</Text>
+                                <Tooltip>'Open the Import window (Ctrl+O)'</Tooltip>
                             </Button>
                         </Children>
                     </GridLayout>
@@ -2033,7 +2088,7 @@
                                 </Layout>
                                 <Tag>'Settings'</Tag>
                                 <Text>''</Text>
-                                <Tooltip>'Show Detector Controls'</Tooltip>
+                                <Tooltip>'Preferences'</Tooltip>
                                 <ValueChangedFcn>show_window</ValueChangedFcn>
                             </StateButton>
                             <Button name='UpdateImages'>
@@ -2044,7 +2099,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Update Images (F5)'</Tooltip>
+                                <Tooltip>'Update All Images (Ctrl+R)'</Tooltip>
                             </Button>
                             <Button name='AutoSaveImage'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
@@ -2055,7 +2110,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Auto-save images (Ctrl+Shift+S)'</Tooltip>
+                                <Tooltip>'Auto Save Images (Ctrl+Shift+S)'</Tooltip>
                             </Button>
                             <Button name='ShowSaveWindow'>
                                 <ButtonPushedFcn>save_callbacks</ButtonPushedFcn>
@@ -2066,7 +2121,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Open the Saving/Export window'</Tooltip>
+                                <Tooltip>'Save Images (Ctrl+S)'</Tooltip>
                             </Button>
                             <Button name='ShowImportWindow'>
                                 <ButtonPushedFcn>import_callbacks</ButtonPushedFcn>
@@ -2077,7 +2132,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Import Data'</Tooltip>
+                                <Tooltip>'Import Data (Ctrl+O)'</Tooltip>
                             </Button>
                             <DropDown name='Mode'>
                                 <Items>{'Import Preview', 'Alignment', 'Annular', 'Center of Mass', 'Segmented (DPC)', 'Virtual Aperture', 'Custom Detectors'}</Items>
@@ -2086,7 +2141,7 @@
                                     <Column>11</Column>
                                     <Row>1</Row>
                                 </Layout>
-                                <Tooltip>'Diffraction Detector Mode'</Tooltip>
+                                <Tooltip>'Detector mode'</Tooltip>
                                 <Value>'Preview'</Value>
                                 <ValueChangedFcn>detector_mode_callbacks</ValueChangedFcn>
                                 <Visible>'off'</Visible>
@@ -2101,7 +2156,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>'Import Preview ▾'</Text>
-                                <Tooltip>'Select the diffraction detector mode'</Tooltip>
+                                <Tooltip>'Detector mode'</Tooltip>
                             </Button>
                             <Button name='BrightnessButton'>
                                 <ButtonPushedFcn>open_display_settings</ButtonPushedFcn>
@@ -2111,7 +2166,7 @@
                                     <Row>1</Row>
                                 </Layout>
                                 <Text>''</Text>
-                                <Tooltip>'Brightness and contrast'</Tooltip>
+                                <Tooltip>'Brightness and Contrast'</Tooltip>
                             </Button>
                         </Children>
                     </GridLayout>
@@ -2199,7 +2254,7 @@
         <Description>Features include: round, annular, segmented, center-of-mass, and virtual aperture detectors. Images can be formed very rapidly for quickly analyzing 4DSTEM datasets. Data can be loaded into physical memory, or as a memory-mapped file for systems with limited memory, or especially large datasets.</Description>
         <Name>Quant4D</Name>
         <Summary>This app is designed to allow for rapid manipulation of large experimental or simulated 4DSTEM datasets.</Summary>
-        <Version>3.5</Version>
+        <Version>3.6</Version>
     </AppDetails>
     <InternalData>
         <AppId>d57b8273-b982-4380-9360-c98aec3aa166</AppId>

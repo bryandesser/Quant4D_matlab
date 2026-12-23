@@ -102,7 +102,9 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.Alpha, app.Alpha.Value*1.25);
             tc.chooseMode("Annular");
             tc.verifyNotEqual(app.core.previous_values.annular_key, key);
-            tc.verifyEqual(app.AnnularStep.Value, step);
+            % the step follows the new alpha: a whole number of steps fits in it
+            steps = app.Alpha.Value/app.AnnularStep.Value;
+            tc.verifyEqual(steps, round(steps), "AbsTol", 0.01);
             tc.verifyRealMatchesMask(app.core.masks.annular);
         end
 
@@ -165,6 +167,20 @@ classdef DetectorModesTest < q4dtest.AppTestCase
                 tc.verifyEqual(string(tc.App.core.figures.(id).Visible), "on", id);
             end
             tc.verifyEqual(string(tc.App.core.figures.CoMPhMag.Visible), "off");
+        end
+
+        function autoCurlRunsFromAlignmentAfterAStateWithoutScanDirection(tc)
+            % feedback 2026-12-22: Alignment -> CoM did not run AutoCurl. A state without a scan
+            % direction (an undo, an autosave) no longer marks it as aligned.
+            tc.chooseMode("Alignment");
+            s = tc.App.capture_state("annular");
+            if isfield(s.annular, "scan_dir_deg")
+                s.annular = rmfield(s.annular, "scan_dir_deg");
+            end
+            tc.App.apply_state(s, "annular");
+            tc.verifyFalse(tc.App.core.common_parameters.scan_direction_initialized);
+            tc.chooseMode("Center of Mass");
+            tc.verifyTrue(tc.App.core.common_parameters.scan_direction_initialized);
         end
 
         function modeWindowsFollowTheUsersChoice(tc)

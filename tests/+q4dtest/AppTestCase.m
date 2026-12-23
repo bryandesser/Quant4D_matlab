@@ -42,10 +42,40 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             tc.TempDir = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
             tc.App = q4dtest.AppTestCase.newApp();
             tc.addTeardown(@q4dtest.AppTestCase.closeApp, tc.App);
+            % The app places its windows again 0.5 s and 2 s after the startup. In a test that is
+            % already moving or drawing windows, that redraw can start inside another: the likely
+            % cause of the CI job gui-1 hanging now and then (seen in SessionAppTest/
+            % defaultLayoutRestoresTheStartupArrangement, the first thing it does).
+            tc.waitForWindowPlacement();
+            tc.defaultExportChoices();
         end
     end
 
     methods
+        function defaultExportChoices(tc)
+            %DEFAULTEXPORTCHOICES  Annotated export as on a new installation. The app starts with
+            %   the choices remembered on this computer: with SVG or PDF remembered, the tests
+            %   that save a PNG found none. Setting Value here leaves the preferences alone.
+            e = tc.App.core.ExportApp;
+            e.AnnotFormat.Value = 'png';
+            e.OverlayScaleBar.Value = true;
+            e.OverlayWheel.Value = true;
+            e.OverlayInset.Value = false;
+            e.OverlayLabel.Value = false;
+            e.OverlayTemplate.Value = e.DefaultLabelTemplate;
+        end
+
+        function verifySaved(tc)
+            %VERIFYSAVED  No error was shown while saving images; a failure prints its message.
+            shown = q4dtest.dialogs("shown");
+            messages = strings(1, 0);
+            if ~isempty(shown)
+                messages = [shown.message];
+            end
+            failed = messages(contains(messages, "Saving images failed"));
+            tc.verifyEmpty(failed, strjoin(failed, newline));
+        end
+
         function showDebugMenu(tc)
             %SHOWDEBUGMENU  The Debug menu is hidden unless Quant4D(true) launched the app.
             tc.App.DebugMenu.Visible = "on";
@@ -214,6 +244,18 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
         function chooseMode(tc, label)
             %CHOOSEMODE  e.g. "Annular", "Center of Mass", "Segmented (DPC)".
             tc.uiChoose(tc.App.Mode, char(label));
+            drawnow
+        end
+
+        function waitForWindowPlacement(tc)
+            %WAITFORWINDOWPLACEMENT  Until the timers that place the windows again after they are
+            %   first drawn (startup, first show of Settings) have finished: they move windows, so
+            %   on a slow machine the state could change in the middle of a test.
+            limit = tic;
+            while ~isempty(timerfindall("Name", "Quant4D place windows")) && toc(limit) < 30
+                pause(0.1)
+            end
+            tc.assertEmpty(timerfindall("Name", "Quant4D place windows"), "windows still being placed");
             drawnow
         end
 

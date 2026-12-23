@@ -377,7 +377,7 @@
                                                                     <Row>1</Row>
                                                                 </Layout>
                                                                 <Text>'Swap dataset'</Text>
-                                                                <Tooltip>'Keep all current parameters/alignments/setups, and swap the already-imported dataset with another with exact (import) dimensions/datatype'</Tooltip>
+                                                                <Tooltip>'Import another dataset, keeping the current settings (available once a dataset is loaded)'</Tooltip>
                                                                 <ValueChangedFcn>import_box_input</ValueChangedFcn>
                                                             </CheckBox>
                                                             <DropDown name='GPU'>
@@ -386,7 +386,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>1</Row>
                                                                 </Layout>
-                                                                <Tooltip>'GPU acceleration'</Tooltip>
+                                                                <Tooltip>'GPU used for the calculations'</Tooltip>
                                                                 <Value>'GPU off'</Value>
                                                                 <ValueChangedFcn>import_box_input</ValueChangedFcn>
                                                             </DropDown>
@@ -613,7 +613,7 @@
                                                                             <Column>2</Column>
                                                                             <Row>1</Row>
                                                                         </Layout>
-                                                                        <Tooltip>'Units of the scan step; px means uncalibrated (one probe position of the file)'</Tooltip>
+                                                                        <Tooltip>'px: uncalibrated (one probe position of the file)'</Tooltip>
                                                                         <Value>'pixels'</Value>
                                                                         <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                     </DropDown>
@@ -646,7 +646,7 @@
                                                                     <Row>8</Row>
                                                                 </Layout>
                                                                 <Limits>[1 3000]</Limits>
-                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (Å⁻¹) with the relativistic electron wavelength'</Tooltip>
                                                                 <Value>300</Value>
                                                                 <ValueChangedFcn>calibration_callbacks</ValueChangedFcn>
                                                                 <ValueDisplayFormat>'%.1f kV'</ValueDisplayFormat>
@@ -658,7 +658,7 @@
                                                                     <Row>8</Row>
                                                                 </Layout>
                                                                 <Text>'Accelerating voltage'</Text>
-                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (1/Å) with the relativistic electron wavelength'</Tooltip>
+                                                                <Tooltip>'Beam energy, used to convert between scattering angle (mrad) and spatial frequency (Å⁻¹) with the relativistic electron wavelength'</Tooltip>
                                                             </Label>
                                                             <DropDown name='ImportAxisOrder' label='AxisOrderingLabel'>
                                                                 <Items>{'(kₓ kᵧ rₓ rᵧ)', '(kᵧ kₓ rᵧ rₓ)', '(rₓ rᵧ kₓ kᵧ)', '(rᵧ rₓ kᵧ kₓ)'}</Items>
@@ -667,7 +667,7 @@
                                                                     <Column>2</Column>
                                                                     <Row>7</Row>
                                                                 </Layout>
-                                                                <Tooltip>'Select ordering of data on disk. kₓ and kᵧ describe pixels in the detector (generally diffraction space). rₓ and rᵧ describe probe positions in real space.'</Tooltip>
+                                                                <Tooltip>'The order of the axes in the file, fastest first: k is a pixel of the diffraction pattern (x across, y down), r a position in the scan.  The usual layout is (kx ky rx ry): the pixels of one pattern, pattern after pattern.'</Tooltip>
                                                                 <Value>'kr'</Value>
                                                                 <ValueChangedFcn>import_box_input</ValueChangedFcn>
                                                             </DropDown>

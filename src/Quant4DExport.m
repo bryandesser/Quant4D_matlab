@@ -28,6 +28,18 @@ classdef Quant4DExport < matlab.apps.App
         ImagestoSaveMultiselectwithCtrlShiftLabel  matlab.ui.control.Label
         SaveImageSelectAll              matlab.ui.control.CheckBox
         SaveImageList                   matlab.ui.control.ListBox
+        OverlayPanel                    matlab.ui.container.Panel
+        OverlayGrid                     matlab.ui.container.GridLayout
+        OverlayScaleBar                 matlab.ui.control.CheckBox
+        OverlayWheel                    matlab.ui.control.CheckBox
+        OverlayInset                    matlab.ui.control.CheckBox
+        AnnotFormat                     matlab.ui.control.DropDown
+        OverlayLabel                    matlab.ui.control.CheckBox
+        OverlayTemplate                 matlab.ui.control.EditField
+        PanelColumnsGrid                matlab.ui.container.GridLayout
+        PanelColumnsLabel               matlab.ui.control.Label
+        PanelColumns                    matlab.ui.control.Spinner
+        SavePanelButton                 matlab.ui.control.Button
         SaveImageFormatGrid             matlab.ui.container.GridLayout
         SaveImageTIFF                   matlab.ui.control.CheckBox
         SaveImagePNGGrid                matlab.ui.container.GridLayout
@@ -78,6 +90,10 @@ classdef Quant4DExport < matlab.apps.App
     properties (Access = public)
         core                            quant4d.Session
         EnabledListener                 event.listener
+        DefaultLabelTemplate string = "{image}: {mode}"
+        PhaseImages string = ["CoMPh" "CoMPhMag"]      % coloured by direction: the colour wheel overlay
+        PanelOrder string = strings(1, 0)    % the selected images in the order they were clicked
+        FileNames string = strings(1, 0)     % the file name of each list item (the labels add the panel letter)
     end
 
     methods (Access = public)
@@ -376,10 +392,12 @@ classdef Quant4DExport < matlab.apps.App
                     ang = ang + app.core.SettingsApp.detector_coordinate_unit() + "_";
                 end
 
-                app.SaveImageList.Items = app.SaveImagePrefix.Value + ang + app.SaveImageList.ItemsData;
+                names = app.SaveImagePrefix.Value + ang + string(app.SaveImageList.ItemsData);
                 if app.core.MainApp.Mode.Value == "DPC"
-                    app.SaveImageList.Items = replace(app.SaveImageList.Items, "CoM", "DPC");
+                    names = replace(names, "CoM", "DPC");
                 end
+                app.FileNames = reshape(names, 1, []);
+                refresh_panel_letters(app)
             end
         end
 
@@ -399,19 +417,31 @@ classdef Quant4DExport < matlab.apps.App
             tagstruct = struct('PlanarConfiguration',Tiff.PlanarConfiguration.Chunky,'Compression',Tiff.Compression.None, ...
                 'SampleFormat',Tiff.SampleFormat.IEEEFP,'Photometric',Tiff.Photometric.MinIsBlack,'BitsPerSample',32);
 
+            % The analysis that made the images, written into each file (PNG text chunk "Quant4D",
+            % TIFF ImageDescription), as in Python Quant4D
+            state = state_text(app);
+            description = {};
+            if strlength(state) > 0
+                tagstruct.ImageDescription = char(state);
+                description = {'Description', char(state)};
+            end
+
             % Any error must still close the progress dialog, which re-enables the windows
             try
                 for id = reshape(string(app.SaveImageList.Value),1,[])
-                    imgfile = fullfile(app.SaveDirectoryPath.Value, app.SaveImageList.Items{app.SaveImageList.ItemsData == id});
+                    % char: the extensions below are joined with [ ]
+                    imgfile = char(fullfile(app.SaveDirectoryPath.Value, ...
+                        app.FileNames(string(app.SaveImageList.ItemsData) == id)));
 
                     if app.SaveImagePNG.Value
                         if app.SaveImageAnnotations.Value
-                            % print() refuses figures that hold UI components (R2025a+): export the
-                            % axes with their overlays and colorbar instead
-                            exportgraphics(app.core.image_axes.(id), [imgfile '.png'], "Resolution", app.SaveImageDPI.Value)
+                            % The axes with their overlays and colorbar, plus the overlays chosen
+                            % in the Annotated export box, as PNG, SVG or PDF
+                            save_annotated(app, id, [imgfile '.' char(app.AnnotFormat.Value)], ...
+                                app.SaveImageDPI.Value, export_options(app));
                         else
-                            imgd = app.core.image_displays.(id);
-                            imwrite(ind2rgb(round(255*imgd.CData)+1,app.core.image_axes.(id).Colormap).*imgd.AlphaData, [imgfile '.png'])
+                            meta = png_metadata(app, id, state);
+                            imwrite(displayed_rgb(app, id), [imgfile '.png'], meta{:})
                         end
                     end
 
@@ -425,12 +455,12 @@ classdef Quant4DExport < matlab.apps.App
                             for j = 1:app.core.MainApp.NRung.Value
                                 for i = 1:app.core.MainApp.NSeg.Value
                                     im = uint8(reshape(app.core.masks.Seg(app.core.MainApp.NSeg.Value*(j-1)+i, :), app.core.dataset_parameters.n_pixels))';
-                                    imwrite(im, [imgfile '.tif'], 'WriteMode','append');
+                                    imwrite(im, [imgfile '.tif'], 'WriteMode','append', description{:});
                                 end
                             end
                         elseif id == "DiffractionMask" && app.core.MainApp.Mode.Value == "CoM"
                             im = uint8(app.core.masks.annular)';
-                            imwrite(im, [imgfile '.tif']);
+                            imwrite(im, [imgfile '.tif'], description{:});
                         else
                             % Other images (and "DiffractionMask" from `app.images.DiffractionMask` for other Detector Modes)
                             t = Tiff([imgfile '.tif'], "w");
@@ -452,6 +482,380 @@ classdef Quant4DExport < matlab.apps.App
             delete(app.core.tmp_variables.progress_dialog);
         end
 
+
+        %% Annotated export: overlays, the analysis in the saved files, figure panels (as Python
+        % Quant4D's callbacks/figure_export.py)
+        function build_annotated_controls(app)
+            % The Annotated export box (declared in Quant4DExport.xml) with the choices kept in the
+            % Quant4D preferences: overlays, label template, format, panel columns
+            pref = @(name, default) logical(getpref("Quant4D", "Export" + name, default));
+            app.OverlayScaleBar.Value = pref("ScaleBar", true);
+            app.OverlayWheel.Value = pref("Wheel", true);
+            app.OverlayInset.Value = pref("Inset", false);
+            app.OverlayLabel.Value = pref("Label", false);
+            fmt = string(getpref("Quant4D", "ExportFormat", "png"));
+            if ismember(fmt, string(app.AnnotFormat.ItemsData))
+                app.AnnotFormat.Value = char(fmt);
+            end
+            app.OverlayTemplate.Value = string(getpref("Quant4D", "ExportTemplate", char(app.DefaultLabelTemplate)));
+            app.OverlayTemplate.Placeholder = app.DefaultLabelTemplate;
+            panel = last_panel(app);
+            app.PanelColumns.Value = panel.columns;
+            enable_annotated_controls(app);
+        end
+
+        function enable_annotated_controls(app)
+            % The overlay choices apply to annotated PNG output only
+            if isempty(app.OverlayScaleBar) || ~isvalid(app.OverlayScaleBar)
+                return
+            end
+            on = app.SaveImagePNG.Value && app.SaveImageAnnotations.Value;
+            set([app.OverlayScaleBar app.OverlayWheel app.OverlayInset app.OverlayLabel ...
+                 app.OverlayTemplate app.AnnotFormat], "Enable", on)
+        end
+
+        function o = export_options(app)
+            % The overlay choices of the Save window (see `save_annotated`)
+            o = struct("scale_bar", app.OverlayScaleBar.Value, "wheel", app.OverlayWheel.Value, ...
+                       "inset", app.OverlayInset.Value, "label", app.OverlayLabel.Value, ...
+                       "template", string(app.OverlayTemplate.Value));
+        end
+
+        function f = label_fields(app, id)
+            % The fields of a label template for image `id` (see quant4d.formatLabel)
+            main = app.core.MainApp;
+            f = struct("image", string(app.core.figures.(id).Name), "id", string(id), ...
+                       "mode", string(main.Mode.Value), "date", string(datetime("today", "Format", "yyyy-MM-dd")));
+            [per_pixel, units] = main.space_scale("Diffraction");
+            if isempty(per_pixel)
+                per_pixel = 1;
+            end
+            r = main.AnnularRadiusRange.Value * per_pixel;
+            f.inner = string(num2str(r(1), "%g"));
+            f.outer = string(num2str(r(2), "%g"));
+            f.unit = string(units);
+            d = app.core.dataset_parameters;
+            if ~isempty(d)
+                if isfield(d, "kV") && ~isempty(d.kV)
+                    f.voltage = string(num2str(d.kV, "%g"));
+                end
+                if isfield(d, "scan_step") && ~isempty(d.scan_step)
+                    f.scan_step = string(num2str(d.scan_step, "%g"));
+                end
+                if isfield(d, "scan_units") && ~isempty(d.scan_units)
+                    f.scan_units = string(d.scan_units);
+                end
+                if isfield(d, "file_path") && ~isempty(d.file_path)
+                    [~, name, ext] = fileparts(d.file_path);
+                    f.file = string(name) + string(ext);
+                end
+            end
+            f.mrad_per_px = string(num2str(main.mradPx.Value, "%g"));
+        end
+
+        function text = state_text(app)
+            % The analysis state as JSON text, for an image's metadata ("" without a dataset)
+            text = "";
+            try
+                if isempty(app.core.dataset_parameters) || isempty(app.core.data)
+                    return
+                end
+                state = app.core.MainApp.capture_state(["calibration" "mode" "annular" "virtual" "roi" "display"]);
+                text = quant4d.internal.asciiJson(quant4d.internal.stateJson("encode", state));
+            catch
+                text = "";
+            end
+        end
+
+        function meta = png_metadata(app, id, state)
+            % imwrite name-value pairs: Software, Title and the analysis in a "Quant4D" text chunk
+            if nargin < 3
+                state = state_text(app);
+            end
+            meta = {'Software', char("Quant4D " + app.core.MainApp.app_version()), ...
+                    'Title', char(app.core.figures.(id).Name)};
+            if strlength(state) > 0
+                meta = [meta {'Quant4D', char(state)}];
+            end
+        end
+
+        function rgb = displayed_rgb(app, id)
+            % Image `id` as displayed: colormap, contrast and mask opacity applied, one pixel per
+            % image pixel (rows = y)
+            imgd = app.core.image_displays.(id);
+            if size(imgd.CData, 3) == 3
+                % already colour (CoM phase, colour wheel, masks): ind2rgb took it for indices and
+                % failed, "Number of elements must not change" (feedback 2026-12-23)
+                rgb = im2double(imgd.CData) .* imgd.AlphaData;
+            else
+                rgb = ind2rgb(round(255*imgd.CData)+1, app.core.image_axes.(id).Colormap) .* imgd.AlphaData;
+            end
+        end
+
+        function path = save_annotated(app, id, path, dpi, options)
+            % Save image window `id`'s axes with the overlays in `options` (see `export_options`)
+            % to `path`; the format follows the extension (png, svg, pdf). PNGs carry the analysis.
+            arguments
+                app
+                id (1,1) string
+                path {mustBeTextScalar}
+                dpi (1,1) double = 150
+                options (1,1) struct = struct()
+            end
+            ax = app.core.image_axes.(id);
+            cleanup = add_overlays(app, id, options); %#ok<NASGU>  removes them again on return
+            [~, ~, ext] = fileparts(path);
+            fmt = lower(erase(string(ext), "."));
+            switch fmt
+                case "svg"
+                    % exportgraphics cannot write SVG in every release: print a copy of the axes
+                    f = figure("Visible", "off", "Color", "w", "Colormap", ax.Colormap);
+                    c = onCleanup(@() delete(f));
+                    copy = copyobj(ax, f);
+                    copy.Units = "normalized";
+                    copy.Position = [0.05 0.05 0.9 0.9];
+                    print(f, path, "-dsvg");
+                case "pdf"
+                    exportgraphics(ax, path, "ContentType", "vector");
+                otherwise
+                    % print() refuses figures that hold UI components (R2025a+): export the axes
+                    exportgraphics(ax, path, "Resolution", dpi);
+                    if fmt == "png"
+                        meta = png_metadata(app, id);
+                        imwrite(imread(path), path, meta{:});
+                    end
+            end
+        end
+
+        function cleanup = add_overlays(app, id, options)
+            % Draw the chosen overlays on image window `id`; they go when `cleanup` is deleted
+            o = struct("scale_bar", false, "wheel", false, "inset", false, "label", false, "template", "");
+            for name = string(fieldnames(options))'
+                o.(name) = options.(name);
+            end
+            main = app.core.MainApp;
+            ax = app.core.image_axes.(id);
+            added = gobjects(0);
+            restore = [];
+            space = string(ax.UserData.space);
+            if o.scale_bar && ismember(space, ["Diffraction" "Real"])
+                box = app.core.component(space + "ScaleBar");
+                if ~box.Value
+                    box.Value = true;
+                    restore = box;
+                end
+                main.draw_scale_bar(id);
+            end
+            if o.wheel && ismember(id, app.PhaseImages)
+                added(end+1) = quant4d.internal.cornerImage(ax, wheel_rgb(app, ax), [0.02 0.2]);
+            end
+            if o.inset && space == "Real" && id ~= "RealMask"
+                rgb = mask_rgb(app, ax);
+                if ~isempty(rgb)
+                    added(end+1) = quant4d.internal.cornerImage(ax, rgb, [0.78 0.98]);
+                end
+            end
+            if o.label && strlength(o.template) > 0
+                label = quant4d.formatLabel(o.template, label_fields(app, id));
+                added(end+1) = text(ax, 0.02, 0.98, label, "Units", "normalized", "Color", "w", ...
+                    "FontWeight", "bold", "FontSize", 10, "BackgroundColor", "k", "Margin", 2, ...
+                    "HorizontalAlignment", "left", "VerticalAlignment", "top", "Interpreter", "none", ...
+                    "Tag", "ExportOverlay");
+            end
+            cleanup = onCleanup(@() quant4d.internal.removeOverlays(main, id, added, restore));
+        end
+
+        function rgb = wheel_rgb(app, ax)
+            % The colour wheel as displayed, turned to `ax`'s axis directions
+            rgb = [];
+            if isfield(app.core.image_displays, "ColorWheel") && isvalid(app.core.image_displays.ColorWheel) ...
+                    && ~isempty(app.core.image_displays.ColorWheel.CData)
+                rgb = displayed_rgb(app, "ColorWheel");
+                rgb = quant4d.internal.matchDirections(rgb, app.core.image_axes.ColorWheel, ax);
+            end
+            if isempty(rgb)
+                [x, y] = meshgrid(-127:128);
+                a = mod(atan2(y, x), 2*pi) / (2*pi);
+                rgb = ind2rgb(round(255*a)+1, hsv(256)) .* (x.^2 + y.^2 < 128^2);
+            end
+        end
+
+        function rgb = mask_rgb(app, ax)
+            % The diffraction mask, grey, turned to `ax`'s axis directions ([] if none)
+            rgb = [];
+            if ~isfield(app.core.images, "DiffractionMask") || isempty(app.core.images.DiffractionMask)
+                return
+            end
+            m = double(app.core.images.DiffractionMask).';
+            if ~any(isfinite(m(:)))
+                return
+            end
+            lo = min(m(:));
+            hi = max(m(:));
+            g = zeros(size(m));
+            if hi > lo
+                g = (m - lo) / (hi - lo);
+            end
+            rgb = repmat(fillmissing(g, "constant", 0), 1, 1, 3);
+            rgb = quant4d.internal.matchDirections(rgb, app.core.image_axes.Diffraction, ax);
+        end
+
+        function path = save_panel(app, path, spec)
+            % Save figure panel `spec` (see quant4d.panelSpec) to `path` (png, tif, pdf, svg) and
+            % remember it as the last panel
+            spec = quant4d.panelSpec(spec);
+            f = build_panel(app, spec);
+            c = onCleanup(@() delete(f));
+            [~, ~, ext] = fileparts(path);
+            fmt = lower(erase(string(ext), "."));
+            switch fmt
+                case "svg"
+                    print(f, path, "-dsvg");
+                case "pdf"
+                    exportgraphics(f, path, "ContentType", "vector");
+                otherwise
+                    exportgraphics(f, path, "Resolution", spec.dpi);
+                    if fmt == "png"
+                        meta = {'Software', char("Quant4D " + app.core.MainApp.app_version()), ...
+                                'Quant4DPanel', char(quant4d.internal.asciiJson(jsonencode(quant4d.internal.panelJson(spec))))};
+                        state = state_text(app);
+                        if strlength(state) > 0
+                            meta = [meta {'Quant4D', char(state)}];
+                        end
+                        imwrite(imread(path), path, meta{:});
+                    end
+            end
+            setpref("Quant4D", "ExportPanel", char(jsonencode(quant4d.internal.panelJson(spec))));
+        end
+
+        function f = build_panel(app, spec)
+            % The (invisible) figure of panel `spec`: one image per tile, as displayed
+            spec = quant4d.panelSpec(spec);
+            ids = spec.ids(arrayfun(@(i) isfield(app.core.image_displays, i) && isfield(app.core.images, i) ...
+                                         && ~isempty(app.core.images.(i)), spec.ids));
+            if isempty(ids)
+                error("Quant4D:panel", "None of the panel's images has been computed");
+            end
+            cols = min(spec.columns, numel(ids));
+            rows = ceil(numel(ids) / cols);
+            f = figure("Visible", "off", "Color", "w", "Units", "pixels", ...
+                       "Position", [100 100 300*cols 300*rows + 30*spec.titles]);
+            tl = tiledlayout(f, rows, cols, "TileSpacing", "compact", "Padding", "compact");
+            main = app.core.MainApp;
+            scales = strings(1, numel(ids));
+            for k = 1:numel(ids)
+                space = string(app.core.image_axes.(ids(k)).UserData.space);
+                if ismember(space, ["Diffraction" "Real"])
+                    [p, u] = main.space_scale(space);
+                    if ~isempty(p)
+                        scales(k) = string(num2str(p, "%.12g")) + " " + string(u);
+                    end
+                end
+            end
+            shared = all(scales == scales(1)) && strlength(scales(1)) > 0;
+            for k = 1:numel(ids)
+                id = ids(k);
+                src = app.core.image_axes.(id);
+                img = app.core.image_displays.(id);
+                ax = nexttile(tl);
+                image(ax, "XData", img.XData, "YData", img.YData, "CData", displayed_rgb(app, id));
+                set(ax, "XLim", src.XLim, "YLim", src.YLim, "XDir", src.XDir, "YDir", src.YDir, ...
+                        "View", src.View, "DataAspectRatio", [1 1 1], "Visible", "off");
+                if spec.titles
+                    title(ax, app.core.figures.(id).Name, "Visible", "on", "FontSize", 9, "Interpreter", "none");
+                end
+                if spec.labels
+                    text(ax, 0.03, 0.97, char('a' + k - 1), "Units", "normalized", "Color", "w", ...
+                         "FontWeight", "bold", "FontSize", 12, "BackgroundColor", "k", "Margin", 1, ...
+                         "HorizontalAlignment", "left", "VerticalAlignment", "top");
+                end
+                if strlength(scales(k)) > 0 && (~shared || k == numel(ids))
+                    [p, u] = main.space_scale(string(src.UserData.space));
+                    px = getpixelposition(ax);
+                    g = quant4d.scaleBarGeometry(ax.XLim, ax.YLim, ax.XDir, ax.YDir, ax.View(1), px(3:4), p, u);
+                    if ~isempty(g)
+                        rectangle(ax, "Position", g.rect, "FaceColor", "w", "EdgeColor", "k", "Tag", "ScaleBar");
+                        text(ax, g.text(1), g.text(2), g.label, "Color", "w", "FontWeight", "bold", ...
+                             "FontSize", 9, "HorizontalAlignment", "center", "VerticalAlignment", "bottom", ...
+                             "BackgroundColor", "k", "Margin", 1, "Tag", "ScaleBarText");
+                    end
+                end
+            end
+        end
+
+        function spec = last_panel(~)
+            % The last panel saved (quant4d.panelSpec defaults before the first)
+            spec = struct();
+            try
+                spec = jsondecode(char(getpref("Quant4D", "ExportPanel", "{}")));
+            catch
+            end
+            spec = quant4d.panelSpec(spec);
+        end
+
+        function follow_panel_order(app)
+            % The selected images in the order they were clicked (as the Python version): ones
+            % still selected keep their place, newly selected ones go to the end
+            selected = reshape(string(app.SaveImageList.Value), 1, []);
+            order = app.PanelOrder(ismember(app.PanelOrder, selected));
+            app.PanelOrder = [order selected(~ismember(selected, order))];
+            refresh_panel_letters(app)
+        end
+
+        function refresh_panel_letters(app)
+            % Each selected image's label ends with its letter in the panel: "Real  (a)"
+            ids = reshape(string(app.SaveImageList.ItemsData), 1, []);
+            labels = app.FileNames;
+            if numel(labels) ~= numel(ids)
+                labels = ids;
+            end
+            app.PanelOrder = app.PanelOrder(ismember(app.PanelOrder, ids));
+            for k = 1:numel(app.PanelOrder)
+                i = find(ids == app.PanelOrder(k), 1);
+                labels(i) = labels(i) + "  (" + quant4d.internal.panelLetter(k) + ")";
+            end
+            if ~isequal(string(app.SaveImageList.Items), labels)
+                app.SaveImageList.Items = cellstr(labels);
+            end
+        end
+
+        function panel_dialog(app)
+            % Save Figure Panel: the images selected in the list, in the order they were clicked
+            % (each shows its letter in the list), to a file the user picks
+            follow_panel_order(app)
+            ids = app.PanelOrder;
+            if isempty(ids)
+                app.core.MainApp.notification_dialog("warn", "Select the images for the panel in the list.", "Nothing Selected");
+                return
+            end
+            spec = last_panel(app);
+            spec.ids = reshape(ids, 1, []);
+            spec.columns = app.PanelColumns.Value;
+            spec.dpi = app.SaveImageDPI.Value;
+            % start in the format chosen for annotated images, listed first (uiputfile selects the
+            % first filter: PDF or SVG chosen still started as PNG, feedback 2026-12-23)
+            fmt = string(app.AnnotFormat.Value);
+            filters = {'*.png', 'PNG'; '*.pdf', 'PDF'; '*.svg', 'SVG'; '*.tif', 'TIFF'};
+            first = find(strcmp(filters(:, 1), char("*." + fmt)), 1);
+            if isempty(first)
+                first = 1;
+                fmt = "png";
+            end
+            filters = filters([first, setdiff(1:size(filters, 1), first)], :);
+            start = fullfile(app.SaveDirectoryPath.Value, app.SaveImagePrefix.Value + "panel." + fmt);
+            [file, folder] = uiputfile(filters, "Save Figure Panel", char(start));
+            app.core.MainApp.raise_windows(app.core.figures.Save);
+            if isequal(file, 0)
+                return
+            end
+            try
+                save_panel(app, fullfile(folder, file), spec);
+            catch err
+                app.core.MainApp.notification_dialog("warn", sprintf("The panel could not be saved:\n%s", err.message), "Save Figure Panel");
+                return
+            end
+            app.core.MainApp.notification_dialog("none", "Saved " + string(file), "Figure Panel Saved");
+        end
     end
 
 
@@ -484,6 +888,7 @@ classdef Quant4DExport < matlab.apps.App
 
             quant4d.fixIconPaths(app, fileparts(mfilename('fullpath')), "Quant4DExport.xml")
             app.EnabledListener = addlistener(core, "EnabledChanged", @(~,~) enabled_changed(app));
+            build_annotated_controls(app);
         end
 
         % Close request function: Save_Fig
@@ -495,6 +900,29 @@ classdef Quant4DExport < matlab.apps.App
             %    None
 
             export_callbacks(app, struct("Source", app.SaveCloseButton, "EventName", 'ButtonPushed'));
+        end
+
+        % Callback function: AnnotFormat, OverlayInset, OverlayLabel, 
+        % ...and 5 other components
+        function annotated_export_callbacks(app, event)
+            % The Annotated export box: choices are remembered; Save Figure Panel asks for a file
+            source = event.Source;
+            switch source
+                case app.SavePanelButton
+                    panel_dialog(app);
+                case app.OverlayScaleBar
+                    setpref("Quant4D", "ExportScaleBar", source.Value);
+                case app.OverlayWheel
+                    setpref("Quant4D", "ExportWheel", source.Value);
+                case app.OverlayInset
+                    setpref("Quant4D", "ExportInset", source.Value);
+                case app.OverlayLabel
+                    setpref("Quant4D", "ExportLabel", source.Value);
+                case app.OverlayTemplate
+                    setpref("Quant4D", "ExportTemplate", char(source.Value));
+                case app.AnnotFormat
+                    setpref("Quant4D", "ExportFormat", char(source.Value));
+            end
         end
 
         % Callback function: SaveDirectoryButton, SaveDirectoryPath, 
@@ -524,16 +952,18 @@ classdef Quant4DExport < matlab.apps.App
                     directory = uigetdir(app.SaveDirectoryPath.Value, 'Select Directory to Save Images');
                     app.core.MainApp.raise_windows(app.core.figures.Save);
                     if directory
-                        app.SaveDirectoryPath.Value = directory;
+                        app.SaveDirectoryPath.Value = quant4d.internal.cleanPath(directory);
                     end
 
                 case app.SaveDirectoryPath
+                    app.SaveDirectoryPath.Value = quant4d.internal.cleanPath(app.SaveDirectoryPath.Value);
                 
                 case {app.SaveImagePrefix app.SavePrefixAngleInner app.SavePrefixAngleOuter}
                 
                 case app.SaveImageList % Save image list selection change
                     % If user selects all of the images in the list, tick the "Save All" checkbox
                     app.SaveImageSelectAll.Value = numel(app.SaveImageList.Value) == numel(app.SaveImageList.Items);
+                    follow_panel_order(app)
 
                     % ... and it is what an EMD export embeds
                     if app.ExportDataType.Value == "emd"
@@ -566,6 +996,7 @@ classdef Quant4DExport < matlab.apps.App
                     else
                         app.SaveImageList.Value = {};
                     end
+                    follow_panel_order(app)
                 
                 case {app.SaveImagePNG app.SaveImageAnnotations}
                     % Enable/Disable PNG options
@@ -573,6 +1004,7 @@ classdef Quant4DExport < matlab.apps.App
                     set([app.SaveImageDPI app.SaveImgAnnotDPILabel], ...
                         "Enable", ...
                         app.SaveImageAnnotations.Value && app.SaveImagePNG.Value)
+                    enable_annotated_controls(app);
             end
 
             app.core.MainApp.debug_toc(event, "", debug_time)
@@ -685,12 +1117,8 @@ classdef Quant4DExport < matlab.apps.App
                         app.DiffractionPartialExportYStart.Value = app.core.dataset_parameters.n_pixels(2) - app.DiffractionPartialExportY.Value + 1;
                     end
 
-                    pos = [app.DiffractionPartialExportXStart.Value,...
-                           app.DiffractionPartialExportYStart.Value,...
-                           app.DiffractionPartialExportX.Value * app.DiffractionPartialExportPixelsDist.Value,...
-                           app.DiffractionPartialExportY.Value * app.DiffractionPartialExportPixelsDist.Value];
-
-                    app.core.annotations.Export.Diffraction.Position  = pos;
+                    % the rectangles on the image windows and the export details
+                    update_export_range(app, event);
 
                 
                 case {app.RealPartialExportXStart,...
@@ -709,12 +1137,8 @@ classdef Quant4DExport < matlab.apps.App
                         app.RealPartialExportYStart.Value = app.core.dataset_parameters.n_frames(2) - app.RealPartialExportY.Value + 1;
                     end
 
-                    pos = [app.RealPartialExportXStart.Value,...
-                           app.RealPartialExportYStart.Value,...
-                           app.RealPartialExportX.Value * app.RealPartialExportFramesDist.Value,...
-                           app.RealPartialExportY.Value * app.RealPartialExportFramesDist.Value];
-
-                    app.core.annotations.Export.Real.Position  = pos;
+                    % the rectangles on the image windows and the export details
+                    update_export_range(app, event);
                     
                 case {app.RealPartialExportFramesDist, ...
                       app.DiffractionPartialExportPixelsDist}

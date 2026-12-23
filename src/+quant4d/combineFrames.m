@@ -4,7 +4,7 @@ function pattern = combineFrames(data, weights, mode)
 arguments
     data (:,:) {mustBeNumeric}
     weights {mustBeNumericOrLogical}
-    mode (1,1) string {mustBeMember(mode, ["mean", "sum", "max", "std", "sqrt", "ln", "log10"])} = "mean"
+    mode (1,1) string {mustBeMember(mode, ["mean", "sum", "max", "min", "std", "sqrt", "ln", "log10"])} = "mean"
 end
 weights = weights(:);
 if numel(weights) ~= size(data, 2)
@@ -32,6 +32,14 @@ if mode == "max"
             part = max(readBlock(blockStart), [], 2, "includemissing");
             pattern = max(pattern, quant4d.internal.gather(part), "includemissing");
         end
+    end
+    return
+end
+if mode == "min"
+    pattern(:) = Inf;
+    for blockStart = 1:blockFrames:nSelected
+        part = min(readBlock(blockStart), [], 2, "includemissing");
+        pattern = min(pattern, quant4d.internal.gather(part), "includemissing");
     end
     return
 end

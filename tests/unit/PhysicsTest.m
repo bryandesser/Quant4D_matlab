@@ -23,12 +23,16 @@ classdef PhysicsTest < matlab.unittest.TestCase
             tc.verifyEqual(icom, phi - mean(phi, "all"), "AbsTol", 1e-10);
         end
 
-        function dCoMUsesFiniteDifferenceDivergence(tc, gridSize)
+        function dCoMIsTheLaplacianOfICoM(tc, gridSize)
+            % feedback 2026-12-22: dCoM by the Fourier derivative iCoM's integration inverts
             [~, gx, gy] = PhysicsTest.periodicPotential(gridSize);
-            [~, dcom] = quant4d.integrateCoM(gx, gy);
-            [~, dx] = gradient(gx);
-            [dy, ~] = gradient(gy);
-            tc.verifyEqual(dcom, dx + dy, "AbsTol", 1e-12);
+            [icom, dcom] = quant4d.integrateCoM(gx, gy);
+            [nx, ny] = size(gx);
+            kx = ifftshift((0:nx - 1) - floor(nx/2)).' / nx;
+            ky = ifftshift((0:ny - 1) - floor(ny/2)) / ny;
+            [KX, KY] = ndgrid(kx, ky);
+            laplacian = real(ifft2(-(2*pi)^2*(KX.^2 + KY.^2).*fft2(icom)));
+            tc.verifyEqual(dcom, laplacian, "AbsTol", 1e-9);
         end
 
         function bandPassRemovesOutOfBand(tc)

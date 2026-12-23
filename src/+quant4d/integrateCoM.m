@@ -19,8 +19,11 @@ function [icom, dcom] = integrateCoM(comx, comy, band)
 %
 % Returns:
 %     icom (double) : integrated CoM [rx ry], zero mean
-%     dcom (double) : finite-difference divergence of the CoM field [rx ry].
-%         Empty if either scan axis lacks the two samples required by Python.
+%     dcom (double) : divergence of the CoM field [rx ry] by the Fourier derivative, the
+%         operator the iCoM integration inverts, so dcom = laplacian(icom), zero mean (as the
+%         Python compute.fourier_divergence; it was central differences, which damp fine
+%         detail and treat the edges differently). Empty if either scan axis has fewer than
+%         two samples.
 arguments
     comx (:,:) {mustBeNumeric}
     comy (:,:) {mustBeNumeric, mustBeEqualSize(comx, comy)}
@@ -47,23 +50,11 @@ end
 
 dcom = [];
 if nargout > 1 && nx >= 2 && ny >= 2
-    % Python uses centred finite differences and first-order differences at the edges.
-    dcom = derivative(comx, 1) + derivative(comy, 2);
+    dcom = real(ifft2(2i*pi*num));
     if filter
         dcom = real(ifft2(fft2(dcom).*pass));
     end
 end
-end
-
-function value = derivative(field, dimension)
-if dimension == 2
-    value = derivative(field.', 1).';
-    return
-end
-value = zeros(size(field), "like", field);
-value(1, :) = field(2, :) - field(1, :);
-value(end, :) = field(end, :) - field(end-1, :);
-value(2:end-1, :) = (field(3:end, :) - field(1:end-2, :))/2;
 end
 
 function mustBeEqualSize(a, b)

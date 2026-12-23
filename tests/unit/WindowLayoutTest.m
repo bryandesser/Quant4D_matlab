@@ -10,6 +10,38 @@ classdef WindowLayoutTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function workAreaOfTheMainWindowsMonitor(tc)
+            % feedback 2026-12-22: the Default layout uses the monitor the main window is on
+            monitors = [1 1 1920 1080; 1921 1 2560 1440];
+            primaryArea = [1 41 1920 1040];                                     % taskbar at the bottom
+            tc.verifyEqual(quant4d.internal.currentWorkArea([100 500 600 400], monitors, primaryArea), primaryArea);
+            tc.verifyEqual(quant4d.internal.currentWorkArea([2500 600 600 400], monitors, primaryArea), ...
+                [1921 41 2560 1400]);
+            tc.verifyEqual(quant4d.internal.currentWorkArea([-5000 0 10 10], monitors, primaryArea), primaryArea);
+        end
+
+        function primaryIsTheMonitorAtTheOrigin(tc)
+            % feedback 2026-12-23: a laptop left of the primary is listed first (at x = -1919)
+            monitors = [-1919 0 1920 1200; 1 1 2560 1440; 2561 4 2560 1440];
+            primaryArea = [1 49 2560 1392];                                     % 48 px taskbar
+            areas = quant4d.internal.monitorWorkAreas(monitors, primaryArea);
+            tc.verifyEqual(areas(2, :), primaryArea);
+            tc.verifyEqual(areas(1, :), [-1919 48 1920 1152]);
+            tc.verifyEqual(areas(3, :), [2561 52 2560 1392]);
+            % a window on the laptop fits the laptop's (lower) top, not the primary's
+            area = quant4d.internal.currentWorkArea([-1500 600 600 400], monitors, primaryArea);
+            tc.verifyEqual(area, areas(1, :));
+            fitted = quant4d.fitWindowToWorkArea([-1500 1000 600 400], area, 31, 39, 16, 60);
+            tc.verifyLessThanOrEqual(fitted(2) + fitted(4) + 60, sum(area([2 4])));
+            % centre off every monitor: the one it overlaps most
+            tc.verifyEqual(quant4d.internal.currentWorkArea([-200 1300 600 400], monitors, primaryArea), ...
+                primaryArea);
+            % work areas given (screenInfo's, from Windows): used as they are
+            given = areas + [0 10 0 -10];
+            tc.verifyEqual(quant4d.internal.currentWorkArea([3000 600 600 400], monitors, primaryArea, given), ...
+                given(3, :));
+        end
+
         function columnsBesideSettings(tc)
             % 1920 x 1040 screen, Settings at the left: diffraction column right of it,
             % real-space column next, both at the top, primaries at the corner

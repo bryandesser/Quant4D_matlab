@@ -3,6 +3,118 @@
 Changelog
 =========
 
+3.6 (2026-12-24)
+----------------
+
+Matches the Python version 1.4.0: sessions, undo, batch processing, publication
+export, measuring tools and window layouts.
+
+* **Startup (2026-12-23)**: the windows are put in place again only once the startup
+  has finished; on a slow computer this could interrupt it with an error in the
+  Command Window.
+* **Fixes (2026-12-23, last)**: the export summary follows a start or size typed for
+  a partial export (it changed only when the rectangle was dragged; the exported
+  data was right), and the Measure and Region Statistics windows no longer show a
+  stray "Label".
+* **Units in the tool windows (2026-12-23)**: the line profile, FFT, Measure and
+  Region Statistics windows write Å and µm (they showed ``A`` and ``um``), also in
+  the tables they copy and save.  Metadata files keep the unit codes.
+* **Tool windows and startup (2026-12-23)**: the mouse wheel zooms the line profile
+  and FFT windows; Home shows the whole plot, and Delete closes a line profile, FFT,
+  Measure or Region Statistics window with its line or rectangle.  The startup
+  arrangement is applied again once the windows are drawn, and each window is put in
+  place again after it is first shown.  An image's right-click menu is the Python
+  version's: Reset View first, then the tools with their keys (a real-space ROI is
+  deleted from its own right-click menu).
+* **Feedback fixes (2026-12-23, later)**: windows are really moved to their place
+  (a window shown for the first time could sit a menu bar lower than its
+  Position, and Ctrl+Home did not move it); Ctrl+Home no longer prints
+  ``ans = 1``; no warning about deleting a running timer after an import; Invert is
+  allowed after opening a session with a real-space ROI from a file and after the
+  Mask Imported note; Ctrl+L Line Profile, Ctrl+M Measure and Ctrl+Home Default
+  layout; the Save list shows each image's panel letter in click order; round
+  annular steps again when the shown scale is rounded.
+* **Feedback fixes (2026-12-23)**: Save Figure Panel works with colour images
+  (CoM phase, colour wheel, masks) and its dialog starts in the chosen format.
+  A real-space ROI chosen in the list is selected, so the arrow keys move it at
+  once; a point ROI stays on the scan (frames 1 to n); a real-space ROI from a
+  file can be inverted.  Opening the Import window hides the mask windows too.
+  The line profile zooms and pans along the line only, and Ctrl+drag scales
+  the axes of the profile and FFT plots.  **Window > Layouts > Default** puts the
+  sizes back too and staggers the other image windows.  Windows are placed on
+  the monitor they are on, the primary being the one at the origin; the
+  Settings window opens beside the main window, title bars level.
+* **Docs**: *Launching the application* (after Installation) and *Sessions,
+  layouts and batch processing*.
+* **Feedback fixes (2026-12-22)**: Show All Images is Ctrl+U (Ctrl+A is
+  select-all again) and Ctrl+W closes the Settings, Import, Save, shortcut and
+  tool windows. The arrow keys move the selected annotation (Shift: ten
+  pixels); Shift while rotating an ROI turns it in 45° steps; a point ROI sits
+  on whole frames. **Swap Diffraction X/Y** on a square detector asks whether
+  the beam alignment still holds and keeps the detectors and masks, transposed
+  (a non-square detector is aligned again). The annular integration step fits a
+  whole number of times into the transmitted beam, preferring a round step
+  (0.1, 0.25, 0.5 mrad, ...) when one divides α. The FFT starts linear with
+  the mean kept, is calibrated for a diffraction pattern too (1/mrad, or Å),
+  offers a link to the calibration when there is none, and the FFT and profile
+  plots pan and zoom. Open Session imports the file again when the loaded
+  dataset is another import of it. An ROI from a file has no outline and no
+  "check the mask" dialog. AutoCurl runs on the first CoM visit after an undo
+  or autosave too. The Default layout and the Import window use the main
+  window's monitor; the Settings window no longer opens a title bar too low.
+  The Annotated export box is declared in the app files. The wheel steps the
+  custom-mask coordinate table; the Save folder path has one kind of
+  separator; the session restores brightness and contrast (tested).
+
+* **File > Open Session** restores every custom mask type with its geometry,
+  options, centre axis and Math formula. Before, only circles kept their place.
+  It also no longer moves the windows: it still shows and hides them as the
+  session did, and **Window > Layouts** puts them in place.
+* Closing Quant4D no longer reports "Error while evaluating Figure DeleteFcn"
+  when one of its windows cannot be closed. Starting it no longer warns
+  "Focusing this component is not supported".
+* The new session, layout, recent-file, batch and export code now sits in the
+  methods blocks App Designer keeps. Before this fix, opening ``Quant4D.m`` in
+  App Designer dropped that code, and the app stopped at startup with
+  "Unrecognized function or variable 'setup_extra_menus'" (a blank window
+  with only the Edit menu).
+* **Batch processing**: ``quant4d.batch(session, files, outFolder)`` runs a
+  session's analysis over many datasets: each is imported with the session's
+  settings, the beam is found again, and the chosen images, a session file per
+  dataset and a CSV log are written, with the same names as Python Quant4D's
+  ``quant4d batch``. A file that fails is skipped and logged.
+* **Publication export**: annotated images can be PNG, SVG or PDF, with a
+  scale bar, the colour wheel (CoM phase), an inset of the detector mask and a
+  label from a template (``{mode} {inner}-{outer} {unit}, {voltage} kV``).
+  **Save Figure Panel** tiles the selected images into one labelled figure with
+  a shared scale bar. Saved PNGs and TIFFs carry the analysis that made them
+  (PNG text chunk ``Quant4D``, TIFF ImageDescription), as in Python Quant4D.
+* **Measure** and **Region Statistics** in the image windows' right-click
+  menu: a line's calibrated length, direction and (in mrad) lattice spacing; a
+  rectangle's pixel count, area, sum, mean, std, median, min and max. Both copy
+  their table or save it as CSV.
+* The diffraction window's pattern list adds **min**. Every mode stays in the
+  list for a point ROI, which shows the frame itself (sum) until the ROI covers
+  several frames again; mean, max, min and std used to disappear from the list.
+* **Sessions**: **File > Save Session** / **Open Session** keep the whole
+  analysis in a ``.q4d.json`` file with the dataset's path and import
+  settings; opening one imports the dataset if needed. The Python version uses
+  the same files. The analysis is autosaved every two minutes (**File >
+  Restore Autosaved Session**).
+* **Edit > Undo / Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z) for the calibration,
+  detector, mask and ROI settings, 50 steps.
+* **Window > Layouts**: save the window arrangement under a name and return to
+  it, or to the startup arrangement.
+* **File > Open Recent** lists the last ten datasets. A file imported before,
+  and unchanged since, gets the settings of that import filled in.
+* **Help > Keyboard Shortcuts** (Ctrl+/) lists every shortcut, with a search box.
+* Data tips in calibrated image windows add the scattering vector (mrad), its
+  angle and the lattice spacing (Å) in diffraction, and the probe position in
+  scan units in real space.
+* ``Quant4D.capture_state`` / ``apply_state`` read and set the whole analysis
+  (calibration, detector settings, masks, ROI, display, windows) in the JSON
+  layout of the Python version, for sessions, undo and batch processing.
+
 3.5 (December 2026)
 -------------------
 

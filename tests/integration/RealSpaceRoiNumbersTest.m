@@ -26,6 +26,90 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
     end
 
     methods (Test)
+        function chosenROIIsSelectedForTheArrowKeys(tc)
+            % feedback 2026-12-23: the arrow keys move a just-chosen ROI without a click first
+            for value = ["rectangle" "ellipse" "point"]
+                tc.shape(value);
+                tc.verifyTrue(tc.App.core.annotations.RealROI.Real.Selected, value);
+            end
+        end
+
+        function pointROIStaysOnTheScan(tc)
+            % feedback 2026-12-23: frames 1..n, typed, dragged or moved with the keys
+            tc.shape("point");
+            app = tc.App;
+            n = app.core.dataset_parameters.n_frames;
+            tc.verifyEqual(app.RealROIFrameX.Limits, [1 n(1)]);
+            tc.verifyEqual(app.RealROIFrameY.Limits, [1 n(2)]);
+            roi = app.core.annotations.RealROI.Real;
+            for k = 1:3
+                app.nudge_selected_annotation("Real", [-10 10]);   % left, up (towards frame 1, 1)
+            end
+            drawnow
+            tc.verifyEqual(roi.Position, [1 1]);
+            tc.verifyEqual([app.RealROIFrameX.Value app.RealROIFrameY.Value], [1 1]);
+            for k = 1:3
+                app.nudge_selected_annotation("Real", [10 -10]);
+            end
+            drawnow
+            tc.verifyEqual(roi.Position, double(n));
+        end
+
+        function roiFromFileInverts(tc)
+            % feedback 2026-12-23: a real-space ROI from a file can be inverted
+            m = false(tc.SCAN);  m(2:4, 2:3) = true;
+            tc.App.enable_windows(false);              % as while the "Mask Imported" note is up
+            tc.App.RealROIInvert.Enable = true;
+            tc.App.enable_windows(true);
+            tc.App.RealROIShape.Value = "file";
+            tc.App.enable_windows(true);
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Enable), "kept on re-enabling");
+            tc.App.RealROIShape.Value = "full";
+            tc.App.enable_windows(true);
+            f = fullfile(tc.TempDir, "roi.png");
+            imwrite(m.', f);                           % images are stored row-major (y, x)
+            q4dtest.dialogs("queue", "file", f);
+            tc.shape("file");
+            tc.verifyEqual(string(tc.App.RealROIShape.Value), "file");
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Enable));
+            tc.verifyEqual(logical(tc.App.core.masks.real), m);
+            before = tc.App.core.images.Diffraction;
+            tc.uiPress(tc.App.RealROIInvert);
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Value));
+            tc.verifyEqual(logical(tc.App.core.masks.real), ~m);
+            tc.verifyNotEqual(tc.App.core.images.Diffraction, before);
+            tc.uiPress(tc.App.RealROIInvert);
+            tc.verifyEqual(logical(tc.App.core.masks.real), m);
+        end
+
+        function arrowKeysMoveTheSelectedROI(tc)
+            % feedback 2026-12-22: arrow keys move the selected annotation, as a drag would
+            tc.shape("rectangle");
+            roi = tc.App.core.annotations.RealROI.Real;
+            roi.Selected = true;
+            p0 = roi.Position;
+            tc.verifyTrue(tc.App.nudge_selected_annotation("Real", [1 0]));
+            tc.verifyEqual(roi.Position(1:2), p0(1:2) + [1 0], "AbsTol", 1e-9);
+            ax = tc.App.core.image_axes.Real;
+            down = 1 - 2*(ax.YDir == "normal");                                 % screen up: y - 1 on an image
+            tc.verifyTrue(tc.App.nudge_selected_annotation("Real", [0 10]));
+            tc.verifyEqual(roi.Position(2), p0(2) - 10*down, "AbsTol", 1e-9);
+            tc.verifyEqual(tc.App.RealROIFrameX.Value, round(roi.Position(1) + roi.Position(3)/2));
+            roi.Selected = false;
+            tc.verifyFalse(tc.App.nudge_selected_annotation("Real", [1 0]));   % nothing selected
+            tc.shape("full");
+        end
+
+        function pointROISitsOnWholeFrames(tc)
+            tc.shape("point");
+            roi = tc.App.core.annotations.RealROI.Real;
+            roi.Position = [3.4 2.6];               % the scan is 6 x 4 frames
+            roi.Selected = true;
+            tc.App.nudge_selected_annotation("Real", [1 0]);
+            tc.verifyEqual(roi.Position, [4 3]);
+            tc.shape("full");
+        end
+
         function rowHasOnlyTheEditButton(tc)
             n = tc.App.roi_numbers;
             tc.shape("point");

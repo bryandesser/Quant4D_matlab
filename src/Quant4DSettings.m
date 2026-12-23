@@ -1320,6 +1320,10 @@ classdef Quant4DSettings < matlab.apps.App
             main = app.core.MainApp;
             if event.Source == main.AnnularStep
                 app.core.previous_values.annular_step_manual = true;
+                % the step that fits the beam: a whole number of steps out to its edge
+                mradPx = max(main.mradPx.Value, eps);
+                main.AnnularStep.Value = mradPx * ...
+                    quant4d.internal.fitRingStep(main.AnnularStep.Value/mradPx, main.TransBeamR.Value, main.mradPx.Value);
             end
             if any(event.Source == [main.AnnularStep, main.mradPx]) && ...
                     ismember(main.Mode.Value, ["Annular", "CoM", "DPC"])
@@ -1396,8 +1400,16 @@ classdef Quant4DSettings < matlab.apps.App
 
                 case {app.core.MainApp.SwapDiffractionXYMenu app.core.MainApp.SwapRealspaceXYMenu}
                     % Diffraction or real-space
-                    if event.Source == app.core.MainApp.SwapDiffractionXYMenu
+                    main = app.core.MainApp;
+                    keep = [];
+                    if event.Source == main.SwapDiffractionXYMenu
                         unit = "pixels";
+                        % a square detector: the alignment and masks can follow, transposed
+                        % (feedback 2026-12-22); a non-square one is aligned again
+                        if diff(app.core.dataset_parameters.n_pixels) == 0
+                            keep = quant4d.internal.transposeDiffractionState( ...
+                                main.capture_state(["calibration" "annular" "virtual" "custom" "mode"]));
+                        end
                     else
                         % Delete all Real-space ROIs;
                         unit = "frames";
@@ -1421,9 +1433,23 @@ classdef Quant4DSettings < matlab.apps.App
                     
                     app.core.dataset_parameters.(unit + "_start") = fliplr(app.core.dataset_parameters.(unit + "_start"));
                     
-                    % Re-prepare the imported data
+                    % Re-prepare the imported data (Alignment, as after an import)
                     app.core.ImportApp.import_callbacks(event)
                     app.DatasetInfo.Value = app.core.MainApp.get_import_info();
+
+                    if ~isempty(keep)
+                        fresh = main.capture_state("calibration");
+                        main.apply_state(keep, "calibration")          % the beam where it went
+                        answer = main.notification_dialog("quest", ...
+                            "The diffraction axes were swapped. Is the beam alignment still valid?", ...
+                            "Swap Diffraction X/Y", ["Yes", "No. Align Again"]);
+                        if startsWith(string(answer), "Yes")
+                            % back to the mode with the detectors and masks swapped too
+                            main.apply_state(keep, ["annular" "virtual" "custom" "mode"])
+                        else
+                            main.apply_state(fresh, "calibration")     % in Alignment, as after an import
+                        end
+                    end
 
                 case app.core.MainApp.PreviewButton
                     % Check data NaN/Inf, without asking to sway byte-order

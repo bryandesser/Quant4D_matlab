@@ -52,6 +52,39 @@ later reference as it provides a clear visualization of detectors and ROIs used
 to generate the images, and can be saved at artificially higher resolution than
 the original data.
 
+Every saved file records how it was made: the analysis (calibration, detector
+mode and geometry, real-space ROI, display; the same JSON as a session file) is
+in a PNG's ``Quant4D`` text chunk and a TIFF's ImageDescription tag (read it with
+``imfinfo``: ``OtherText`` for a PNG, ``ImageDescription`` for a TIFF).
+
+Annotated export
+----------------
+The **Annotated export** box applies to annotated as-displayed images. They can
+be **PNG**, **SVG** or **PDF** (SVG and PDF keep the overlays as vectors), and
+can add, for the time of the save:
+
+* **Scale bar**, even when it is off in Settings;
+* **Colour wheel**, in a corner of the CoM phase images;
+* **Detector inset**, the diffraction mask that made a real-space image;
+* **Label**, from a template such as ``{mode} {inner}-{outer} {unit}, {voltage} kV``.
+  The fields are ``{image} {id} {mode} {inner} {outer} {unit} {voltage}
+  {scan_step} {scan_units} {mrad_per_px} {file} {date}``; an unknown field is
+  written as it is (``quant4d.formatLabel``).
+
+The choices are remembered between sessions.
+
+**Save Figure Panel…** tiles the images selected in the list, in the order they
+were clicked (each selected image shows its letter in the list: *Real  (a)*; click
+one off and on again to move it to the end), into one figure
+(PNG, PDF, SVG or TIFF) with the number of **Panel columns** chosen, a/b/c labels
+and the image names. When every image has the same scale the panel has one scale
+bar, on the last tile; otherwise each tile has its own. From code::
+
+    app.core.ExportApp.save_panel("panel.png", struct("ids", ["Real" "CoMPh"], "columns", 2))
+
+The description (``quant4d.panelSpec``: ``ids``, ``columns``, ``labels``,
+``titles``, ``dpi``) is the same as in Python Quant4D.
+
 Export Dataset
 **************
 In the **Export Dataset** tab, the user is able to export the dataset to HDF5

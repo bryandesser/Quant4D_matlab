@@ -114,6 +114,7 @@ classdef DisplayTest < q4dtest.AppTestCase
             exporter.SaveImagePNG.Value = true;
             exporter.SaveImageTIFF.Value = false;
             send('s', {'control','shift'});
+            tc.verifySaved();
             tc.verifyNotEmpty(dir(fullfile(tc.TempDir, '*.png')));
             tc.verifyEqual(string(app.core.figures.Save.Visible), "off");
 
@@ -157,7 +158,7 @@ classdef DisplayTest < q4dtest.AppTestCase
                 press(source, "h")
                 tc.verifyEqual(string(windows.Diffraction.Visible), "off");
                 tc.verifyEqual(string(windows.Real.Visible), "off");
-                press(source, "a")
+                press(source, "u")
                 tc.verifyEqual(string(windows.Diffraction.Visible), "on");
                 tc.verifyEqual(string(windows.Real.Visible), "on");
             end

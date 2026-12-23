@@ -212,18 +212,27 @@ classdef Session < handle
             % Returns:
             %    None
 
-            core.closeAnalysis()
+            % Runs as the main window's DeleteFcn: every step is tried on its own, so one window
+            % that cannot be deleted leaves the others closed and raises no error from the DeleteFcn
+            % (which would hide the error that made the app close, e.g. at startup)
+            try core.closeAnalysis(); catch; end
             for owner = ["SettingsApp" "ImportApp" "ExportApp"]
-                a = core.(owner);
-                if ~isempty(a) && isvalid(a)
-                    delete(a)
+                try
+                    a = core.(owner);
+                    if ~isempty(a) && isvalid(a)
+                        delete(a)
+                    end
+                catch
                 end
             end
             if isstruct(core.figures)
                 figs = struct2cell(core.figures);
                 for k = 1:numel(figs)
-                    if isa(figs{k}, "handle") && isvalid(figs{k})
-                        delete(figs{k})
+                    try
+                        if isa(figs{k}, "handle") && isvalid(figs{k})
+                            delete(figs{k})
+                        end
+                    catch
                     end
                 end
             end
