@@ -811,8 +811,9 @@ classdef Quant4D < matlab.apps.App
                     if ~isvalid(app) || ~isvalid(fig)
                         return
                     end
-                    if fig.Visible ~= "on"
-                        rmappdata(fig, "Quant4DSettled")    % try again when it is shown
+                    if fig.Visible ~= "on" || app.startingUp
+                        % try again when it is shown; place_windows_after_startup sees to the startup
+                        rmappdata(fig, "Quant4DSettled")
                     elseif only_drawn_low(app, fig, target)
                         % the frame's top where it was meant to be, its height now known
                         target(2) = target(2) + inset - window_top_inset(app, fig);
@@ -3971,13 +3972,6 @@ classdef Quant4D < matlab.apps.App
             % Apply positions again after App Designer has drawn the windows.
             drawnow
             arrange_workspace(app, true)
-            % and again when every window is drawn, as Ctrl+Home does: windows measured before they
-            % were drawn could open a menu bar low, a different one each time (feedback
-            % 2026-12-23). Twice, as a slow start draws them late; not once the user has moved one.
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
-                "TasksToExecute", 2, "BusyMode", "drop", ...
-                "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
-            start(t)
 
             % Icons set while the windows were being created can stay blank in the installed app
             % although their paths are right: set them again now the windows are drawn
@@ -3989,6 +3983,21 @@ classdef Quant4D < matlab.apps.App
             if app.Mode.Value == "Preview"
                 show_preview_windows(app)
             end
+        end
+
+        function place_windows_after_startup(app)
+            % Started when startup_function is done: a timer that fires earlier redraws in the
+            % middle of the startup, and MATLAB's linkprop then stopped with "Index in position 2
+            % exceeds array bounds" (seen on a slow machine).
+            %
+            % The windows are placed again when every one is drawn, as Ctrl+Home does: windows
+            % measured before they were drawn could open a menu bar low, a different one each time
+            % (feedback 2026-12-23). Twice, as a slow start draws them late; not once the user has
+            % moved one.
+            t = timer("Name", "Quant4D place windows", "StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
+                "TasksToExecute", 2, "BusyMode", "drop", ...
+                "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
+            start(t)
 
             function rearrange()
                 try
@@ -6931,6 +6940,7 @@ classdef Quant4D < matlab.apps.App
             app.core.figures.Import.Visible = "off";
             app.startingUp = false;
             refresh_enabled_windows(app)
+            place_windows_after_startup(app)
             if debug
                 % The menu set visible above does not always reach the window drawn during
                 % startup (it stays hidden until changed again), so change it once more now
