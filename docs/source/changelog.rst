@@ -9,6 +9,18 @@ Changelog
 `Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
 the same windows, controls, wording, shortcuts and defaults.
 
+* **Feedback fixes (2026-12-23)**: Save Figure Panel works with colour images
+  (CoM phase, colour wheel, masks) and its dialog starts in the chosen format.
+  A real-space ROI chosen in the list is selected, so the arrow keys move it at
+  once; a point ROI stays on the scan (frames 1 to n); a real-space ROI from a
+  file can be inverted.  Opening the Import window hides the mask windows too.
+  The line profile zooms and pans along the line only, and Ctrl+drag scales
+  the axes of the profile and FFT plots.  **Window > Layouts > Default** puts the
+  sizes back too and staggers the other image windows.  Windows are placed on
+  the monitor they are on, the primary being the one at the origin; the
+  Settings window opens beside the main window, title bars level.
+* **Docs**: *Launching the application* (after Installation) and *Sessions,
+  layouts and batch processing*.
 * **Feedback fixes (2026-12-22)**: Show All Images is Ctrl+U (Ctrl+A is
   select-all again) and Ctrl+W closes the Settings, Import, Save, shortcut and
   tool windows. The arrow keys move the selected annotation (Shift: ten

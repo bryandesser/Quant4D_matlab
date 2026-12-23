@@ -22,6 +22,7 @@ Contents
    :maxdepth: 2
    
    installation
+   launching
    graphical_user_interface
    functionality
    calibration
@@ -32,6 +33,7 @@ Contents
    custom_apertures
    rois
    export
+   sessions
    analysis_tools
    parity_development
    api
