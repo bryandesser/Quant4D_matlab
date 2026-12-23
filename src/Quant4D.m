@@ -3833,10 +3833,19 @@ classdef Quant4D < matlab.apps.App
             end
             top = sum(area([2 4]));
             figs = app.core.figures;
-            mainSize = app.Quant4D_Fig.Position(3:4);
-            settingsSize = figs.Settings.Position(3:4);
+            % the sizes of the startup arrangement, which Windows > Layouts > Default restores
+            % (feedback 2026-12-23: Default only moved the windows back to where they mostly were)
+            if ~isfield(app.core.tmp_variables, "default_sizes")
+                app.core.tmp_variables.default_sizes = struct("Main", app.Quant4D_Fig.Position(3:4), ...
+                    "Settings", figs.Settings.Position(3:4));
+            end
+            mainSize = app.core.tmp_variables.default_sizes.Main;
+            settingsSize = app.core.tmp_variables.default_sizes.Settings;
             imageSize = [mainSize(2) mainSize(2)];
-            otherImages = setdiff(app.core.ui_groups.image_id, ["Diffraction" "Preview" "Real" "ColorWheel"], "stable");
+            groups = app.core.ui_groups;
+            others = ~ismember(groups.image_id, ["Diffraction" "Preview" "Real" "ColorWheel"]) & ...
+                groups.image_type ~= "Mask";
+            step = max(screen.title_height + screen.decor_height, 24);
             for pass = 1:2
                 main = place_at_top(app.Quant4D_Fig, area(1), mainSize);
                 settings = place_at_top(figs.Settings, sum(main([1 3])) + 1, settingsSize);
@@ -3845,9 +3854,21 @@ classdef Quant4D < matlab.apps.App
                 next = sum(diffraction([1 3])) + 1;
                 real = place_at_top(figs.Real, next, imageSize);
                 importer = center_import_window(app);
-                for id = reshape(otherImages, 1, [])
-                    fig = figs.(id);
-                    place_at_top(fig, fig.Position(1), fig.Position(3:4));
+                % the other images of each space staggered behind its main image, a title bar
+                % apart, so each can be seen and picked (as the Python version)
+                for space = ["Diffraction" "Real"]
+                    anchor = diffraction;
+                    if space == "Real", anchor = real; end
+                    ids = groups.image_id(others & groups.image_space == space);
+                    dx = step;
+                    if anchor(1) + anchor(3) + numel(ids)*step > sum(area([1 3]))
+                        dx = -step;                 % no room on the right: back over the screen
+                    end
+                    for k = 1:numel(ids)
+                        position = place_at_top(figs.(ids(k)), anchor(1) + k*dx, imageSize);
+                        position(2) = max(area(2), position(2) - k*step);   % down as far as fits
+                        figs.(ids(k)).Position = position;
+                    end
                 end
                 if pass == 1
                     drawnow nocallbacks

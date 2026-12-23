@@ -128,6 +128,26 @@ classdef SessionAppTest < q4dtest.AppTestCase
             tc.verifyError(@() tc.App.save_layout("Default"), "Quant4D:layout");
         end
 
+        function defaultLayoutRestoresTheStartupArrangement(tc)
+            % feedback 2026-12-23: Windows > Layouts > Default seemed to do nothing
+            figs = tc.App.core.figures;
+            size0 = figs.Settings.Position(3:4);
+            tc.App.apply_layout("Default");
+            drawnow
+            place = figs.Diffraction.Position;
+            figs.Diffraction.Position = place + [200 -150 -100 -100];
+            figs.Settings.Position(3:4) = size0 + [80 60];
+            tc.verifyTrue(tc.App.apply_layout("Default"));
+            drawnow
+            tc.verifyEqual(figs.Diffraction.Position, place, AbsTol=2);
+            tc.verifyEqual(figs.Settings.Position(3:4), size0, AbsTol=2);
+            % the other diffraction images staggered behind it, not on top of each other
+            ids = setdiff(tc.App.core.ui_groups.diffraction_id, ["Diffraction" "Preview" "DiffractionMask"]);
+            if numel(ids) >= 2
+                tc.verifyNotEqual(figs.(ids(1)).Position(1:2), figs.(ids(2)).Position(1:2));
+            end
+        end
+
         function menusArePlaced(tc)
             m = tc.App.session_menus;
             fileItems = flip(tc.App.FileMenu.Children);
