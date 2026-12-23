@@ -9,6 +9,14 @@ Changelog
 `Quant4D` 3.5 brings the MATLAB interface level with the Python version 1.3.0:
 the same windows, controls, wording, shortcuts and defaults.
 
+* **Feedback fixes (2026-12-23, later)**: windows are really moved to their place
+  (a window shown for the first time could sit a menu bar lower than its
+  Position, and Ctrl+Home did not move it); Ctrl+Home no longer prints
+  ``ans = 1``; no warning about deleting a running timer after an import; Invert is
+  allowed after opening a session with a real-space ROI from a file and after the
+  Mask Imported note; Ctrl+L Line Profile, Ctrl+M Measure and Ctrl+Home Default
+  layout; the Save list shows each image's panel letter in click order; round
+  annular steps again when the shown scale is rounded.
 * **Feedback fixes (2026-12-23)**: Save Figure Panel works with colour images
   (CoM phase, colour wheel, masks) and its dialog starts in the chosen format.
   A real-space ROI chosen in the list is selected, so the arrow keys move it at
