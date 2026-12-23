@@ -3,7 +3,7 @@
 Changelog
 =========
 
-3.6 (unreleased)
+3.6 (2026-12-24)
 ----------------
 
 Matches the Python version 1.4.0: sessions, undo, batch processing, publication
