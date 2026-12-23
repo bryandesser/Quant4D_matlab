@@ -42,10 +42,35 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             tc.TempDir = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
             tc.App = q4dtest.AppTestCase.newApp();
             tc.addTeardown(@q4dtest.AppTestCase.closeApp, tc.App);
+            tc.defaultExportChoices();
         end
     end
 
     methods
+        function defaultExportChoices(tc)
+            %DEFAULTEXPORTCHOICES  Annotated export as on a new installation. The app starts with
+            %   the choices remembered on this computer: with SVG or PDF remembered, the tests
+            %   that save a PNG found none. Setting Value here leaves the preferences alone.
+            e = tc.App.core.ExportApp;
+            e.AnnotFormat.Value = 'png';
+            e.OverlayScaleBar.Value = true;
+            e.OverlayWheel.Value = true;
+            e.OverlayInset.Value = false;
+            e.OverlayLabel.Value = false;
+            e.OverlayTemplate.Value = e.DefaultLabelTemplate;
+        end
+
+        function verifySaved(tc)
+            %VERIFYSAVED  No error was shown while saving images; a failure prints its message.
+            shown = q4dtest.dialogs("shown");
+            messages = strings(1, 0);
+            if ~isempty(shown)
+                messages = [shown.message];
+            end
+            failed = messages(contains(messages, "Saving images failed"));
+            tc.verifyEmpty(failed, strjoin(failed, newline));
+        end
+
         function showDebugMenu(tc)
             %SHOWDEBUGMENU  The Debug menu is hidden unless Quant4D(true) launched the app.
             tc.App.DebugMenu.Visible = "on";

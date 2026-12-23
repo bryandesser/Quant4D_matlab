@@ -144,6 +144,7 @@ classdef SaveExportTest < q4dtest.AppTestCase
             tc.App.core.ExportApp.SaveImageAnnotations.Value = opts.annotations;
             tc.App.core.ExportApp.SaveImageList.Value = {char(id)};
             tc.uiPress(tc.App.core.ExportApp.SaveExport);
+            tc.verifySaved();
         end
 
         function f = imageFile(tc, id)

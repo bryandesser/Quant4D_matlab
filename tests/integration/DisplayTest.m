@@ -114,6 +114,7 @@ classdef DisplayTest < q4dtest.AppTestCase
             exporter.SaveImagePNG.Value = true;
             exporter.SaveImageTIFF.Value = false;
             send('s', {'control','shift'});
+            tc.verifySaved();
             tc.verifyNotEmpty(dir(fullfile(tc.TempDir, '*.png')));
             tc.verifyEqual(string(app.core.figures.Save.Visible), "off");
 
