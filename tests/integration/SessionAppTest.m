@@ -78,9 +78,16 @@ classdef SessionAppTest < q4dtest.AppTestCase
 
         function autosaveWritesOnlyOnChange(tc)
             tc.importSynthetic();
+            stop(tc.App.background_timers)          % the test does the autosaves itself
+            tc.waitForWindowPlacement();            % window positions are part of the state
+            before = tc.App.capture_state();
             tc.verifyTrue(tc.App.autosave_session());
             tc.verifyTrue(isfile(tc.App.autosave_path()));
-            tc.verifyFalse(tc.App.autosave_session());
+            again = tc.App.autosave_session();
+            after = tc.App.capture_state();
+            names = string(fieldnames(before)).';
+            changed = names(arrayfun(@(n) ~isequaln(before.(n), after.(n)), names));
+            tc.verifyFalse(again, "changed between the autosaves: " + strjoin(changed, ", "));
             tc.chooseMode("Virtual Aperture");
             tc.verifyTrue(tc.App.autosave_session());
         end

@@ -802,7 +802,7 @@ classdef Quant4D < matlab.apps.App
             setappdata(fig, "Quant4DSettled", true)
             target = fig.Position;
             inset = window_top_inset(app, fig);
-            t = timer("StartDelay", 0.4, "ExecutionMode", "singleShot", ...
+            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
                 "TimerFcn", @(~, ~) settle(), "StopFcn", @(src, ~) delete(src));
             start(t)
 
@@ -3838,7 +3838,7 @@ classdef Quant4D < matlab.apps.App
             % measured right, and it opened a title bar too low (feedback 2026-12-22, 2026-12-23)
             % (deleted from its StopFcn: deleting it from its own TimerFcn warned "You are deleting
             % one or more running timer objects", feedback 2026-12-23)
-            t = timer("StartDelay", 0.4, "ExecutionMode", "singleShot", ...
+            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
                 "TimerFcn", @(~, ~) realign(), "StopFcn", @(src, ~) delete(src));
             start(t)
 
@@ -3974,7 +3974,7 @@ classdef Quant4D < matlab.apps.App
             % and again when every window is drawn, as Ctrl+Home does: windows measured before they
             % were drawn could open a menu bar low, a different one each time (feedback
             % 2026-12-23). Twice, as a slow start draws them late; not once the user has moved one.
-            t = timer("StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
+            t = timer("Name", "Quant4D place windows", "StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
                 "TasksToExecute", 2, "BusyMode", "drop", ...
                 "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
             start(t)

@@ -242,6 +242,18 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             drawnow
         end
 
+        function waitForWindowPlacement(tc)
+            %WAITFORWINDOWPLACEMENT  Until the timers that place the windows again after they are
+            %   first drawn (startup, first show of Settings) have finished: they move windows, so
+            %   on a slow machine the state could change in the middle of a test.
+            limit = tic;
+            while ~isempty(timerfindall("Name", "Quant4D place windows")) && toc(limit) < 30
+                pause(0.1)
+            end
+            tc.assertEmpty(timerfindall("Name", "Quant4D place windows"), "windows still being placed");
+            drawnow
+        end
+
         function e = event(tc, source, name)
             %EVENT  A minimal event struct, for calling Quant4D's public methods directly.
             arguments
