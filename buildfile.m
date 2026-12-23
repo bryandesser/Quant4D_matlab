@@ -58,7 +58,8 @@ if ~isempty(guiShard)
     expression = "^(?:" + join(regexptranslate("escape", namesInShard), "|") + ")$";
     selector = matlab.unittest.selectors.HasName(matlab.unittest.constraints.Matches(expression));
     guiCoverage = coverage("gui-" + shard);
-    plan("testGui") = TestTask(guiTests, "Selector", selector, ...
+    % name each test as it runs: with the default dots, the log of a job that hung did not say where
+    plan("testGui") = TestTask(guiTests, "Selector", selector, "OutputDetail", "verbose", ...
         "TestResults", "results/gui-results-" + shard + ".xml", guiCoverage{:});
 end
 
