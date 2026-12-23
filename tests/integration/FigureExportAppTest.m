@@ -104,5 +104,35 @@ classdef FigureExportAppTest < q4dtest.AppTestCase
             tc.verifyEqual(panel.columns, 2);
             tc.verifyError(@() e.build_panel(struct("ids", "Nope")), "Quant4D:panel");
         end
+
+        function panelOfColourImages(tc)
+            % feedback 2026-12-23: an RGB image (CoM phase, colour wheel, masks) failed with
+            % "Number of elements must not change"
+            e = tc.App.core.ExportApp;
+            imgd = tc.App.core.image_displays.Real;
+            imgd.CData = repmat(rescale(double(imgd.CData)), 1, 1, 3);
+            f = e.build_panel(struct("ids", "Real", "columns", 1, "dpi", 50));
+            c = onCleanup(@() delete(f));
+            tc.verifyNumElements(findobj(f, "Type", "axes"), 1);
+        end
+
+        function panelDialogStartsInTheChosenFormat(tc)
+            % feedback 2026-12-23: PDF or SVG chosen, the dialog still started as PNG
+            e = tc.App.core.ExportApp;
+            e.SaveImageList.Value = {'Real'};
+            for fmt = ["pdf" "svg"]
+                e.AnnotFormat.Value = char(fmt);
+                q4dtest.dialogs("reset");
+                q4dtest.dialogs("activate");
+                e.panel_dialog();                         % cancelled (no file queued)
+                shown = q4dtest.dialogs("shown");
+                put = shown([shown.kind] == "putfile");
+                tc.assertNotEmpty(put);
+                parts = split(string(put(end).message), "|");
+                tc.verifyTrue(startsWith(parts(1), "*." + fmt), parts(1));
+                tc.verifyTrue(endsWith(parts(2), "panel." + fmt), parts(2));
+            end
+            e.AnnotFormat.Value = 'png';
+        end
     end
 end

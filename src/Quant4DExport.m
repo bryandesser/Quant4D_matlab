@@ -577,7 +577,13 @@ classdef Quant4DExport < matlab.apps.App
             % Image `id` as displayed: colormap, contrast and mask opacity applied, one pixel per
             % image pixel (rows = y)
             imgd = app.core.image_displays.(id);
-            rgb = ind2rgb(round(255*imgd.CData)+1, app.core.image_axes.(id).Colormap) .* imgd.AlphaData;
+            if size(imgd.CData, 3) == 3
+                % already colour (CoM phase, colour wheel, masks): ind2rgb took it for indices and
+                % failed, "Number of elements must not change" (feedback 2026-12-23)
+                rgb = im2double(imgd.CData) .* imgd.AlphaData;
+            else
+                rgb = ind2rgb(round(255*imgd.CData)+1, app.core.image_axes.(id).Colormap) .* imgd.AlphaData;
+            end
         end
 
         function path = save_annotated(app, id, path, dpi, options)
@@ -792,9 +798,18 @@ classdef Quant4DExport < matlab.apps.App
             spec.ids = reshape(ids, 1, []);
             spec.columns = app.PanelColumns.Value;
             spec.dpi = app.SaveImageDPI.Value;
-            start = fullfile(app.SaveDirectoryPath.Value, app.SaveImagePrefix.Value + "panel.png");
-            [file, folder] = uiputfile({'*.png', 'PNG'; '*.pdf', 'PDF'; '*.svg', 'SVG'; '*.tif', 'TIFF'}, ...
-                                       "Save Figure Panel", char(start));
+            % start in the format chosen for annotated images, listed first (uiputfile selects the
+            % first filter: PDF or SVG chosen still started as PNG, feedback 2026-12-23)
+            fmt = string(app.AnnotFormat.Value);
+            filters = {'*.png', 'PNG'; '*.pdf', 'PDF'; '*.svg', 'SVG'; '*.tif', 'TIFF'};
+            first = find(strcmp(filters(:, 1), char("*." + fmt)), 1);
+            if isempty(first)
+                first = 1;
+                fmt = "png";
+            end
+            filters = filters([first, setdiff(1:size(filters, 1), first)], :);
+            start = fullfile(app.SaveDirectoryPath.Value, app.SaveImagePrefix.Value + "panel." + fmt);
+            [file, folder] = uiputfile(filters, "Save Figure Panel", char(start));
             app.core.MainApp.raise_windows(app.core.figures.Save);
             if isequal(file, 0)
                 return
