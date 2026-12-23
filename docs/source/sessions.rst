@@ -111,7 +111,7 @@ centre), and the detectors keep their place relative to it. The chosen images
 ``<file>.q4d.json`` holding the analysis of each file and ``batch_log.csv``
 listing each file's outcome, beam centre, outputs and any message. A file that
 fails is skipped (``OnError="stop"`` stops the run instead). Image names are
-Python's (``Dfrn`` for the diffraction pattern), so the files are those Python
+the same as Python's, so the files are those Python
 Quant4D's ``quant4d batch`` writes. By default a Quant4D with hidden windows is
 started for the run and closed afterwards; ``App=app`` uses a running one (the
 last file then stays loaded). See ``help quant4d.batch``.

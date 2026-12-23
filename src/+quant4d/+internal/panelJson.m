@@ -1,9 +1,5 @@
 function s = panelJson(spec)
-% A panel spec with Python's image names, for files and preferences shared with Python Quant4D
+% A panel spec for files and preferences shared with Python Quant4D (the image names are the same)
 s = spec;
-ids = s.ids;
-for k = 1:numel(ids)
-    ids(k) = quant4d.internal.stateNames("image", "toJson", ids(k));
-end
-s.ids = cellstr(ids);
+s.ids = cellstr(string(s.ids));
 end

@@ -4,7 +4,7 @@ function spec = panelSpec(spec)
 %   spec = quant4d.panelSpec(struct("ids", ["Real" "CoMPh"], "columns", 2))
 %
 %   Fields (the same as Python Quant4D's callbacks.figure_export.panelSpec):
-%      ids     : image windows to tile, in order (Python's names, "Dfrn"/"DfrnMask", are accepted)
+%      ids     : image windows to tile, in order (the same names as in Python Quant4D)
 %      columns : tiles per row (3)
 %      labels  : a, b, c in the corner of each tile (true)
 %      titles  : the image name above each tile (true)
@@ -24,11 +24,7 @@ function spec = panelSpec(spec)
         end
     end
     spec = defaults;
-    ids = reshape(string(spec.ids), 1, []);
-    for k = 1:numel(ids)
-        ids(k) = quant4d.internal.stateNames("image", "fromJson", ids(k));
-    end
-    spec.ids = ids;
+    spec.ids = reshape(string(spec.ids), 1, []);
     spec.columns = max(1, round(double(spec.columns)));
     spec.labels = logical(spec.labels);
     spec.titles = logical(spec.titles);

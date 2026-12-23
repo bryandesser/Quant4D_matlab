@@ -5871,7 +5871,7 @@ classdef Quant4D < matlab.apps.App
             if isempty(images)
                 ids = string(app.core.ExportApp.SaveImageList.ItemsData);
             else
-                ids = arrayfun(@(i) quant4d.internal.stateNames("image", "fromJson", i), reshape(images, 1, []));
+                ids = reshape(string(images), 1, []);
             end
             ids = ids(arrayfun(@(i) isfield(app.core.images, i) && ~isempty(app.core.images.(i)), ids));
             if isempty(ids)
@@ -5882,7 +5882,7 @@ classdef Quant4D < matlab.apps.App
             text = exporter.state_text();
             outputs = strings(1, 0);
             for id = ids
-                base = fullfile(out, stem + "_" + quant4d.internal.stateNames("image", "toJson", id));
+                base = fullfile(out, stem + "_" + id);
                 if ismember("tif", formats)
                     t = Tiff(char(base + ".tif"), "w");
                     im = single(app.core.images.(id).');
@@ -6031,7 +6031,7 @@ classdef Quant4D < matlab.apps.App
                             if numel(color) == 3
                                 entry.vecColor = sprintf("#%02x%02x%02x", round(255*color));
                             end
-                            disp.(quant4d.internal.stateNames("image", "toJson", id)) = entry;
+                            disp.(id) = entry;
                         end
                         state.display = disp;
                     case "windows"
@@ -6501,7 +6501,7 @@ classdef Quant4D < matlab.apps.App
             end
             names = fieldnames(disp);
             for k = 1:numel(names)
-                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                id = string(names{k});
                 if ~isfield(app.core.image_axes, id)
                     continue
                 end
@@ -6565,7 +6565,7 @@ classdef Quant4D < matlab.apps.App
                 if geometry && numel(g) == 4
                     f.Position = reshape(double(g), 1, 4);
                 end
-                id = quant4d.internal.stateNames("image", "fromJson", string(names{k}));
+                id = string(names{k});
                 if isfield(e, "shown") && isfield(app.core.figures, id)
                     if logical(e.shown)
                         f.Visible = "on";
@@ -6581,7 +6581,7 @@ classdef Quant4D < matlab.apps.App
             figs = struct();
             for id = reshape(app.core.ui_groups.image_id, 1, [])
                 if isfield(app.core.figures, id) && isvalid(app.core.figures.(id))
-                    figs.(quant4d.internal.stateNames("image", "toJson", id)) = app.core.figures.(id);
+                    figs.(id) = app.core.figures.(id);
                 end
             end
             figs.Main = app.Quant4D_Fig;

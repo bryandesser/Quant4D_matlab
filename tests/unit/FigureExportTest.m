@@ -25,8 +25,8 @@ classdef FigureExportTest < matlab.unittest.TestCase
             tc.verifyEmpty(s.ids);
         end
 
-        function panelTakesPythonNames(tc)
-            s = quant4d.panelSpec(struct("ids", {{'Real', 'Dfrn'}}, "columns", 0, "other", 1));
+        function panelTakesCellIds(tc)
+            s = quant4d.panelSpec(struct("ids", {{'Real', 'Diffraction'}}, "columns", 0, "other", 1));
             tc.verifyEqual(s.ids, ["Real" "Diffraction"]);
             tc.verifyEqual(s.columns, 1, "at least one column");
             tc.verifyFalse(isfield(s, "other"));

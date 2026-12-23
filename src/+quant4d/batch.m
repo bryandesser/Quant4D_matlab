@@ -14,7 +14,7 @@ function log = batch(session, files, out, opts)
 %   and batch_log.csv for the run: file, status, seconds, beam_x, beam_y (0-based pixels),
 %   outputs, message. A file that fails is logged and skipped (OnError="skip") or stops the run
 %   (OnError="stop"); no dialog is shown. Saved PNGs and TIFFs carry the analysis, as from the
-%   Save window. Image names are Python's (Dfrn for Diffraction), so the files are the same as
+%   Save window. Image names are the same as Python's, so the files are the same as
 %   Python Quant4D's `quant4d batch` writes.
 %
 %   Parameters:

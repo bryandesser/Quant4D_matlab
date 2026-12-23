@@ -16,7 +16,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             end
             tc.verifyEqual(s.dataset.import.detector, tc.DET);
             tc.verifyEqual(s.dataset.import.data_type, "f4");
-            tc.verifyTrue(isfield(s.display, "Dfrn"));                        % the JSON's image names
+            tc.verifyTrue(isfield(s.display, "Diffraction"));                 % the JSON's image names
         end
 
         function annularRoundTrip(tc)
@@ -121,7 +121,7 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             fig = tc.App.core.figures.Diffraction;
             here = fig.Position;
             s = tc.App.capture_state();
-            s.windows.Dfrn.geometry = here + [80 -60 0 0];
+            s.windows.Diffraction.geometry = here + [80 -60 0 0];
             tc.App.apply_state(s, "windows");
             drawnow
             tc.verifyEqual(fig.Position(1:2), here(1:2));

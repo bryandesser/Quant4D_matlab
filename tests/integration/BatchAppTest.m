@@ -27,13 +27,13 @@ classdef BatchAppTest < q4dtest.AppTestCase
             missing = fullfile(tc.TempDir, "scans", "missing.bin");
             reference = tc.App.core.images.Real;
             log = quant4d.batch(tc.Session, [tc.Files(1) missing tc.Files(2)], out, ...
-                                Images=["Real" "Dfrn"], Formats=["tif" "png"], App=tc.App);
+                                Images=["Real" "Diffraction"], Formats=["tif" "png"], App=tc.App);
             tc.verifyEqual(log.status, ["ok"; "error"; "ok"]);
             tc.verifySubstring(char(log.message(2)), 'not found');
             for name = ["first" "second"]
                 im = imread(fullfile(out, name + "_Real.tif"));
                 tc.verifyEqual(im, single(reference.'), "AbsTol", 1e-5);
-                tc.verifyTrue(isfile(fullfile(out, name + "_Dfrn.png")));
+                tc.verifyTrue(isfile(fullfile(out, name + "_Diffraction.png")));
                 tc.verifyTrue(isfile(fullfile(out, name + ".q4d.json")));
             end
             csv = readtable(fullfile(out, "batch_log.csv"), "TextType", "string", "Delimiter", ",");

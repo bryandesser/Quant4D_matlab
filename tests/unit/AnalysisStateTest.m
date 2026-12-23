@@ -45,8 +45,7 @@ classdef AnalysisStateTest < matlab.unittest.TestCase
             tc.verifyEqual(n("mode", "fromJson", "VrApMod"), "Virtual");
             tc.verifyEqual(n("dtype", "toJson", "single"), "f4");
             tc.verifyEqual(n("dtype", "fromJson", "u2"), "uint16");
-            tc.verifyEqual(n("image", "toJson", "Diffraction"), "Dfrn");
-            tc.verifyEqual(n("image", "fromJson", "iCoM"), "iCoM");              % same in both
+            tc.verifyError(@() n("image", "toJson", "Diffraction"), ?MException);   % the same in both
         end
 
         function jsonRoundTripWritesNullAndKeepsArrays(tc)
