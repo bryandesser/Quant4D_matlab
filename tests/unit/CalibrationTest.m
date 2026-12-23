@@ -163,6 +163,11 @@ classdef CalibrationTest < matlab.unittest.TestCase
             tc.verifyEqual(mrad(0.3), 0.25, "AbsTol", 1e-12);
             tc.verifyEqual(mrad(0.5), 0.5, "AbsTol", 1e-12);
             tc.verifyEqual(mrad(0.1), 0.1, "AbsTol", 1e-12);
+            % feedback 2026-12-23: alpha = 12 mrad from a rounded scale (12/7 and 0.429 before)
+            tc.verifyEqual(1.6282*quant4d.internal.fitRingStep(1, 7.37, 1.6282), 2, "RelTol", 5e-3);
+            tc.verifyEqual(0.4349*quant4d.internal.fitRingStep(1, 27.59, 0.4349), 0.5, "RelTol", 5e-3);
+            % alpha = 12.37 mrad: only 0.01 divides it, too fine: radius/n
+            tc.verifyEqual(quant4d.internal.fitRingStep(1, 40, 0.3093), 1, "AbsTol", 1e-12);
             % alpha = 9.855.. mrad: no round step fits, radius/n
             w = quant4d.internal.fitRingStep(0.3/0.7371, 13.37, 0.7371);
             tc.verifyEqual(13.37/w, round(13.37/w), "AbsTol", 1e-9);
