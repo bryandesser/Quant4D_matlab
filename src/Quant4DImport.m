@@ -866,6 +866,9 @@ classdef Quant4DImport < matlab.apps.App
                 app.SwapDataset.Value = true;
                 app.swapRequested = false;
             end
+            % every image window out of the way, the masks too (feedback 2026-12-23); the preview
+            % comes back below when one was asked for
+            set(app.core.ui_groups.image_figures, "Visible", "off")
             main.show_preview_windows()
             main.update_parity_menus()
             app.update_import_buttons()

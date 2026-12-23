@@ -26,6 +26,54 @@ classdef RealSpaceRoiNumbersTest < q4dtest.AppTestCase
     end
 
     methods (Test)
+        function chosenROIIsSelectedForTheArrowKeys(tc)
+            % feedback 2026-12-23: the arrow keys move a just-chosen ROI without a click first
+            for value = ["rectangle" "ellipse" "point"]
+                tc.shape(value);
+                tc.verifyTrue(tc.App.core.annotations.RealROI.Real.Selected, value);
+            end
+        end
+
+        function pointROIStaysOnTheScan(tc)
+            % feedback 2026-12-23: frames 1..n, typed, dragged or moved with the keys
+            tc.shape("point");
+            app = tc.App;
+            n = app.core.dataset_parameters.n_frames;
+            tc.verifyEqual(app.RealROIFrameX.Limits, [1 n(1)]);
+            tc.verifyEqual(app.RealROIFrameY.Limits, [1 n(2)]);
+            roi = app.core.annotations.RealROI.Real;
+            for k = 1:3
+                app.nudge_selected_annotation("Real", [-10 10]);   % left, up (towards frame 1, 1)
+            end
+            drawnow
+            tc.verifyEqual(roi.Position, [1 1]);
+            tc.verifyEqual([app.RealROIFrameX.Value app.RealROIFrameY.Value], [1 1]);
+            for k = 1:3
+                app.nudge_selected_annotation("Real", [10 -10]);
+            end
+            drawnow
+            tc.verifyEqual(roi.Position, double(n));
+        end
+
+        function roiFromFileInverts(tc)
+            % feedback 2026-12-23: a real-space ROI from a file can be inverted
+            m = false(tc.SCAN);  m(2:4, 2:3) = true;
+            f = fullfile(tc.TempDir, "roi.png");
+            imwrite(m.', f);                           % images are stored row-major (y, x)
+            q4dtest.dialogs("queue", "file", f);
+            tc.shape("file");
+            tc.verifyEqual(string(tc.App.RealROIShape.Value), "file");
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Enable));
+            tc.verifyEqual(logical(tc.App.core.masks.real), m);
+            before = tc.App.core.images.Diffraction;
+            tc.uiPress(tc.App.RealROIInvert);
+            tc.verifyTrue(logical(tc.App.RealROIInvert.Value));
+            tc.verifyEqual(logical(tc.App.core.masks.real), ~m);
+            tc.verifyNotEqual(tc.App.core.images.Diffraction, before);
+            tc.uiPress(tc.App.RealROIInvert);
+            tc.verifyEqual(logical(tc.App.core.masks.real), m);
+        end
+
         function arrowKeysMoveTheSelectedROI(tc)
             % feedback 2026-12-22: arrow keys move the selected annotation, as a drag would
             tc.shape("rectangle");

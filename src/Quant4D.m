@@ -2505,8 +2505,8 @@ classdef Quant4D < matlab.apps.App
             set([app.RealROIFrameX; ...
                 app.RealROIFrameY], ...
                 {"Limits"}, ...
-                {[0 app.core.dataset_parameters.n_frames(1)]; ...
-                [0 app.core.dataset_parameters.n_frames(2)]}, ...
+                {[1 app.core.dataset_parameters.n_frames(1)]; ...
+                [1 app.core.dataset_parameters.n_frames(2)]}, ...
                 {"Value"}, ...
                 {app.core.common_parameters.real_space_center(1); ...
                 app.core.common_parameters.real_space_center(2)})
@@ -4766,8 +4766,10 @@ classdef Quant4D < matlab.apps.App
                                             "FaceAlpha", 0);
                     
                     case "point"
+                        % kept on the scan's frames (feedback 2026-12-23: it could be dragged off)
                         roi = drawpoint(app.core.image_axes.(selection_index), ...
-                                        "Position",pos);
+                                        "Position",pos, ...
+                                        "DrawingArea", [0.5 0.5 app.core.dataset_parameters.n_frames]);
                     
                     case "ellipse"
                         roi = drawellipse(app.core.image_axes.(selection_index), ...
@@ -4805,6 +4807,10 @@ classdef Quant4D < matlab.apps.App
                 addlistener(roi, "ROIMoved", @app.move_real_ROI);
                 addlistener(roi, "DeletingROI", @app.move_real_ROI);
                 app.core.annotations.RealROI.(selection_index) = roi;
+                % chosen: selected, so the arrow keys move it at once (feedback 2026-12-23)
+                if ismember(roi_type, ["point" "ellipse" "rectangle" "poly"])
+                    roi.Selected = true;
+                end
 
                 % Right-click "Fix Circle" / "Fix Square", as the Python version
                 if ismember(roi_type, ["ellipse" "rectangle"])
@@ -4813,6 +4819,11 @@ classdef Quant4D < matlab.apps.App
             end
 
             move_real_ROI(app, app.core.annotations.RealROI.Real, event)
+            % the real-space window forward, to take the arrow keys
+            if ismember(roi_type, ["point" "ellipse" "rectangle" "poly"]) && ~app.startingUp && ...
+                    app.core.figures.Real.Visible == "on" && isa(event, "matlab.ui.eventdata.ValueChangedData")
+                figure(app.core.figures.Real)
+            end
         end
 
         function move_real_ROI(app, source, event)
@@ -4878,6 +4889,10 @@ classdef Quant4D < matlab.apps.App
 
             x = round(x);
             y = round(y);
+            % on the scan: frames 1..n (feedback 2026-12-23)
+            nFrames = app.core.dataset_parameters.n_frames;
+            x = min(max(x, 1), nFrames(1));
+            y = min(max(y, 1), nFrames(2));
 
             % A point ROI sits on whole frames, dragged or typed (feedback 2026-12-22)
             if app.RealROIShape.Value == "point" && isa(roi, "images.roi.Point") && ~isequal(roi.Position, [x y])

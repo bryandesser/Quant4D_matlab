@@ -92,6 +92,17 @@ classdef ImportPipelineTest < q4dtest.AppTestCase
             tc.verifyEqual(size(gather(tc.App.core.data)), [prod(sz(1:2)) prod(sz(3:4))]);
         end
 
+        function importWindowHidesTheMaskWindows(tc)
+            % feedback 2026-12-23: the real-space and diffraction masks stayed up
+            tc.importSynthetic();
+            figs = tc.App.core.figures;
+            masks = [figs.RealMask figs.DiffractionMask];
+            set(masks, "Visible", "on");
+            tc.showWindow(tc.App.ShowImportWindow);
+            tc.verifyEqual(string(get(masks, "Visible")), ["off"; "off"]);
+            tc.verifyEqual(string(figs.Import.Visible), "on");
+        end
+
         function hdf5SubDatasetListRefreshesWhenPathTyped(tc)
             two = q4dtest.writeHDF5(fullfile(tc.TempDir, "two.h5"), q4dtest.makeDataset());
             h5create(two, "/extra", [4 4]);
