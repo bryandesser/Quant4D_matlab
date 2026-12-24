@@ -28,6 +28,18 @@ changes. In addition to the rotation angle, the handedness of the scan
 direction can be swapped by enabling or disabling the |swap_y| icon, which
 inverts the y-axis scan direction. When the curl is the same for both
 handedness choices (a symmetric field), **Auto** keeps the current setting.
+**Auto** first subtracts the best-fitting plane from the CoM field, because
+descan (the beam drifting across the detector as the probe scans) would turn
+the result. It needs at least 3 x 3 probe positions.
+
+The curl is the same for an angle and for that angle + 180°, which inverts
+iCoM and dCoM. **Auto** takes the one in which the atoms are bright in iCoM (the
+divergence of the field has sharp minima at them). This is an assumption: it
+holds for a thin, atomically resolved specimen, not in general for a thick
+one, or for images without atomic resolution. The line under the angle says when
+the sign was assumed, or that it is *ambiguous* (the data favour neither; the
+angle nearer the previous one is kept). Check it against a known feature, and
+press **+180°** to change it.
 
 .. |lock| image:: ../../src/icons/lock.svg
     :height: 2ex
@@ -121,11 +133,30 @@ by the user. Integration of the DPC/CoM signal retrieves the phase of the
 specimen transmission function. The maths are thoroughly described by Lazić *et
 al.* `[1]`_
 
+The integral is made with Fourier transforms, of the scan together with its
+mirror images, because a transform of the scan alone takes its opposite edges to
+be neighbours and bends the image when they differ. Before it, the background chosen
+in **iCoM background** (**Scanning Direction** panel) is subtracted from
+CoM X and Y:
+
+* **Plane** (the default): the best-fitting plane, which removes descan. Without
+  this, a small descan swamps the image. A real ramp of the field across the whole
+  scan, such as that of a wide thickness gradient, is removed with it.
+* **Mean**: the mean only, so a wrong beam centre has no effect.
+* **None**: nothing.
+
+Only iCoM/iDPC changes: the CoM X, Y, magnitude, phase and dCoM images are of the
+field as measured.
+
 dDPC/dCoM
 *********
 Differentiated DPC/CoM images are generated automatically using the detector
 chose by the user. Differentiation of the DPC/CoM signal retrieves the charge
 density distribution of the specimen. `[1]`_
+The divergence is made with Fourier transforms of the scan itself, taken as
+periodic, from the field as measured. It is therefore close to, but not exactly, the
+Laplacian of the iCoM image, and the outermost positions are not reliable when
+opposite edges of the scan differ.
 
 Filtering
 *********

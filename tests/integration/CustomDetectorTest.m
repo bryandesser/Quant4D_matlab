@@ -107,6 +107,52 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyRealMatchesMask(expected);
         end
 
+        function mathMaskFollowsTheMasksItUses(tc)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewCircle);       % A
+            tc.uiPress(app.CustomDetectorNewMath);         % B
+            app.core.SettingsApp.MathFormula.Value = {'~A'};
+            tc.uiPress(app.core.SettingsApp.Evaluate);
+            tc.uiPress(app.CustomDetectorNewMath);         % C, from B
+            app.core.SettingsApp.MathFormula.Value = {'B & 1'};
+            tc.uiPress(app.core.SettingsApp.Evaluate);
+
+            app.CustomDetectorTable.Selection = 1;
+            app.mock_UI_callbacks(app.CustomDetectorTable);
+            before = app.core.masks.Custom.A;
+            ROI = app.core.annotations.Custom.A;
+            ROI{1}.Center = ROI{1}.Center + [4 0];
+            app.custom_detector_callbacks(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"));
+            masks = app.core.masks.Custom;
+            tc.verifyNotEqual(masks.A, before);
+            tc.verifyEqual(logical(masks.B), ~logical(masks.A));
+            tc.verifyEqual(logical(masks.C), ~logical(masks.A));
+            tc.verifyEqual(app.CustomDetectorTable.Selection, 1, "the selection stays");
+            formulas = [string(app.core.annotations.Custom.B{1}.UserData.Math) ...
+                        string(app.core.annotations.Custom.C{1}.UserData.Math)];
+            tc.verifyEqual(formulas, ["~A" "B & 1"]);
+        end
+
+        function masksFollowTheBeam(tc)
+            % only the selected mask was made again after the beam centre had been changed
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewWedge);        % A: from the beam centre
+            tc.uiPress(app.CustomDetectorNewMath);         % B
+            app.core.SettingsApp.MathFormula.Value = {'~A'};
+            tc.uiPress(app.core.SettingsApp.Evaluate);
+            tc.uiPress(app.CustomDetectorNewCircle);       % C: selected
+            before = app.core.masks.Custom.A;
+            tc.chooseMode("Alignment");
+            tc.uiType(app.TransBeamXSpinner, app.TransBeamXSpinner.Value + 3);
+            tc.chooseMode("Custom Detectors");
+            masks = app.core.masks.Custom;
+            tc.verifyNotEqual(masks.A, before);
+            tc.verifyEqual(logical(masks.B), ~logical(masks.A));
+            app.CustomDetectorTable.Selection = 1;         % as selecting it makes it
+            app.mock_UI_callbacks(app.CustomDetectorTable);
+            tc.verifyEqual(app.core.masks.Custom.A, masks.A);
+        end
+
         function mathMaskCombinesOthers(tc)
             app = tc.App;
             tc.showDebugMenu();

@@ -41,6 +41,46 @@ classdef BatchAppTest < q4dtest.AppTestCase
             tc.verifyFalse(tc.App.quiet_dialogs, "the app asks again after the run");
         end
 
+        function filesOfOneNameKeepTheirResults(tc)
+            % day1/first.bin and day2/first.bin wrote the same files; and the run wrote over its
+            % session when that lay in the output folder under a dataset's name
+            out = fullfile(tc.TempDir, "scans");
+            session = fullfile(out, "second.q4d.json");
+            copyfile(tc.Session, session);
+            before = fileread(session);
+            mkdir(fullfile(tc.TempDir, "day2"));
+            again = fullfile(tc.TempDir, "day2", "first.bin");
+            copyfile(tc.Files(1), again);
+            log = quant4d.batch(session, [tc.Files again], out, Images="Real", App=tc.App);
+            tc.verifyEqual(log.status, ["ok"; "ok"; "ok"]);
+            for name = ["scans_first" "second_2" "day2_first"]
+                tc.verifyTrue(isfile(fullfile(out, name + "_Real.tif")), name);
+                tc.verifyTrue(isfile(fullfile(out, name + ".q4d.json")), name);
+            end
+            tc.verifyEqual(fileread(session), before);
+        end
+
+        function eachFileKeepsItsOwnHeader(tc)
+            % the session's offset and data type were used for every file
+            first = tc.writeMrc("first.mrc", "int16", 0);
+            other = tc.writeMrc("other.mrc", "uint16", 2048);
+            tc.showWindow(tc.App.ShowImportWindow);
+            tc.uiType(tc.App.core.ImportApp.ImportFilePath, char(first));
+            tc.uiPress(tc.App.core.ImportApp.ImportData);
+            drawnow
+            reference = tc.App.core.images.Real;
+            state = tc.App.capture_state("mode");
+            tc.verifyEqual(state.dataset.import.data_type, "i2");
+            session = tc.App.save_session(fullfile(tc.TempDir, "mrc"));
+            out = fullfile(tc.TempDir, "out");
+            log = quant4d.batch(session, [first other], out, Images="Real", App=tc.App);
+            tc.verifyEqual(log.status, ["ok"; "ok"]);
+            state = tc.App.capture_state("mode");
+            tc.verifyEqual(state.dataset.import.data_type, "u2");
+            tc.verifyEqual(state.dataset.import.offset, 3072);
+            tc.verifyEqual(imread(fullfile(out, "other_Real.tif")), single(reference.'), "RelTol", 1e-5);
+        end
+
         function stopOnError(tc)
             out = fullfile(tc.TempDir, "out");
             log = quant4d.batch(tc.Session, [fullfile(tc.TempDir, "nope.bin") tc.Files(1)], out, ...
@@ -76,6 +116,26 @@ classdef BatchAppTest < q4dtest.AppTestCase
             out = fullfile(tc.TempDir, "out");
             log = quant4d.batch(tc.Session, fullfile(tc.TempDir, "scans", "*.bin"), out, Images="Real", App=tc.App);
             tc.verifyEqual(height(log), 2);
+        end
+    end
+
+    methods
+        function path = writeMrc(tc, name, precision, extended)
+            % The synthetic dataset in integers as an MRC file with an extended header
+            path = fullfile(tc.TempDir, name);
+            codes = struct("int16", 1, "uint16", 6);
+            counts = round(1000*double(tc.Data)/max(double(tc.Data), [], "all"));
+            fid = fopen(path, "w", "l");
+            header = zeros(1, 256, "int32");
+            header(1:4) = [tc.DET prod(tc.SCAN) codes.(precision)];
+            header(24) = extended;
+            fwrite(fid, header, "int32");
+            fseek(fid, 208, "bof");
+            fwrite(fid, ['MAP ' 68 65 0 0], "uint8");
+            fseek(fid, 0, "eof");
+            fwrite(fid, zeros(1, extended), "uint8");
+            fwrite(fid, counts, precision);
+            fclose(fid);
         end
     end
 end

@@ -19,14 +19,14 @@ classdef PhysicsTest < matlab.unittest.TestCase
             % CoM of a thin object is proportional to grad(phi); iCoM must give phi back,
             % with the same scale along x and y (the app's version did not for non-square scans).
             [phi, gx, gy] = PhysicsTest.periodicPotential(gridSize);
-            icom = quant4d.integrateCoM(gx, gy);
+            icom = quant4d.integrateCoM(gx, gy, Boundary="periodic");
             tc.verifyEqual(icom, phi - mean(phi, "all"), "AbsTol", 1e-10);
         end
 
         function dCoMIsTheLaplacianOfICoM(tc, gridSize)
-            % feedback 2026-12-22: dCoM by the Fourier derivative iCoM's integration inverts
+            % feedback 2026-12-22: dCoM by the Fourier derivative that the periodic integration inverts
             [~, gx, gy] = PhysicsTest.periodicPotential(gridSize);
-            [icom, dcom] = quant4d.integrateCoM(gx, gy);
+            [icom, dcom] = quant4d.integrateCoM(gx, gy, Boundary="periodic");
             [nx, ny] = size(gx);
             kx = ifftshift((0:nx - 1) - floor(nx/2)).' / nx;
             ky = ifftshift((0:ny - 1) - floor(ny/2)) / ny;
@@ -37,7 +37,7 @@ classdef PhysicsTest < matlab.unittest.TestCase
 
         function bandPassRemovesOutOfBand(tc)
             [~, gx, gy] = PhysicsTest.periodicPotential([64 48]);   % modes at |k| ~ 0.06
-            icom = quant4d.integrateCoM(gx, gy, [0.2 Inf]);
+            icom = quant4d.integrateCoM(gx, gy, [0.2 Inf], Boundary="periodic");
             tc.verifyLessThan(max(abs(icom), [], "all"), 1e-10);
         end
 
@@ -55,7 +55,7 @@ classdef PhysicsTest < matlab.unittest.TestCase
             a = 2*pi/16;  b = 2*pi/6;
             keep = sin(a*x);       drop = cos(b*y);
             gx = a*cos(a*x);       gy = -b*sin(b*y);
-            icom = quant4d.integrateCoM(gx, gy, quant4d.periodsToBand([8 32]));
+            icom = quant4d.integrateCoM(gx, gy, quant4d.periodsToBand([8 32]), Boundary="periodic");
             tc.verifyEqual(icom, keep, "AbsTol", 1e-10);
             tc.verifyLessThan(abs(sum(icom(:).*drop(:))), 1e-8);
         end
@@ -65,6 +65,52 @@ classdef PhysicsTest < matlab.unittest.TestCase
             [~, gx, gy] = PhysicsTest.periodicPotential(gridSize);
             filtered = quant4d.integrateCoM(gx, gy, quant4d.periodsToBand([1 max(gridSize)]));
             tc.verifyEqual(filtered, quant4d.integrateCoM(gx, gy), "AbsTol", 1e-12);
+        end
+
+        function iCoMOfAScanWhoseEdgesDoNotMatch(tc)
+            % the scan and its mirror images are integrated: taken as periodic, a scan whose
+            % opposite edges differ came out bent (60 % off here)
+            [x, y] = ndgrid(0:59, 0:47);
+            phi = zeros(60, 48);
+            for cx = 3:9:60
+                for cy = 5:8:48
+                    phi = phi + exp(-((x - cx).^2 + (y - cy).^2)/8);
+                end
+            end
+            phi = phi + 4*exp(-((x - 5).^2 + (y - 40).^2)/600);
+            [gy, gx] = gradient(phi);
+            expected = phi - mean(phi, "all");
+            relative = @(icom) norm(icom - expected, "fro")/norm(expected, "fro");
+            tc.verifyLessThan(relative(quant4d.integrateCoM(gx, gy)), 0.05);
+            tc.verifyGreaterThan(relative(quant4d.integrateCoM(gx, gy, Boundary="periodic")), 0.1);
+        end
+
+        function planeBackgroundRemovesDescan(tc)
+            % descan (a plane in CoM X and Y) must not reach iCoM; dCoM is of the field as measured
+            [~, gx, gy] = PhysicsTest.periodicPotential([40 32]);
+            [x, y] = ndgrid(0:39, 0:31);
+            dx = 0.3 + 0.02*x - 0.01*y;
+            dy = -0.2 + 0.015*x + 0.03*y;
+            clean = quant4d.integrateCoM(gx, gy, Background="plane");
+            [icom, dcom] = quant4d.integrateCoM(gx + dx, gy + dy, Background="plane");
+            tc.verifyEqual(icom, clean, "AbsTol", 1e-9);
+            [raw, rawDivergence] = quant4d.integrateCoM(gx + dx, gy + dy);
+            tc.verifyGreaterThan(max(abs(raw - clean), [], "all"), 1);
+            tc.verifyEqual(dcom, rawDivergence, "AbsTol", 1e-12);
+        end
+
+        function backgroundOfFewOrMissingPositions(tc)
+            [x, y] = ndgrid(1:6, 1:4);
+            f = 1 + 2*x - 3*y;
+            f(2, 3) = NaN;
+            out = quant4d.removeBackground(f, "plane");
+            tc.verifyEqual(isnan(out), isnan(f));
+            tc.verifyLessThan(max(abs(out), [], "all"), 1e-12);
+            tc.verifyEqual(quant4d.removeBackground(f, "none"), f);
+            tc.verifyEqual(mean(quant4d.removeBackground(f, "mean"), "all", "omitnan"), 0, "AbsTol", 1e-12);
+            % a line scan: no slope across it; two positions: the mean only
+            tc.verifyLessThan(max(abs(quant4d.removeBackground((1:9)*0.5 + 2, "plane"))), 1e-12);
+            tc.verifyEqual(quant4d.removeBackground([1; 3], "plane"), [-1; 1], "AbsTol", 1e-12);
         end
 
         function sectorCentroidMatchesNumericIntegral(tc, nseg)

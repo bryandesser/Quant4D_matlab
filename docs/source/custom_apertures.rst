@@ -161,6 +161,10 @@ pattern. For example:
 * ``[A(1:3,:) ; B(4:end,:)]``: rows 1-3 of A followed by rows 4 to the end
   of B.
 
+A formula is evaluated again whenever a mask it uses changes, also through other
+**Math** masks. If it no longer works (a mask it uses was deleted), the mask stays as it
+was. All masks are made again after the transmitted beam has been moved.
+
 Formulas use MATLAB syntax, but they are parsed rather than run, so only the
 following are accepted:
 

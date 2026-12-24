@@ -5,13 +5,17 @@ function log = batch(session, files, out, opts)
 %   log = quant4d.batch(..., Images=["Real" "CoMPh"], Formats=["tif" "png"], RefindBeam=false, ...
 %                       OnError="stop", App=app)
 %
-%   For each file: import it with the session's import settings, find the transmitted beam again
+%   For each file: import it with the session's import settings (a DM3/DM4, HDF5/EMD, MRC or MIB
+%   file keeps what its own header states: data offset, type, byte order, sizes, voltage and scan
+%   step), find the transmitted beam again
 %   (RefindBeam, default true; the detectors keep their place relative to it), apply the
 %   session's analysis and write, in the output folder, for scan_01.raw:
 %      scan_01_<image>.tif   raw 32-bit float ("tif" in Formats, the default)
 %      scan_01_<image>.png   as displayed ("png" in Formats)
 %      scan_01.q4d.json      the analysis of this file (File > Open Session)
-%   and batch_log.csv for the run: file, status, seconds, beam_x, beam_y (0-based pixels),
+%   Files of the same name get their folder's name in front (day1_scan_01), and a number behind if
+%   that is not enough or the session file or a dataset would be written over.
+%   Then batch_log.csv for the run: file, status, seconds, beam_x, beam_y (0-based pixels),
 %   outputs, message. A file that fails is logged and skipped (OnError="skip") or stops the run
 %   (OnError="stop"); no dialog is shown. Saved PNGs and TIFFs carry the analysis, as from the
 %   Save window. Image names are the same as Python's, so the files are the same as
@@ -45,9 +49,11 @@ function log = batch(session, files, out, opts)
         opts.App = []
         opts.Progress = []
     end
+    source = strings(1, 0);
     if isstruct(session)
         state = session;
     else
+        source = string(session);
         state = quant4d.internal.stateJson("decode", fileread(session));
     end
     list = strings(1, 0);
@@ -71,7 +77,7 @@ function log = batch(session, files, out, opts)
     end
     log = app.run_batch(state, list, string(out), Images=opts.Images, Formats=opts.Formats, ...
                         RefindBeam=opts.RefindBeam, OnError=opts.OnError, Progress=opts.Progress, ...
-                        Hide=made);
+                        Hide=made, Session=source);
 end
 
 function close_app(app)

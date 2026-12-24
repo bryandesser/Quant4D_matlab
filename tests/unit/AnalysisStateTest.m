@@ -39,6 +39,80 @@ classdef AnalysisStateTest < matlab.unittest.TestCase
             tc.verifyFalse(back.annular.scan_y_flip);
         end
 
+        function anotherFilesHeaderIsKept(tc)
+            % a batch run used the offset, type and voltage of the session's file for all files
+            header = struct("data_type", "u2", "byte_order", "l", "offset", 3072, "frame_header", 0, ...
+                "frame_footer", 0, "detector", [8 6], "scan", [6 4], "frame_count", 24, "kV", 300, ...
+                "scan_step", [], "scan_units", []);
+            imp = struct("axis_order", "kr", "data_type", "i2", "byte_order", "b", "offset", 1024, ...
+                "frame_header", 0, "frame_footer", 0, "detector", [8 6], "scan", [12 2], "kV", 80, ...
+                "scan_step", 0.5, "scan_units", "nm", "memory", "Physical Memory");
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual(out.offset, 3072);
+            tc.verifyEqual(out.data_type, "u2");
+            tc.verifyEqual(out.byte_order, "l");
+            tc.verifyEqual(out.kV, 300);
+            tc.verifyEqual(out.scan_step, 0.5, "not in the header");
+            tc.verifyEqual(out.scan, [12 2], "a stack of 24 frames: the session's scan shape");
+            tc.verifyEqual(out.memory, "Physical Memory");
+            header.frame_count = 30;  header.scan = [6 5];
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, header, false).scan, [6 5]);
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, [], false), imp, "no header: the session's layout");
+        end
+
+        function bandpassFollowsTheScanSize(tc)
+            % limits are cycles per scan width: a full filter of a 12 x 12 scan cut a 36 x 36 one
+            f = @quant4d.internal.bandpassFor;
+            imp = struct("scan", [12 12], "scan_step", 1, "scan_units", "nm");
+            tc.verifyEqual(f([0 9], imp, [36 36], 1, "nm", 26), [0 26]);
+            tc.verifyEqual(f([1 4], imp, [36 36], 1, "nm", 26), [3 12]);
+            tc.verifyEqual(f([1 4], imp, [36 36], 0.5, "nm", 26), [1.5 6]);
+            tc.verifyEqual(f([1 4], imp, [36 36], 5, "A", 26), [1.5 6]);
+            tc.verifyEqual(f([1 4], imp, [12 12], 0.5, "nm", 9), [1 4], "the same scan size: as it was");
+            tc.verifyEqual(f([1 4], struct(), [36 36], 1, "nm", 26), [1 4]);
+        end
+
+        function sizesFollowTheAxisOrder(tc)
+            % the header gives the file's dimensions 1-2 and 3-4, the session detector and scan
+            header = struct("data_type", "u2", "byte_order", "l", "offset", 0, "frame_header", 0, ...
+                "frame_footer", 0, "detector", [6 5], "scan", [4 3], "frame_count", 0, "kV", [], ...
+                "scan_step", 0.1, "scan_units", "1/nm");
+            imp = struct("axis_order", "rk", "detector", [4 3], "scan", [6 5], "scan_step", 2, "scan_units", "nm");
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual([out.detector out.scan], [4 3 6 5]);
+            tc.verifyEqual(out.scan_step, 2, "the header's is of the detector");
+            imp.axis_order = "rk_inv";
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual([out.detector out.scan], [3 4 5 6]);
+            imp.axis_order = "kr_inv";
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual([out.detector out.scan], [5 6 3 4]);
+            imp.axis_order = "rk";
+            header.scan = [12 1];  header.frame_count = 12;         % a stack of 12 images
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual([out.detector out.scan], [4 3 6 5]);
+            header.ordered = false;  header.scan = [4 3];  header.frame_count = 0;      % HDF5
+            out = quant4d.internal.sessionImport(imp, header, false);
+            tc.verifyEqual([out.detector out.scan], [6 5 4 3]);
+            tc.verifyEqual(out.scan_step, 0.1);
+        end
+
+        function theSessionsOwnFileGetsEverythingBack(tc)
+            header = struct("data_type", "u2", "offset", 3072);
+            imp = struct("data_type", "i2", "offset", 1024);
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true), imp);
+            imp.data_type = "f4";                   % recorded by 3.6 and earlier for a file of integers
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true).data_type, "u2");
+        end
+
+        function mathMasksAreEvaluatedInOrder(tc)
+            order = @quant4d.internal.dependentMasks;
+            tc.verifyEqual(order(["A" "B" "C" "D"], ["" "C | A" "A & 1" "2"], "A"), ["C" "B"]);
+            tc.verifyEqual(order(["A" "B"], ["" "A"], "B"), strings(1, 0));
+            tc.verifyEqual(order(["A" "AB" "C"], ["" "1" "AB"], "A"), strings(1, 0), "AB is not A and B");
+            tc.verifyEqual(order(["A" "B" "C"], ["" "A + C" "B"], "A"), ["B" "C"], "a circle: once each");
+        end
+
         function namesTranslateBothWays(tc)
             n = @quant4d.internal.stateNames;
             tc.verifyEqual(n("mode", "toJson", "Annular"), "AnnMod");

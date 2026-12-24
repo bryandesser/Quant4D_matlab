@@ -64,7 +64,8 @@ From a terminal::
      - The session file (``.q4d.json``, **File > Save Session**) or a state struct
        (``app.capture_state()``).
    * - ``files``
-     - The datasets: file names, or patterns such as ``"scans/*.bin"``.
+     - The datasets: file names, or patterns such as ``"scans/*.bin"``. Files of the
+       same name are saved with their folder's name in front (:ref:`batch`).
    * - ``out``
      - The output folder.
    * - ``Images=``

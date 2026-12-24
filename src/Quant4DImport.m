@@ -97,18 +97,69 @@ classdef Quant4DImport < matlab.apps.App
 
     methods (Access = public)
 
-        function apply_import_settings(app, imp)
-            % Fill the Import window in with the settings of an earlier import of the same file
-            % (the "import" part of the analysis state's dataset section; positions 0-based)
+        function state = select_for_session(app, path, state)
+            % Select file `path` and fill the Import window in with the import settings of a
+            % session (see apply_import_settings), for File > Open Session and batch runs
+            %
+            % Parameters:
+            %    app (Quant4DImport)
+            %    path (str) : the file to import
+            %    state (struct) : the session's analysis state
+            %
+            % Returns:
+            %    state (struct) : the state to apply after the import: for another file than the
+            %        session's, without the voltage and scan step that this file's header gives
+
+            ds = quant4d.internal.getfieldOr(state, "dataset", struct());
+            own = quant4d.internal.sameDataset(path, ds);
+            app.ImportFilePath.Value = char(path);
+            app.core.tmp_variables.calibration_file = "";      % read the file's calibration again
+            select_dataset_file(app, struct("Source", app.ImportFilePath, "Value", app.ImportFilePath.Value, ...
+                                            "EventName", "ValueChanged"), {}, false)
+            if isstruct(ds) && isfield(ds, "import") && isstruct(ds.import)
+                apply_import_settings(app, ds.import, own)
+            end
+            header = header_settings(app);
+            if ~own && ~isempty(header) && isfield(state, "calibration") && isstruct(state.calibration)
+                if ~isempty(header.kV)
+                    state.calibration.kV = [];
+                end
+                if ~isempty(header.scan_step) && ...
+                        (~header.ordered || ~startsWith(app.ImportAxisOrder.Value, "rk"))    % see sessionImport
+                    state.calibration.scan_step = [];
+                end
+            end
+        end
+
+        function header = header_settings(app)
+            % What the header of the selected file states, in the names of the analysis state's
+            % "import" part (see quant4d.internal.sessionImport); [] for a file without a
+            % (recognised) header. Read before other settings are filled in.
+            header = [];
+            if isfield(app.core.tmp_variables, "header")
+                header = app.core.tmp_variables.header;
+            end
+        end
+
+        function apply_import_settings(app, imp, own)
+            % Fill the Import window in with the settings of an earlier import
+            % (the "import" part of the analysis state's dataset section; positions 0-based).
+            % For another file than that of the settings, what its own header states is kept:
+            % see quant4d.internal.sessionImport
             %
             % Parameters:
             %    app (Quant4DImport)
             %    imp (struct) : axis_order, byte_order, data_type, offset, frame_header,
             %                   frame_footer, detector, scan, sub_image, memory, kV, scan_step,
             %                   scan_units, detector_part, scan_part
+            %    own (bool) : the settings are of this file (default true)
             %
             % Returns:
             %    None
+
+            if nargin < 3
+                own = true;
+            end
 
             function fire(component, value)
                 % Set a field and run the Import window's update, as if the user had typed it
@@ -136,9 +187,12 @@ classdef Quant4DImport < matlab.apps.App
             sub = txt("sub_image", "");
             if strlength(sub) && any(strcmp(app.SubDataset.Items, sub))
                 app.SubDataset.Value = char(sub);
+                app.core.MainApp.set_import_scan_step()            % (each sub-image has its own)
+                app.core.tmp_variables.adopt_calibration = true;
                 import_file_type(app, struct("Source", app.SubDataset, "Value", app.SubDataset.Value, ...
                                              "EventName", "ValueChanged"))
             end
+            imp = quant4d.internal.sessionImport(imp, header_settings(app), own);
             dtype = quant4d.internal.stateNames("dtype", "fromJson", txt("data_type", "unknown"));
             if any(strcmp(app.ImportDataType.ItemsData, dtype))
                 app.ImportDataType.Value = char(dtype);
@@ -196,13 +250,17 @@ classdef Quant4DImport < matlab.apps.App
                 fire(app.RealPartialImportX, double(part.size(1)))
                 fire(app.RealPartialImportY, double(part.size(2)))
             end
+            note = "Settings from the last import of this file were filled in.";
+            if ~own
+                note = "Settings from the session of another file were filled in.";
+            end
             memory = txt("memory", "Physical Memory");
             fire(app.ImportByteOrder, app.ImportByteOrder.Value)     % also recomputes the memory choice
             if app.MemoryType.Enable && any(strcmp(app.MemoryType.Items, memory))
                 fire(app.MemoryType, char(memory))
             end
             app.ImportSummary.Value = [reshape(string(app.ImportSummary.Value), [], 1); ""; ...
-                "Settings from the last import of this file were filled in."];
+                note];
         end
 
         function enabled_changed(app)
@@ -217,18 +275,20 @@ classdef Quant4DImport < matlab.apps.App
             app.ImportPanel.Enable = matlab.lang.OnOffSwitchState(app.core.enabled);
         end
 
-        function notes = calibration_notes(app, adopt)
+        function [notes, given] = calibration_notes(app, adopt)
             % File notes on the calibration of a DM3/DM4 image or py4DSTEM DataCube; with
             % `adopt` (a new file) its scan step and voltage fill the Import window
             %
             % Returns:
             %    notes (str) : "" when the file has no calibration
+            %    given (struct) : kV, scan_step and scan_units of the file, [] what it has not
 
             arguments
                 app
                 adopt (1,1) logical = false
             end
             notes = "";
+            given = struct("kV", [], "scan_step", [], "scan_units", []);
             if (app.FileKind == "DM34") && isfield(app.core.tmp_variables, "dm") && iscell(app.core.tmp_variables.dm) && numel(app.core.tmp_variables.dm) > 1
                 img = app.core.tmp_variables.dm{[strcmp(app.SubDataset.Items, app.SubDataset.Value), false]};
                 c = quant4d.dmCalibration(img);
@@ -239,12 +299,15 @@ classdef Quant4DImport < matlab.apps.App
                         line = line + sprintf(" (Y: %.6g %s; X is used)", c.scan_y{:});
                     end
                     lines(end+1) = line;
+                    given.scan_step = c.scan{1};
+                    given.scan_units = quant4d.scanUnits(c.scan{2});
                     if adopt
                         app.core.MainApp.set_import_scan_step(c.scan{:});
                     end
                 end
                 if ~isempty(c.voltage_kV)
                     lines(end+1) = sprintf("Accelerating voltage: %g kV", c.voltage_kV);
+                    given.kV = c.voltage_kV;
                     if adopt
                         app.ImportVoltage.Value = c.voltage_kV;
                     end
@@ -272,6 +335,11 @@ classdef Quant4DImport < matlab.apps.App
             elseif (app.FileKind == "HDF5")
                 info = app.core.MainApp.emd_info();
                 if ~isempty(info) && info.dataset == string(app.SubDataset.Value)
+                    given.kV = info.accelerating_voltage_kV;
+                    if lower(strtrim(info.calibration.r_units)) ~= "pixels" && info.calibration.r_pixel_size > 0
+                        given.scan_step = info.calibration.r_pixel_size;
+                        given.scan_units = quant4d.scanUnits(info.calibration.r_units);
+                    end
                     if adopt && ~isempty(info.accelerating_voltage_kV)
                         app.ImportVoltage.Value = info.accelerating_voltage_kV;
                     end
@@ -921,7 +989,7 @@ classdef Quant4DImport < matlab.apps.App
             end
         end
 
-        function select_dataset_file(app, event, filters)
+        function select_dataset_file(app, event, filters, remember)
             % Function called when the user clicks Select or updates
             % the file path on the Import UI (`ImportFileSelect` and
             % `ImportFilePath`, respectively)
@@ -930,11 +998,16 @@ classdef Quant4DImport < matlab.apps.App
             %    app (Quant4DImport)
             %    event (event.EventData)
             %    filters (cell) : optional file types for the picker
+            %    remember (bool) : fill in the settings of an earlier import of the file
+            %        (default true)
             %
             % Returns:
             %    None
 
             debug_time = tic;
+            if nargin < 4
+                remember = true;
+            end
 
             if event.Source == app.ImportFileSelect
                 if nargin < 3
@@ -1022,7 +1095,7 @@ classdef Quant4DImport < matlab.apps.App
 
             % A file imported before, unchanged since: fill in the settings it was imported with
             % (File > Open Recent; see quant4d.internal.recentFiles)
-            if new_file && isfile(app.ImportFilePath.Value)
+            if remember && new_file && isfile(app.ImportFilePath.Value)
                 try
                     entry = quant4d.internal.recentFiles("remembered", app.ImportFilePath.Value);
                     if ~isempty(entry)
@@ -1240,6 +1313,8 @@ classdef Quant4DImport < matlab.apps.App
 
             app.core.tmp_variables.dm = [];
             app.core.tmp_variables.h5 = [];
+            app.core.tmp_variables.header = [];
+            frame_count = 0;            % frames in a header that does not state the scan's shape
             set([app.DatasetOffset app.DataHeader app.DataFooter], "Value",0)
             app.core.tmp_variables.fileTail = 0;
             app.ImportByteOrder.Value = "l";
@@ -1298,6 +1373,10 @@ classdef Quant4DImport < matlab.apps.App
                             notes = sprintf(['Dim: X = %s, Y = %s\nData type: %s\nPixel depth: %d bit\n' ...
                                              'Data header: %s bytes\nBig endian'], fmeta{5}, fmeta{6}, fmeta{7}, bitsize, fmeta{3});
                             guess_frames_from_size(app);
+                            if app.ImportDataType.Value ~= "unknown" && isempty(quant4d.parseDimsFromName(app.ImportFilePath.Value))
+                                frame_count = floor(app.core.tmp_variables.FileSize/(app.DataHeader.Value + ...
+                                    app.ImportPixelsX.Value*app.ImportPixelsY.Value*app.core.byte_size.(app.ImportDataType.Value)));
+                            end
                             get_dims_from_name(app, app.ImportFilePath.Value)
                         
                         else
@@ -1340,6 +1419,9 @@ classdef Quant4DImport < matlab.apps.App
                             app.ImportFramesX.Value = dim(3);
                             
                             app.core.MainApp.guess_frames_from_dim3(dim(3))
+                            if isempty(quant4d.parseDimsFromName(app.ImportFilePath.Value))
+                                frame_count = dim(3);
+                            end
                             get_dims_from_name(app, app.ImportFilePath.Value)
 
                             dtype = fread(fid,1,"uint32");
@@ -1371,9 +1453,12 @@ classdef Quant4DImport < matlab.apps.App
                                     tnote = "Uknown data type";
                             end
 
-                            app.DatasetOffset.Value = 1024;
-                            notes = sprintf('Dim: X = %d, Y = %d, Z = %d\n%s, %s\n** MRC files have a 1024-byte data offset', ...
-                                dim, tnote, bo);
+                            % data start after the 1024-byte header and any extended header (NSYMBT)
+                            fseek(fid, 92, 'bof');
+                            extended = fread(fid, 1, "int32");
+                            app.DatasetOffset.Value = 1024 + max(0, extended);
+                            notes = sprintf('Dim: X = %d, Y = %d, Z = %d\n%s, %s\n** The data offset of this MRC file is %d bytes', ...
+                                dim, tnote, bo, app.DatasetOffset.Value);
                         else
                             notes = sprintf('Unrecognizable as MRC.\n\n"MAP " word missed.');
                             err = -1;
@@ -1445,6 +1530,7 @@ classdef Quant4DImport < matlab.apps.App
                                 dims{:}, finfo.version, bo, dm.ImageDataType.full, dm.Data.offset);
 
                             if dims{4} == 1
+                                frame_count = dims{3};
                                 app.core.MainApp.guess_frames_from_dim3(dims{3});
                             end
 
@@ -1522,6 +1608,7 @@ classdef Quant4DImport < matlab.apps.App
                             notes = sprintf("Dim: X = %d, Y = %d, Z = %d, W = %d\n%s, %s\n%s", dims, bo, h5i.Datatype.Type, noteoffs);
                             
                             if dims(4) == 1
+                                frame_count = dims(3);
                                 app.core.MainApp.guess_frames_from_dim3(dims(3));
                             end
                         end
@@ -1543,7 +1630,18 @@ classdef Quant4DImport < matlab.apps.App
             adopt = isfield(app.core.tmp_variables, "adopt_calibration") && app.core.tmp_variables.adopt_calibration;
             app.core.tmp_variables.adopt_calibration = false;
             if err ~= -1
-                notes = string(notes) + calibration_notes(app, adopt);
+                [text, given] = calibration_notes(app, adopt);
+                notes = string(notes) + text;
+                if ismember(app.FileKind, ["DM34" "HDF5" "MRC" "Medipix"])     % (a type that is not supported stays "unknown": no import)
+                    app.core.tmp_variables.header = struct( ...
+                        "data_type", quant4d.internal.stateNames("dtype", "toJson", string(app.ImportDataType.Value)), ...
+                        "byte_order", string(app.ImportByteOrder.Value), "offset", app.DatasetOffset.Value, ...
+                        "frame_header", app.DataHeader.Value, "frame_footer", app.DataFooter.Value, ...
+                        "detector", [app.ImportPixelsX.Value app.ImportPixelsY.Value], ...
+                        "scan", [app.ImportFramesX.Value app.ImportFramesY.Value], "frame_count", double(frame_count), ...
+                        "ordered", app.FileKind ~= "HDF5", ...
+                        "kV", given.kV, "scan_step", given.scan_step, "scan_units", given.scan_units);
+                end
             end
             app.ImportFileMetadata.Value = notes;
 

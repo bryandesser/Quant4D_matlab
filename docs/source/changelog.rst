@@ -3,6 +3,44 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* **Sessions and batch runs on other files**: a DM3/DM4, HDF5/EMD, MRC or MIB file
+  opened with another file's session keeps the data offset, type, byte order, sizes,
+  voltage and scan step of its own header. Only the choices made in the Import window
+  (axis order, sub-image, partial import, binning, memory) come from the session, and
+  the scan shape where the header gives only the number of frames. Raw files are read
+  as the session says. The iCoM/dCoM bandpass filter keeps its spatial frequencies on a
+  scan of another size.
+* **MRC files with an extended header** are read from the right position (the extended
+  header was taken for data).
+* **Annular, CoM and DPC detectors end at the drawn outer circle**: the ring starting
+  at the outer radius was included too, so a bright field out to α contained a ring of
+  the dark field. The radii stay at least one ring apart, the outermost ring can be
+  selected, and DPC and CoM use the same pixels. **Images and values change slightly**
+  for the same radii.
+* **iCoM/iDPC**: the scan is integrated together with its mirror images, so an image
+  whose opposite edges differ is no longer bent, and a background is subtracted from
+  CoM X and Y first: **Plane** (default; removes descan), **Mean** or **None**, in the
+  Scanning Direction panel. CoM and dCoM images are of the field as measured. The
+  choice is kept in sessions (``icom_background``).
+* **Auto scan direction** ignores descan, and of the two directions 180° apart takes
+  the one with bright atoms in iCoM. This assumes a thin, atomically resolved
+  specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
+  turns it. Scans with fewer than 3 positions along an axis no longer raise an error.
+* **Integer files**: sessions, recent files and batch runs record the data type of the
+  file. They recorded the type in memory (32-bit float), so such files were read
+  wrongly or not at all when reopened. For files with a header, sessions saved by
+  earlier versions are corrected on opening.
+  A raw file without a header has to be imported once more with its type set, and the
+  session saved again.
+* **Math masks** follow the masks they use, and all custom masks follow the
+  transmitted beam when it is moved.
+* **Batch**: datasets of the same name in different folders no longer overwrite each
+  other's results (``<folder>_<file>``, then a number), and the session file and the
+  datasets are never written over.
+
 3.6 (2026-12-24)
 ----------------
 

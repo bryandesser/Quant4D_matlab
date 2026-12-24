@@ -43,8 +43,8 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual([app.InnerAnnularRadiusSpinner.Value app.OuterAnnularRadiusSpinner.Value], ...
                 target*app.core.diff_scale, "AbsTol", 1e-10);
             index = app.core.masks.annular_index;
-            rings = quant4d.internal.roundEven(target/app.core.common_parameters.annular_edges(2)) + 1;
-            expected = reshape(index >= rings(1) & index <= rings(2), tc.DET);
+            rings = round(target/step);               % rings inner..outer-1 (from 0): not the one that starts at outer
+            expected = reshape(index > rings(1) & index <= rings(2), tc.DET);
             tc.verifyEqual(app.core.masks.annular, expected);
             tc.verifyRealMatchesMask(expected);
 
@@ -56,6 +56,69 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.OuterAnnularRadiusSpinner, (target(2) + 3*step)*app.core.diff_scale);
             tc.verifyEqual(slider.Value, target + [step 3*step], "AbsTol", 1e-10);
             tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function detectorEndsAtTheDrawnOuterCircle(tc)
+            tc.chooseMode("Annular");
+            app = tc.App;
+            step = app.core.common_parameters.annular_edges(2);
+            tc.uiType(app.InnerAnnularRadiusSpinner, 0);
+            tc.uiType(app.OuterAnnularRadiusSpinner, 4*step*app.core.diff_scale);
+            [x, y] = ndgrid(1:tc.DET(1), 1:tc.DET(2));
+            r = hypot(x - app.core.center(1), y - app.core.center(2));
+            inside = app.core.masks.annular;
+            tc.verifyLessThan(max(r(inside)), 4*step + 1e-6);
+            tc.verifyGreaterThan(min(r(~inside)), 4*step - 1e-6);
+            % the radii stay a ring apart, and the outermost ring can be reached
+            tc.uiType(app.OuterAnnularRadiusSpinner, 0);
+            tc.verifyEqual(app.AnnularRadiusRange.Value, [0 step], "AbsTol", 1e-9);
+            tc.verifyTrue(any(app.core.masks.annular, "all"));
+            tc.uiType(app.OuterAnnularRadiusSpinner, app.OuterAnnularRadiusSpinner.Limits(2));
+            tc.verifyTrue(all(app.core.masks.annular, "all"));
+        end
+
+        function dpcUsesThePixelsOfTheAnnularDetector(tc)
+            tc.chooseMode("Segmented (DPC)");
+            app = tc.App;
+            tc.uiType(app.OuterAnnularRadiusSpinner, 0.6*app.OuterAnnularRadiusSpinner.Limits(2));
+            tc.verifyEqual(sum(app.core.masks.Seg, 1), double(reshape(app.core.masks.annular, 1, [])));
+        end
+
+        function backgroundIsOfICoMOnly(tc)
+            tc.chooseMode("Center of Mass");
+            app = tc.App;
+            tc.verifyEqual(string(app.icom_background.Value), "plane");
+            before = app.core.images;
+            tc.uiChoose(app.icom_background, "None");
+            after = app.core.images;
+            tc.verifyEqual(after.CoMX, before.CoMX);
+            tc.verifyEqual(after.dCoM, before.dCoM);
+            tc.verifyNotEqual(after.iCoM, before.iCoM);
+            tc.verifyEqual(after.iCoM, quant4d.integrateCoM(after.CoMX, after.CoMY, ...
+                app.core.common_parameters.bandpass/tc.SCAN(1)), "AbsTol", 1e-9);
+        end
+
+        function halfTurnInvertsICoM(tc)
+            tc.chooseMode("Center of Mass");
+            app = tc.App;
+            tc.verifyNotEqual(string(app.scan_sign_label.Text), "", "Auto ran: says what it assumed");
+            direction = app.ScanDirectionSlider.Value;
+            before = app.core.images.iCoM;
+            tc.uiPress(findobj(app.ScanDirectionGrid, "Tag", "ScanTurn"));
+            tc.verifyEqual(mod(app.ScanDirectionSlider.Value - direction, 360), 180, "AbsTol", 1e-9);
+            tc.verifyEqual(app.ScanDirectionSpinner.Value, app.ScanDirectionSlider.Value);
+            tc.verifyEqual(app.core.images.iCoM, -before, "AbsTol", 1e-9*max(abs(before), [], "all") + 1e-12);
+            tc.verifyEqual(string(app.scan_sign_label.Text), "");
+        end
+
+        function twoScanLinesHaveNoCurlToFit(tc)
+            % AutoCurl raised on the first CoM visit with fewer than 3 positions along an axis
+            data = tc.Data(:, :, :, 1:2);
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "lines.bin"), data);
+            tc.importFile(p, Dims=[tc.DET tc.SCAN(1) 2]);
+            tc.chooseMode("Center of Mass");
+            tc.verifySize(tc.App.core.images.iCoM, [tc.SCAN(1) 2]);
+            tc.verifySubstring(char(tc.App.scan_sign_label.Text), '3 × 3');
         end
 
         function virtualApertureInputsAreInline(tc)

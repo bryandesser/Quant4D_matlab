@@ -1,15 +1,20 @@
-function [scanDeg, flipY, curlScore] = minimizeCurl(comx, comy, scanDeg, flipY)
+function [scanDeg, flipY, curlScore, ambiguous] = minimizeCurl(comx, comy, scanDeg, flipY)
 %MINIMIZECURL Scan rotation and y flip that make a CoM field curl-free.
 %
 % The CoM of a thin specimen is a gradient field, so the right scan rotation and
-% flip make its curl vanish. The rotation is found to 0.1 degrees; the 180-degree
-% ambiguity, which the curl cannot see, is resolved by preferring positive total
-% divergence, as the app did. Replaces the app's minimize_curl: NaN frames no longer
-% break it and the Mapping Toolbox is no longer needed.
+% flip make its curl vanish. A least-squares plane (descan) is subtracted from the field
+% first, and the rotation is found to 0.1 degrees.
+%
+% The curl cannot tell an angle from that angle plus 180 degrees, so the sign rests on an
+% assumption: in a thin, atomically resolved specimen the field points towards the atoms, so
+% its divergence has sharp negative peaks there and iCoM is bright at the atoms. The 180
+% degrees are chosen by the skewness of the smoothed divergence; when that is within +-0.3
+% the sign is ambiguous, and the angle nearer the current one is kept.
 %
 % Usage::
 %
 %     [scanDeg, flipY] = quant4d.minimizeCurl(comx, comy, scanDeg, flipY)
+%     [scanDeg, flipY, curlScore, ambiguous] = quant4d.minimizeCurl(...)
 %
 % Parameters:
 %     comx (double) : current CoM x image [rx ry], computed with the current settings
@@ -21,6 +26,7 @@ function [scanDeg, flipY, curlScore] = minimizeCurl(comx, comy, scanDeg, flipY)
 %     scanDeg (double) : scan rotation to use, -180 to 180 degrees
 %     flipY (bool) : y flip to use
 %     curlScore (double) : remaining mean absolute curl
+%     ambiguous (bool) : the data do not tell scanDeg from scanDeg + 180
 arguments
     comx (:,:) double
     comy (:,:) double
@@ -32,6 +38,15 @@ if all(isnan(comx(:)) | isnan(comy(:)))
 end
 if any(size(comx) < 3)
     error('quant4d:minimizeCurl:size', 'Need at least 3 x 3 probe positions.');
+end
+current = scanDeg;
+scale = mean(hypot(comx(:), comy(:)), 'omitnan');
+comx = quant4d.removeBackground(comx, "plane");
+comy = quant4d.removeBackground(comy, "plane");
+if ~(max(hypot(comx(:), comy(:))) > 1e-6*scale)         % nothing but the plane: nothing to fit
+    curlScore = 0;
+    ambiguous = true;
+    return
 end
 
 % Candidate fields: current field rotated by phi, either as is or mirrored (cy -> -cy).
@@ -48,8 +63,6 @@ for toggle = 0:1
 end
 % A field that fits equally well mirrored or not is symmetric (e.g. purely radial): there is
 % no evidence for a flip, so the current one is kept (toggle 0), as in the Python version
-scale = mean(hypot(comx(:), comy(:)), 'omitnan');
-if ~(scale > 0), scale = 1; end
 toggle = double(fits(2, 1) < fits(1, 1) - 1e-9*scale);
 best = [fits(toggle + 1, :) toggle];
 
@@ -62,21 +75,51 @@ for phi = best(2) + (-1:0.1:1)
 end
 phi = best(2);
 
-% curl cannot tell phi from phi+180 (the field just changes sign): pick positive divergence
-[fx, fy] = rotate(comx, cy, phi);
-[~, d] = curlDiv(fx, fy);
-if sum(d(~isnan(d))) < 0
-    phi = phi + 180;
-end
-
 if toggle
     scanDeg = phi - scanDeg;   % cur*F*R(phi) == raw*F_new*R(new):  new = phi - old
     flipY = ~flipY;
 else
     scanDeg = scanDeg + phi;
 end
-scanDeg = mod(scanDeg + 180, 360) - 180;
+
+% curl cannot tell phi from phi+180 (the field just changes sign): see the help above
+[fx, fy] = rotate(comx, cy, phi);
+[~, d] = curlDiv(fx, fy);
+s = divergenceSkewness(d);
+ambiguous = abs(s) <= 0.3;
+if ambiguous
+    change = abs(mod(scanDeg - current + 180, 360) - 180);
+    turn = change > 90;
+else
+    turn = s > 0;
+end
+scanDeg = mod(scanDeg + 180*turn + 180, 360) - 180;
 curlScore = best(1);
+end
+
+function s = divergenceSkewness(d)
+% Skewness of the divergence, smoothed twice with [1 2 1]/4 along both axes (the edges
+% repeated), without the 3 positions at each border on an axis of 12 or more
+for pass = 1:2
+    d = (d([1 1:end-1], :) + 2*d + d([2:end end], :))/4;
+    d = (d(:, [1 1:end-1]) + 2*d + d(:, [2:end end]))/4;
+end
+if size(d, 1) >= 12
+    d = d(4:end-3, :);
+end
+if size(d, 2) >= 12
+    d = d(:, 4:end-3);
+end
+d = d(isfinite(d));
+s = 0;
+if isempty(d)
+    return
+end
+d = d - mean(d);
+variance = mean(d.^2);
+if variance > 0
+    s = mean(d.^3)/variance^1.5;
+end
 end
 
 function c = score(fx, fy, phi)

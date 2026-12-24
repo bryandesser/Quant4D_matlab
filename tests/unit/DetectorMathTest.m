@@ -37,6 +37,43 @@ classdef DetectorMathTest < matlab.unittest.TestCase
             tc.verifyEqual(sum(double(bins(k, :))*data, 1), double(mask(:)).'*data, "AbsTol", 1e-10);
         end
 
+        function detectorsThatMeetShareNoRing(tc)
+            % the ring starting at the outer radius is outside (it was summed too: a bright field
+            % out to alpha took a ring of the dark field, and both had it)
+            edges = quant4d.internal.ringEdges(1.5, 15);
+            last = numel(edges) - 1;
+            tc.verifyEqual(quant4d.binRange(edges, 0, edges(end)), 1:last, "the outermost ring");
+            for a = edges(2:end-1)
+                tc.verifyEqual([quant4d.binRange(edges, 0, a) quant4d.binRange(edges, a, edges(end))], 1:last);
+            end
+            tc.verifyEqual(quant4d.binRange(edges, 3, 3), 3, "at least one ring");
+            tc.verifyEqual(quant4d.binRange(edges, edges(end), edges(end)), last);
+        end
+
+        function radiiStayOneRingApart(tc)
+            snap = @quant4d.internal.snapRadii;
+            edges = 0:2:20;
+            tc.verifyEqual(snap([3.1 8.9], edges), [4 8]);
+            tc.verifyEqual(snap([6 6], edges), [6 8]);
+            tc.verifyEqual(snap([6 6], edges, 1), [4 6], "the inner one moves");
+            tc.verifyEqual(snap([9 4], edges, 1), [2 4]);
+            tc.verifyEqual(snap([0 0], edges, 1), [0 2]);
+            tc.verifyEqual(snap([20 25], edges), [18 20]);
+        end
+
+        function segmentsTileTheDetector(tc)
+            % DPC sums the pixels of the annular detector, also those at the radius of a ring edge
+            n = [64 60];
+            for step = [1 0.7 5/3]
+                [index, edges] = quant4d.internal.ringIndex(n, [33 33], step, 46);
+                k = quant4d.binRange(edges, 4*step, 12*step);
+                mask = reshape(index >= k(1) & index <= k(end), n);
+                masks = quant4d.internal.detectorSegments(mask, [33 33], 4, 2, ...
+                    edges(k(1)), edges(k(end) + 1), 45);
+                tc.verifyEqual(sum(masks, 1), double(reshape(mask, 1, [])));
+            end
+        end
+
         % ---------------- CoM / DPC ----------------
         function centerOfMassOfDeltas(tc)
             P = zeros(24, 16, 2);
@@ -101,6 +138,41 @@ classdef DetectorMathTest < matlab.unittest.TestCase
             tc.verifyEqual(f, trueFlip);
             tc.verifyLessThan(mod(s - trueScan + 0.5, 180), 1.0001, ...
                               "rotation wrong (modulo the 180 deg ambiguity)");
+        end
+
+        function minimizeCurlMakesAtomsBright(tc, trueScan, trueFlip, startScan)
+            % of the two directions the curl cannot tell apart: the field towards the atoms, also
+            % with descan on top (its plane is not fitted)
+            n = [44 40];
+            [x, y] = ndgrid(1:n(1), 1:n(2));
+            phi = zeros(n);
+            for cx = 4:8:n(1)
+                for cy = 5:7:n(2)
+                    phi = phi + exp(-((x - cx).^2 + (y - cy - 2*mod(cx, 16)/12).^2)/5);
+                end
+            end
+            [gy, gx] = gradient(phi);
+            R = @(d) [cosd(d) sind(d); -sind(d) cosd(d)];
+            raw = [gx(:) gy(:)]*R(trueScan).'*diag([1, 1 - 2*trueFlip]);
+            raw = raw + [0.02*x(:) - 0.01*y(:), 0.015*x(:)];           % descan
+            cur = raw*R(startScan);
+            [s, f, ~, ambiguous] = quant4d.minimizeCurl(reshape(cur(:, 1), n), reshape(cur(:, 2), n), startScan, false);
+            tc.verifyFalse(ambiguous);
+            tc.verifyEqual(f, trueFlip);
+            tc.verifyLessThan(abs(mod(s - trueScan + 180, 360) - 180), 2);
+        end
+
+        function minimizeCurlSaysWhenTheSignIsAmbiguous(tc)
+            % as many bright as dark features: nothing to choose by, the nearer direction is kept
+            [x, y] = ndgrid(0:47, 0:39);
+            phi = sin(2*pi*x/12).*sin(2*pi*y/10);
+            [gy, gx] = gradient(phi);
+            [s, ~, ~, ambiguous] = quant4d.minimizeCurl(gx, gy, 0, false);
+            tc.verifyTrue(ambiguous);
+            tc.verifyLessThan(abs(s), 2);
+            [s, ~, ~, ambiguous] = quant4d.minimizeCurl(-gx, -gy, 0, false);
+            tc.verifyTrue(ambiguous);
+            tc.verifyLessThan(abs(s), 2);
         end
 
         function minimizeCurlToleratesNaN(tc)

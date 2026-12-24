@@ -15,7 +15,8 @@ imported with (the data themselves are not in the file). **File > Open Session**
 puts it all back (the windows stay where they are; **Window > Layouts** moves
 them): on the loaded dataset at once, otherwise after importing the
 session's dataset with the session's import settings. A dataset that has moved
-is looked for beside the session file, and then Quant4D asks where it is. The
+is looked for beside the session file, and then Quant4D asks where it is. If
+another file is chosen, it keeps what its own header states (see :ref:`batch`). The
 Python version reads and writes the same files. While a dataset is loaded the
 analysis is also saved every two minutes, and on quitting, to
 ``Quant4D_autosave.q4d.json`` in MATLAB's preferences folder (``prefdir``);
@@ -50,7 +51,9 @@ them, so a session can be applied to a dataset of another camera length.
    * - ``mode``
      - The detector mode (Alignment, Annular, Virtual Aperture, CoM, DPC, Custom).
    * - ``annular``
-     - Inner and outer radii, segments, rungs, rotation, scan direction and flip.
+     - Inner and outer radii, segments, rungs, rotation, scan direction and flip,
+       background subtracted for iCoM (``icom_background``: ``plane``, ``mean`` or
+       ``none``; sessions without it get ``plane``).
    * - ``virtual``
      - Aperture centre and radius, symmetry, invert and mirror settings.
    * - ``custom``
@@ -103,13 +106,20 @@ over many datasets, without dialogs::
     log = quant4d.batch("analysis.q4d.json", "scans/*.bin", "results", ...
                         Images=["Real" "CoMPh"], Formats=["tif" "png"]);
 
-Each file is imported with the session's import settings; the transmitted beam
+Each file is imported with the session's import settings. A file with a header of
+its own (DM3/DM4, HDF5/EMD, MRC, MIB) keeps what that states: data offset, type, byte
+order, sizes, voltage and scan step. Only the choices made in the Import window
+(axis order, sub-image, partial import, binning, memory) come from the session,
+and the scan shape when the header gives only the number of frames. A raw file is
+read exactly as the session says. The transmitted beam
 is found again in each file (``RefindBeam=false`` keeps the session's beam
 centre), and the detectors keep their place relative to it. The chosen images
 (by default every image of the mode) are saved to the output folder as
 ``<file>_<image>.tif`` (raw) and/or ``.png`` (as displayed), with
 ``<file>.q4d.json`` holding the analysis of each file and ``batch_log.csv``
-listing each file's outcome, beam centre, outputs and any message. A file that
+listing each file's outcome, beam centre, outputs and any message. Files of the
+same name in different folders are saved as ``<folder>_<file>``, with a number behind
+if that is not enough or if the session file or a dataset would be written over. A file that
 fails is skipped (``OnError="stop"`` stops the run instead). Image names are
 the same as Python's, so the files are those Python
 Quant4D's ``quant4d batch`` writes. By default a Quant4D with hidden windows is
