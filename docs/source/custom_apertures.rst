@@ -148,6 +148,15 @@ selected mask geometry. Not all options are available at all times.
   centre or wedge apex off the transmitted beam; right-click the point to reset
   it to the beam centre. Press the button again to lock the axis where it is.
 
+**Snap to Disk**: right-click the outline of a Circle, or of either draggable
+aperture of a Grid, to centre it on the diffraction disk under it, to a fraction
+of a pixel. The disk can be orders of magnitude weaker than the transmitted beam
+and unevenly bright; dead pixels are ignored. The aperture keeps its radius. The
+disk's radius is expected to be within about 25% of the transmitted beam's (so
+align the beam first), and its centre within one beam radius of the aperture's.
+The status line of the main window says how far it moved; if no disk is found,
+nothing moves.
+
 Mask maths
 **********
 The |math| button adds a mask defined by a formula of the other masks. The

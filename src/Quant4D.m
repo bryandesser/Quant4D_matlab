@@ -1781,6 +1781,39 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function show_status(app, text)
+            % Say TEXT in the status line for a few seconds, instead of the dataset summary
+            % (Python: statusBar.showMessage)
+            app.DatasetStatus.Text = "  " + text;
+            t = timer("Name", "Quant4D status", "StartDelay", 8, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(~, ~) quant4d.internal.callIfValid(app, @(a) clear_status(a, text)), ...
+                "StopFcn", @(src, ~) delete(src));
+            start(t)
+        end
+
+        function clear_status(app, text)
+            % Back to the dataset summary, unless something else was said since
+            if string(app.DatasetStatus.Text) == "  " + text
+                refresh_dataset_status(app)
+            end
+        end
+
+        function refresh_dataset_status(app)
+            if ~isempty(app.core.data)
+                d = app.core.dataset_parameters;
+                device = "CPU";
+                if d.gpu > 0
+                    device = string(app.core.sys_constants.gpu(d.gpu).name);
+                end
+                app.DatasetStatus.Text = sprintf("  %s%s: %d × %d scan, %d × %d px, %s", ...
+                    d.file_name, d.file_extension, d.n_frames, d.n_pixels, device);
+                app.DatasetStatus.Tooltip = d.file_path;
+            else
+                app.DatasetStatus.Text = "";
+                app.DatasetStatus.Tooltip = "";
+            end
+        end
+
         function update_parity_menus(app)
             hasData = ~isempty(app.core.data);
             previewing = string(app.Mode.Value) == "Preview";
@@ -1847,19 +1880,7 @@ classdef Quant4D < matlab.apps.App
             app.EmptyDatasetGrid.Visible = empty;
             app.ModePanel.Visible = ~empty;
             app.EmptyDatasetImport.Enable = ready;
-            if hasData
-                d = app.core.dataset_parameters;
-                device = "CPU";
-                if d.gpu > 0
-                    device = string(app.core.sys_constants.gpu(d.gpu).name);
-                end
-                app.DatasetStatus.Text = sprintf("  %s%s: %d × %d scan, %d × %d px, %s", ...
-                    d.file_name, d.file_extension, d.n_frames, d.n_pixels, device);
-                app.DatasetStatus.Tooltip = d.file_path;
-            else
-                app.DatasetStatus.Text = "";
-                app.DatasetStatus.Tooltip = "";
-            end
+            refresh_dataset_status(app)
         end
 
         function ids = mode_image_ids(app)
@@ -3672,9 +3693,20 @@ classdef Quant4D < matlab.apps.App
 
         function pick_beam(app, click)
             % Alignment mode: a double-click on the diffraction pattern makes the disk
-            % under it the transmitted beam (refitted to the detected circle nearest
-            % the click); with no disk detected there, the beam centre goes to the
-            % click and keeps its radius. As the Python version.
+            % under it the transmitted beam: the disk there is fitted (quant4d.fitDisk, which
+            % also finds weak and uneven disks), starting from the current beam radius;
+            % failing that, the detected circle nearest the click is taken; with none there
+            % either, the beam centre goes to the click and keeps its radius. As the Python
+            % version.
+            if app.TransBeamR.Value > 1
+                fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', ...
+                                      click, app.TransBeamR.Value, Adapt=true);
+                if fit.found
+                    set_beam(fit.center, fit.radius)
+                    return
+                end
+            end
+
             n = app.core.dataset_parameters.n_pixels;
             pattern = app.core.images.Diffraction*(-1)^app.core.SettingsApp.DispColorMapInvert.Value;
             r_range = [1, max(2, ceil(min(n)/4))];
@@ -3693,14 +3725,17 @@ classdef Quant4D < matlab.apps.App
 
             k = quant4d.pickDisk(centers, radii, click);
             if k
-                xy = centers(k, :);
-                app.TransBeamR.Value = min(max(radii(k), app.TransBeamR.Limits(1)), app.TransBeamR.Limits(2));
+                set_beam(centers(k, :), radii(k))
             else
-                xy = click;
+                set_beam(click, app.TransBeamR.Value)
             end
-            app.TransBeamX.Value = min(max(xy(1), app.TransBeamX.Limits(1)), app.TransBeamX.Limits(2));
-            app.TransBeamY.Value = min(max(xy(2), app.TransBeamY.Limits(1)), app.TransBeamY.Limits(2));
-            transmitted_beam_callbacks(app, struct("Source", "", "EventName", ""));
+
+            function set_beam(xy, r)
+                app.TransBeamR.Value = min(max(r, app.TransBeamR.Limits(1)), app.TransBeamR.Limits(2));
+                app.TransBeamX.Value = min(max(xy(1), app.TransBeamX.Limits(1)), app.TransBeamX.Limits(2));
+                app.TransBeamY.Value = min(max(xy(2), app.TransBeamY.Limits(1)), app.TransBeamY.Limits(2));
+                transmitted_beam_callbacks(app, struct("Source", "", "EventName", ""));
+            end
         end
 
         function add_equal_sides_menu(app, roi)
@@ -9008,6 +9043,19 @@ classdef Quant4D < matlab.apps.App
                     addlistener(ROI{i},'ROIClicked', @move_custom_ROI);
                     addlistener(ROI{i}, "DeletingROI", @move_custom_ROI);
                 end
+
+                % "Snap to Disk" on the right-click menu of a Circle and of both apertures of a Grid
+                if ismember(string(roi_type), ["Circle" "Grid" "GridNoCenter"])
+                    for i = 1:(1 + (string(roi_type) ~= "Circle"))
+                        if isempty(ROI{i}.ContextMenu)
+                            ROI{i}.ContextMenu = uicontextmenu(app.core.figures.Diffraction);
+                        end
+                        uimenu(ROI{i}.ContextMenu, "Text", "Snap to Disk", "Tag", "SnapToDisk", ...
+                               "Separator", "on", ...
+                               "Tooltip", "Centre the aperture on the diffraction disk under it (its radius stays)", ...
+                               "MenuSelectedFcn", @(~, ~) snap_to_disk(id, i));
+                    end
+                end
             end
 
             % Function for UI/ROI changes
@@ -9052,6 +9100,24 @@ classdef Quant4D < matlab.apps.App
                     addlistener(pt, "MovingROI", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
                     addlistener(pt, "ROIMoved", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
                 end
+            end
+
+            % Snap to Disk: centre aperture k of a Circle (1) or Grid (1, 2) on the diffraction disk
+            % under it, keeping its radius. The fit starts from the transmitted beam's radius, which
+            % every disk shares. Nothing moves when no disk is found; the status line says which.
+            function snap_to_disk(id, k)
+                ROI = app.core.annotations.Custom.(id);
+                old = ROI{k}.Center;
+                fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', ...
+                                      old, app.TransBeamR.Value);
+                if ~fit.found
+                    show_status(app, "No disk found here")
+                    return
+                end
+                ROI{k}.Center = fit.center;
+                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
+                show_status(app, sprintf("Snapped to disk: moved %.1f px, disk radius %.1f px", ...
+                    hypot(fit.center(1) - old(1), fit.center(2) - old(2)), fit.radius))
             end
 
             % The axis point was dragged: grids and wedges move with it (keeping their shape), the

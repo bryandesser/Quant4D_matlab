@@ -3,6 +3,16 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* **Snap to Disk**: right-click a custom **Circle**, or either draggable aperture
+  of a **Grid**, to centre it on the diffraction disk under it, even one that is far
+  weaker than the transmitted beam or unevenly bright. Nothing moves if no disk is
+  found.
+* **Picking the beam**: a double-click on the Alignment page fits the disk that was
+  clicked, so weak disks are found too. The centre can differ slightly from before.
+
 3.6 (2026-12-24)
 ----------------
 

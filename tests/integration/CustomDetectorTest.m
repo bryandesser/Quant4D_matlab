@@ -56,6 +56,48 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyEmpty(findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis"));
         end
 
+        function snapToDiskCentresTheAperture(tc)
+            % right-click > Snap to Disk (Python: tests/integration/test_snap_to_disk.py)
+            app = tc.App;
+            [disk, pattern] = tc.weakDisk();
+            app.core.images.Diffraction = pattern;
+            tc.uiPress(app.CustomDetectorNewCircle);
+            ROI = app.core.annotations.Custom.A;
+            r = ROI{1}.Radius;
+            ROI{1}.Center = disk + [1 -0.8];
+            item = findobj(ROI{1}.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(ROI{1}.Center - disk), 0.5);
+            tc.verifyEqual(ROI{1}.Radius, r, "the aperture keeps its radius");
+            tc.verifyEqual(app.CustomDetectorDetailsTable.Data(1, 1), ...
+                (ROI{1}.Center(1) - app.core.center_rel(1))*app.core.diff_scale, "AbsTol", 1e-6);
+            tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Snapped to disk: moved"));
+
+            app.core.images.Diffraction = 10 + 0*pattern;           % nothing to find
+            old = ROI{1}.Center;
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual(ROI{1}.Center, old, "nothing moves");
+            tc.verifyEqual(strip(string(app.DatasetStatus.Text)), "No disk found here");
+            app.clear_status("No disk found here")
+            tc.verifyTrue(contains(string(app.DatasetStatus.Text), " scan"), "back to the summary");
+        end
+
+        function snapToDiskMovesOneGridAperture(tc)
+            app = tc.App;
+            [disk, pattern] = tc.weakDisk();
+            app.core.images.Diffraction = pattern;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            first = ROI{1}.Center;
+            ROI{2}.Center = disk + [-0.9 0.7];
+            item = findobj(ROI{2}.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(ROI{2}.Center - disk), 0.5);
+            tc.verifyEqual(ROI{1}.Center, first);
+        end
+
         function presetPolygonNeedsNoMouse(tc)
             % app.core.tmp_variables.next_polygon: a polygon from preset vertices (used once), not drawpolygon
             app = tc.App;
@@ -177,6 +219,15 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
     end
 
     methods
+        function [disk, pattern] = weakDisk(tc)
+            % A diffraction image (kx, ky) with a strong beam and a disk 100 times weaker, radius 3 px
+            disk = [17.4 9.3];
+            [y, x] = meshgrid(1:tc.DET(2), 1:tc.DET(1));
+            shape = @(c) 0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 3)/0.5));
+            pattern = 10 + 1e4*shape([5.5 6]) + 100*shape(disk);
+            tc.App.TransBeamR.Value = 3;
+        end
+
         function verifyRealMatchesMask(tc, mask)
             expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
             tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
