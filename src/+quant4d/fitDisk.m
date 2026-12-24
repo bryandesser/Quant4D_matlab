@@ -59,6 +59,8 @@ N_ANGLES = 72;          % directions in which the edge is sampled
 RADIUS_TOL = 0.25;      % the fitted radius stays within this fraction of the expected one
 MIN_SCORE = 1.2;        % smallest accepted edge contrast, in units of the pixel noise
 MIN_COVERAGE = 0.7;     % smallest accepted share of the visible edge that is brighter inside
+MIN_HALF = 0.5;         % smallest accepted contrast of the weakest half circle, in units of the noise ...
+MIN_BALANCE = 1/3;      % ... and of the whole circle's (a straight edge: up to 0.25, an uneven disk: from 0.4)
 MIN_VISIBLE = 0.5;      % share of the edge that has to lie on the detector (0.05 more to be accepted)
 
 fit = struct("center", near, "radius", radius, "score", 0, "coverage", 0, "found", false);
@@ -82,7 +84,10 @@ if min(numel(ys), numel(xs)) < 3
 end
 usable = isfinite(img);
 img(~usable) = 0;
-usable = usable & detectorArea(img);
+gaps = detectorGaps(img);
+filled = img;
+filled(gaps) = 1;
+usable = usable & ~gaps & detectorArea(filled);
 cut = img(ys, xs);
 good = usable(ys, xs);
 if nnz(good) < 9
@@ -95,6 +100,11 @@ cut(~good) = 0;
 z = sqrt(cut);
 good = goodPixels(z, good);
 noise = pixelNoise(z, good);
+counts = z(good & z > 0);
+if noise == 0 && ~isempty(counts)       % mostly zeros (a sparse pattern): the noise of single counts
+    p = numel(counts)/nnz(good);
+    noise = min(counts)*sqrt(p*(1 - p));
+end
 g = exp(-(-3:3).^2/(2*0.7^2));
 g = g/sum(g);
 weight = conv2(g, g, double(good), "same");
@@ -107,7 +117,9 @@ ca = cos(angles);
 sa = sin(angles);
 
 % 3. score every pixel within reach, at several radii
-step = -floor(search):floor(search);
+pitch = max(1, radius/12);              % every pixel for a small disk, less often for a large one
+reach = floor(search/pitch);
+step = pitch*(-reach:reach);
 [gy, gx] = ndgrid(step, step);
 gx = reshape(gx.', [], 1);              % row by row, as Python: the first of equal scores wins
 gy = reshape(gy.', [], 1);
@@ -117,7 +129,7 @@ best = -Inf;
 c = near;
 r = radius;
 for rr = radius*linspace(1 - RADIUS_TOL, 1 + RADIUS_TOL, 7)
-    [s, k] = max(score(grid, rr));
+    [s, k] = max(score(grid, rr, h));
     if s > best
         best = s;
         c = grid(k, :);
@@ -132,41 +144,62 @@ end
 rmin = radius*(1 - RADIUS_TOL);
 rmax = radius*(1 + RADIUS_TOL);
 moves = [repelem([-1; 0; 1], 3), repmat([-1; 0; 1], 3, 1)];
-len = 0.5;
-while len > 0.005
-    for pass = 1:20
-        top = best;
-        c1 = c;
-        r1 = r;
-        for rr = [r, max(r - len, rmin), min(r + len, rmax)]
-            [s, k] = max(score(c + len*moves, rr));
-            if s > top + 1e-9*abs(top)
-                top = s;
-                c1 = c + len*moves(k, :);
-                r1 = rr;
-            end
-        end
-        if top <= best
-            break
-        end
-        best = top;
+[c, r] = refine(c, r, h, 0.5*pitch);
+if h > 1.5      % a large disk: the wide comparison finds it, but is flat over several pixels; now a narrow one
+    [c1, r1] = refine(c, r, 1.5, 0.5*h);
+    if hypot(c1(1) - c(1), c1(2) - c(2)) <= h && abs(r1 - r) <= h      % else it was lost in the noise
         c = c1;
         r = r1;
     end
-    len = len/2;
 end
 
 % 5. accept or not (on empty background the refinement drifts away, out of the search area)
-d = edge(c, r);
-d = d(~isnan(d));
+d = edge(c, r, h);
+seen = ~isnan(d);
 fit.center = c;
 fit.radius = r;
-fit.coverage = mean(d > 0);
-fit.score = best/max([noise, 1e-3*(max(z(good)) - min(z(good))), 1e-12]);
+if any(seen)
+    fit.coverage = mean(d(seen) > 0);
+end
+noise = max([noise, 1e-3*(max(z(good)) - min(z(good))), 1e-12]);
+fit.score = score(c, r, h)/noise;
+half = Inf;                             % the weakest half circle: beside a straight edge there is one
+for start = 0:6:N_ANGLES-1              % without contrast
+    part = circshift(d, -start);
+    part = part(1:N_ANGLES/2);
+    part = part(~isnan(part));
+    if numel(part) >= N_ANGLES/4
+        half = min(half, mean(part)/noise);
+    end
+end
 % with less of the disk visible the fit is pushed against MIN_VISIBLE, off the disk
-fit.found = numel(d) >= (MIN_VISIBLE + 0.05)*N_ANGLES && fit.score >= MIN_SCORE && ...
-    fit.coverage >= MIN_COVERAGE && hypot(c(1) - near(1), c(2) - near(2)) <= search;
+fit.found = nnz(seen) >= (MIN_VISIBLE + 0.05)*N_ANGLES && fit.score >= MIN_SCORE && ...
+    fit.coverage >= MIN_COVERAGE && half >= max(MIN_HALF, MIN_BALANCE*fit.score) && ...
+    hypot(c(1) - near(1), c(2) - near(2)) <= search;
 
+    function [c, r] = refine(c, r, width, len)
+        top = score(c, r, width);
+        while len > 0.005
+            for pass = 1:20
+                old = top;
+                c0 = c;
+                for rr = [r, max(r - len, rmin), min(r + len, rmax)]
+                    [s, k] = max(score(c0 + len*moves, rr, width));
+                    if s > top + 1e-9*abs(top)
+                        top = s;
+                        c = c0 + len*moves(k, :);
+                        r = rr;
+                    end
+                end
+                if top <= old
+                    break
+                end
+            end
+            len = len/2;
+        end
+    end
+
+    % (a nested function shares every other variable of the same name with the code above)
     function v = sample(centers, rad)
         % the smoothed pattern on circles (one row each), NaN where there is no data
         x = centers(:, 1) - xs(1) + 1 + rad*ca;
@@ -176,22 +209,22 @@ fit.found = numel(d) >= (MIN_VISIBLE + 0.05)*N_ANGLES && fit.score >= MIN_SCORE 
         v(w <= 0.5) = NaN;
     end
 
-    function d = edge(centers, rad)
-        d = sample(centers, rad - h) - sample(centers, rad + h);    % inside minus outside
+    function d = edge(centers, rad, width)
+        d = sample(centers, rad - width) - sample(centers, rad + width);    % inside minus outside
     end
 
-    function s = score(centers, rad)
+    function s = score(centers, rad, width)
         % mean contrast over the visible edge, its strongest quarter capped: a bright neighbour
         % or one bright arc cannot decide it
-        d = sort(edge(centers, rad), 2);                            % NaN last
-        n = sum(~isnan(d), 2);
-        last = max(ceil(0.75*n), 1);
-        cap = d(sub2ind(size(d), (1:size(d, 1)).', last));
-        seen = ~isnan(d);
-        d = min(d, cap);
-        d(~seen) = 0;
-        s = sum(d, 2)./max(n, 1);
-        s(n < MIN_VISIBLE*N_ANGLES) = -Inf;
+        contrast = sort(edge(centers, rad, width), 2);                          % NaN last
+        count = sum(~isnan(contrast), 2);
+        last = max(ceil(0.75*count), 1);
+        limit = contrast(sub2ind(size(contrast), (1:size(contrast, 1)).', last));
+        valid = ~isnan(contrast);
+        contrast = min(contrast, limit);
+        contrast(~valid) = 0;
+        s = sum(contrast, 2)./max(count, 1);
+        s(count < MIN_VISIBLE*N_ANGLES) = -Inf;
     end
 end
 
@@ -225,6 +258,36 @@ if mean(outside(:)) <= MAX_BLANK
 end
 end
 
+function gaps = detectorGaps(img)
+% True on whole rows or columns with one value (0, -1, the largest integer, ...) between lines with
+% data: dead lines and gaps between detector modules. Not the empty lines of a sparse or thresholded
+% pattern, whose neighbours are mostly at that value too.
+gaps = lines(img) | lines(img.').';
+
+    function g = lines(a)
+        MAX_GAP = 16;                   % widest gap between detector modules, pixels
+        g = false(size(a));
+        n = size(a, 1);
+        constant = [min(a, [], 2) == max(a, [], 2); false];
+        k = 1;
+        while k <= n
+            if ~constant(k)
+                k = k + 1;
+                continue
+            end
+            first = k;
+            while constant(k)
+                k = k + 1;
+            end
+            if first > 1 && k <= n && k - first <= MAX_GAP
+                sides = [median(a(first-1, :)), median(a(k, :))];
+                rows = first:k-1;
+                g(rows(all(a(rows, 1) ~= sides, 2)), :) = true;
+            end
+        end
+    end
+end
+
 function out = grow(mask, n)
 % dilation by a (2n+1)-pixel square
 out = conv2(double(mask), ones(2*n + 1), "same") > 0.5;
@@ -234,8 +297,9 @@ function noise = pixelNoise(z, good)
 % Pixel noise from second differences, which a smooth background hardly changes.
 dx = z(:, 3:end) - 2*z(:, 2:end-1) + z(:, 1:end-2);
 dy = z(3:end, :) - 2*z(2:end-1, :) + z(1:end-2, :);
-d = [dx(good(:, 3:end) & good(:, 2:end-1) & good(:, 1:end-2)); ...
-     dy(good(3:end, :) & good(2:end-1, :) & good(1:end-2, :))];
+dx = dx(good(:, 3:end) & good(:, 2:end-1) & good(:, 1:end-2));
+dy = dy(good(3:end, :) & good(2:end-1, :) & good(1:end-2, :));
+d = [dx(:); dy(:)];                     % (a single row, indexed, stays a row)
 noise = 0;
 if ~isempty(d)
     noise = 1.4826*median(abs(d - median(d)))/sqrt(6);

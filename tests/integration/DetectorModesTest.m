@@ -247,6 +247,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.App.pick_beam([16.5 8.5]);
             tc.verifyLessThan(hypot(tc.App.TransBeamX.Value - 15.7, tc.App.TransBeamY.Value - 7.9), 2);
             tc.verifyEqual(tc.App.TransBeamXSpinner.Value, tc.App.TransBeamX.Value, "the panel follows");
+
+            % nothing to find: the beam centre goes to the click and keeps its radius
+            r = tc.App.TransBeamR.Value;
+            tc.App.core.images.Diffraction = 7 + 0*tc.App.core.images.Diffraction;
+            tc.App.pick_beam([10 6]);
+            tc.verifyEqual([tc.App.TransBeamX.Value tc.App.TransBeamY.Value], [10 6], "AbsTol", 1e-6);
+            tc.verifyEqual(tc.App.TransBeamR.Value, r);
         end
 
         function virtualApertureMaskDrivesImage(tc)

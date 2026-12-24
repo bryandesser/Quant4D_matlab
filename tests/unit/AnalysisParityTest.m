@@ -48,6 +48,16 @@ classdef AnalysisParityTest < matlab.unittest.TestCase
             end
         end
 
+        function diskFitOutsideThePattern(tc)
+            % a point beside the pattern (an aperture dragged off it) is refused, never an error
+            image = magic(64);
+            for y = -30:0
+                tc.verifyFalse(quant4d.fitDisk(image, [30 y], 5).found)
+                tc.verifyFalse(quant4d.fitDisk(image, [y 30], 5).found)
+                tc.verifyFalse(quant4d.fitDisk(image, [30 65-y], 5).found)
+            end
+        end
+
         function weightedFrameReductions(tc)
             data = [-10 -2 90; 8 4 -40];
             weights = [0.5 2 0];

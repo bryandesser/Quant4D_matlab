@@ -1784,10 +1784,15 @@ classdef Quant4D < matlab.apps.App
         function show_status(app, text)
             % Say TEXT in the status line for a few seconds, instead of the dataset summary
             % (Python: statusBar.showMessage)
+            old = app.DatasetStatus.UserData;
+            if isa(old, "timer") && isvalid(old)
+                stop(old)                           % its StopFcn deletes it
+            end
             app.DatasetStatus.Text = "  " + text;
             t = timer("Name", "Quant4D status", "StartDelay", 8, "ExecutionMode", "singleShot", ...
                 "TimerFcn", @(~, ~) quant4d.internal.callIfValid(app, @(a) clear_status(a, text)), ...
                 "StopFcn", @(src, ~) delete(src));
+            app.DatasetStatus.UserData = t;
             start(t)
         end
 
@@ -3693,20 +3698,11 @@ classdef Quant4D < matlab.apps.App
 
         function pick_beam(app, click)
             % Alignment mode: a double-click on the diffraction pattern makes the disk
-            % under it the transmitted beam: the disk there is fitted (quant4d.fitDisk, which
-            % also finds weak and uneven disks), starting from the current beam radius;
-            % failing that, the detected circle nearest the click is taken; with none there
-            % either, the beam centre goes to the click and keeps its radius. As the Python
-            % version.
-            if app.TransBeamR.Value > 1
-                fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', ...
-                                      click, app.TransBeamR.Value, Adapt=true);
-                if fit.found
-                    set_beam(fit.center, fit.radius)
-                    return
-                end
-            end
-
+            % under it the transmitted beam: the disk there is fitted (quant4d.fitDisk, which also
+            % finds weak and uneven disks), starting from the current beam radius and, in case that
+            % is far off, from the detected circle around the click; failing that, the detected
+            % circle nearest the click is taken; with none there either, the beam centre goes to
+            % the click and keeps its radius. As the Python version.
             n = app.core.dataset_parameters.n_pixels;
             pattern = app.core.images.Diffraction*(-1)^app.core.SettingsApp.DispColorMapInvert.Value;
             r_range = [1, max(2, ceil(min(n)/4))];
@@ -3722,9 +3718,27 @@ classdef Quant4D < matlab.apps.App
                 radii = zeros(0, 1);
             end
             centers = fliplr(centers);          % imfindcircles on the X x Y array: [y x]
-
             k = quant4d.pickDisk(centers, radii, click);
-            if k
+
+            stored = quant4d.internal.gather(app.core.images.Diffraction).';     % as stored, never inverted
+            fit = struct("found", false);
+            if app.TransBeamR.Value > 1
+                fit = quant4d.fitDisk(stored, click, app.TransBeamR.Value, Adapt=true);
+            end
+            if k && norm(centers(k, :) - click) <= radii(k)
+                % with a beam radius far too small the fit settles on a detail inside the disk: a
+                % clearly better fit that confirms the detected circle wins
+                other = quant4d.fitDisk(stored, centers(k, :), radii(k));
+                slack = max(1, 0.1*radii(k));
+                if other.found && other.coverage >= 0.9 && abs(other.radius - radii(k)) <= slack && ...
+                        norm(other.center - centers(k, :)) <= slack && ...
+                        (~fit.found || other.score > 1.5*fit.score)
+                    fit = other;
+                end
+            end
+            if fit.found
+                set_beam(fit.center, fit.radius)
+            elseif k
                 set_beam(centers(k, :), radii(k))
             else
                 set_beam(click, app.TransBeamR.Value)

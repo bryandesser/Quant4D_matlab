@@ -44,7 +44,7 @@ transforms = [
 ]
 
 
-def disk(seed, center, radius, near, expected, spot=60, blank=False, adapt=False):
+def disk(seed, center, radius, near, expected, spot=60, blank=False, adapt=False, gap=None):
     """A weak, uneven disk (none with spot=0) beside a strong beam, with noise and dead pixels."""
     rng = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:44, 0:56].astype(float)
@@ -56,6 +56,8 @@ def disk(seed, center, radius, near, expected, spot=60, blank=False, adapt=False
     source[rng.random(source.shape) < 0.004] = 0
     if blank:
         source[np.hypot(xx - 27.5, yy - 21.5) > 26] = 0         # outside a round detector
+    if gap is not None:
+        source[:, 40:42] = gap                                  # between detector modules
     found = fit_disk(source, near, expected, adapt=adapt)
     return dict(image=source.tolist(), near=near, expected=expected, adapt=adapt,
                 center=found.center.tolist(), radius=float(found.radius), score=float(found.score),
@@ -69,6 +71,8 @@ disks = [
     disk(3, (38.4, 17.7), 5, [38, 17], 5, spot=0),
     disk(4, (38.4, 17.7), 7, [39.5, 18], 4, spot=300, adapt=True),
     disk(5, (54.0, 20.0), 6, [51, 21], 6, spot=400),
+    disk(6, (38.4, 17.7), 5, [37, 18.9], 5, spot=400, gap=-1),
+    disk(7, (32.4, 21.7), 14, [35, 19], 15, spot=400),
 ]
 fixture = Path(__file__).with_name("analysis.json")
 fixture.write_text(json.dumps(dict(profiles=profiles, transforms=transforms, disks=disks), allow_nan=False) + "\n",

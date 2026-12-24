@@ -63,6 +63,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             app.core.images.Diffraction = pattern;
             tc.uiPress(app.CustomDetectorNewCircle);
             ROI = app.core.annotations.Custom.A;
+            ROI{1}.Radius = 1;                      % the fit uses the beam's radius, not the aperture's
             r = ROI{1}.Radius;
             ROI{1}.Center = disk + [1 -0.8];
             item = findobj(ROI{1}.ContextMenu, "Tag", "SnapToDisk");
