@@ -383,7 +383,7 @@ classdef Quant4D < matlab.apps.App
                 step = 10*step;
             end
             table.Data(cell(1), cell(2)) = table.Data(cell(1), cell(2)) - scrollCount*step;
-            mock_UI_callbacks(app, table)
+            custom_detector_callbacks(app, struct("Source", table, "EventName", "CellEdit", "Indices", cell(1:2)))
             stepped = true;
         end
 
@@ -729,6 +729,11 @@ classdef Quant4D < matlab.apps.App
                     roi.RotationAngle = mod(ra, 360);
                 case "poly"
                     if which == "vertices"
+                        if ~all(isfinite(n.Vertices.Data), "all")
+                            show_status(app, "Not changed: a number is needed here")
+                            refresh_real_roi_numbers(app)       % puts the old numbers back
+                            return
+                        end
                         roi.Position = n.Vertices.Data/step + offset;
                     else
                         roi.Position = g.vertices + (center - g.center);
@@ -1778,6 +1783,28 @@ classdef Quant4D < matlab.apps.App
                     enable_windows(app,true)
                     rethrow(problem)
                 end
+            end
+        end
+
+        function previous = rejected_entry(app, event, value)
+            % A number typed into a table: empty when it is one, else the value to put back, and the
+            % status line says why. (A comma is refused: MATLAB reads ",7" as 7 and "1,5" as 15.)
+            previous = [];
+            typed = "";
+            if isprop(event, "EditData") || isfield(event, "EditData")
+                typed = strip(string(event.EditData));
+            end
+            if isfinite(value) && ~any(contains(typed, ","))
+                return
+            end
+            previous = 1;
+            if isprop(event, "PreviousData") || isfield(event, "PreviousData")
+                previous = double(event.PreviousData);
+            end
+            if isscalar(typed) && strlength(typed) > 0
+                show_status(app, "Not changed: “" + typed + "” is not a number")
+            else
+                show_status(app, "Not changed: a number is needed here")
             end
         end
 
@@ -8291,6 +8318,13 @@ classdef Quant4D < matlab.apps.App
                 case app.CustomDetectorTable % Main table
                     % Update Enable/Show states of all ROI groups
                     if event.EventName == "CellEdit"
+                        if (isprop(event, "Indices") || isfield(event, "Indices")) && event.Indices(2) == 6
+                            weight_row = event.Indices(1);             % the weight
+                            old_weight = rejected_entry(app, event, app.CustomDetectorTable.Data.Weight(weight_row));
+                            if ~isempty(old_weight)
+                                app.CustomDetectorTable.Data.Weight(weight_row) = old_weight;
+                            end
+                        end
                         update_enable_show_ROI()
                     end
                     
@@ -8626,6 +8660,39 @@ classdef Quant4D < matlab.apps.App
                     % Detail Table (may be polar/relative/mrad)
                     details_table = app.CustomDetectorDetailsTable.Data;
 
+                    % An entry that makes no sense is put back; the status line says why
+                    edited_cell = [1 1];
+                    if isprop(event, "Indices") || isfield(event, "Indices")
+                        edited_cell = event.Indices;
+                    end
+                    edited_value = details_table(edited_cell(1), edited_cell(2));
+                    edited_radii = details_table(:, 3:end)/app.core.diff_scale;       % none for a wedge or polygon
+                    edit_refused = ~isempty(rejected_entry(app, event, edited_value));
+                    if ~edit_refused
+                        refusal = "";
+                        if ~all(isfinite(details_table), "all")
+                            refusal = "a number is needed here";
+                        elseif any(edited_radii < 0, "all")
+                            refusal = "a radius cannot be negative";
+                        elseif any(edited_radii > 1e6, "all") || ...
+                                any(abs(details_table(:, 1)) > 1e6*app.core.diff_scale) || ...
+                                (app.DetectorCoordinateSystem.Value == "Cartesian" && ...
+                                 any(abs(details_table(:, 2)) > 1e6*app.core.diff_scale))
+                            refusal = "that is too far from the pattern";
+                        elseif startsWith(sel.Type, "Grid") && ...
+                                any(edited_radii > norm(double(app.core.dataset_parameters.n_pixels)), "all")
+                            refusal = "the apertures of a grid cannot be larger than the pattern";
+                        end
+                        edit_refused = refusal ~= "";
+                        if edit_refused
+                            show_status(app, "Not changed: " + refusal)
+                        end
+                    end
+                    if edit_refused
+                        move_custom_ROI(ROI{1}, event);         % fills the table from the mask again
+                        return
+                    end
+
                     if app.DetectorCoordinateSystem.Value == "Cartesian"
                         p = details_table(:, 1:2)/app.core.diff_scale + app.core.center_rel;
                     else
@@ -8638,8 +8705,8 @@ classdef Quant4D < matlab.apps.App
                             r = details_table(1, 3);
                             % If edited the 2nd R ([2 3] in table) then use
                             % that, instead of the default 1st R
-                            if isprop(event, "Indices") && isequal(event.Indices, [2 3])
-                                r = str2double(event.EditData);
+                            if isequal(edited_cell, [2 3])
+                                r = details_table(2, 3);
                             end
                             
                             ROI{1}.Center = p(1, :);
@@ -8655,7 +8722,7 @@ classdef Quant4D < matlab.apps.App
                             % If edited the 2nd X or Y ([2 1] or [2 2] in
                             % table), then use that value, instead of the
                             % default 1st X/Y
-                            if isprop(event, "Indices") && event.Indices(1) == 2 && any(event.Indices(2) == [1 2])
+                            if edited_cell(1) == 2 && any(edited_cell(2) == [1 2])
                                 color = p(2, :);
                             end
 

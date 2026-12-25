@@ -34,6 +34,47 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyFalse(app.step_details_table(1, overTable=false, shift=false));      % elsewhere: nothing
         end
 
+        function wheelStepsTheSecondGridRadius(tc)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            r = ROI{1}.Radius;
+            app.CustomDetectorDetailsTable.Selection = [2 3];
+            app.step_details_table(-1, overTable=true, shift=false);
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [r r] + 1, "AbsTol", 1e-6);
+        end
+
+        function typingSlipsArePutBack(tc)
+            % ",7" typed for ".7" (Python: test_custom_table_entries.py)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            table = app.CustomDetectorDetailsTable;
+            before = table.Data;
+            old = {ROI{1}.Center, ROI{1}.Radius, ROI{2}.Center, ROI{2}.Radius};
+            slips = {[1 3], ",7", 7; [2 3], ",7", NaN; [1 3], "", NaN; [2 1], "x", NaN; [1 3], "-2", -2; ...
+                     [1 3], "inf", Inf; [2 3], "1e5", 1e5};
+            for k = 1:size(slips, 1)
+                at = slips{k, 1};
+                table.Data(at(1), at(2)) = slips{k, 3};         % what the table made of it
+                app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", at, ...
+                    "EditData", char(slips{k, 2}), "PreviousData", before(at(1), at(2))));
+                tc.verifyEqual(table.Data, before, "AbsTol", 1e-9);
+                tc.verifyEqual({ROI{1}.Center, ROI{1}.Radius, ROI{2}.Center, ROI{2}.Radius}, old);
+                tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Not changed"));
+            end
+            table.Data(2, 3) = before(2, 3)/2;                  % a good one still works, for both apertures
+            app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", [2 3], ...
+                "EditData", num2str(before(2, 3)/2), "PreviousData", before(2, 3)));
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [old{2} old{4}]/2, "AbsTol", 1e-9);
+
+            list = app.CustomDetectorTable;
+            list.Data.Weight(1) = NaN;
+            app.custom_detector_callbacks(struct("Source", list, "EventName", "CellEdit", "Indices", [1 6], ...
+                "EditData", ',7', "PreviousData", 1));
+            tc.verifyEqual(double(list.Data.Weight(1)), 1);
+        end
+
         function centreAxisMovesMirrorAndResets(tc)
             % Python's CDAxis: a mask's centre axis can leave the beam centre; the mirror follows it
             app = tc.App;
