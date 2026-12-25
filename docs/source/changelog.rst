@@ -16,6 +16,7 @@ Unreleased
 * **Typing slips in the tables**: something that is not a number (``,7`` for ``.7``,
   or nothing) typed as a custom mask's coordinate, radius or weight, or as a vertex
   of a real-space polygon, is put back and the status line says why.
+* **Duplicating a custom mask** keeps its colour.
 * **Mouse wheel on a grid's second radius**: it changes the radius (it did nothing).
 
 3.6 (2026-12-24)

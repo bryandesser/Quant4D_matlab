@@ -249,13 +249,18 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
         function duplicateKeepsSeparateIdentityAndGeometry(tc)
             app = tc.App;
             tc.uiPress(app.CustomDetectorNewCircle);
+            chosen = [0.2 0.4 0.6];                 % a color picked by the user, not the one of the ID
+            original = app.core.annotations.Custom.A;
+            original{1}.UserData.Color = chosen;
+            original{1}.Color = chosen;
             menu = app.custom_detector_duplicate;
             app.custom_detector_callbacks(struct("Source", menu, "EventName", "MenuSelected"));
             tc.verifyEqual(string(app.CustomDetectorTable.Data.ID).', ["A" "B"])
             first = app.core.annotations.Custom.A;
             copy = app.core.annotations.Custom.B;
             tc.verifyEqual(copy{1}.Center, first{1}.Center)
-            tc.verifyNotEqual(copy{1}.Color, first{1}.Color)
+            tc.verifyEqual(copy{1}.UserData.Color, chosen)
+            tc.verifyEqual(copy{1}.Color, chosen, "AbsTol", 1e-6)
             copy{1}.Center = copy{1}.Center + [1 0];
             tc.verifyNotEqual(copy{1}.Center, first{1}.Center)
         end

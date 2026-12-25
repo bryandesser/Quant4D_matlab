@@ -8958,8 +8958,7 @@ classdef Quant4D < matlab.apps.App
                     end
                     user_data = ROI{1}.UserData;
                     if ~replacing
-                        user_data.ID = id;
-                        user_data.Color = color;
+                        user_data.ID = id;              % a copy keeps the color
                         if isfield(user_data, "Move")
                             user_data = rmfield(user_data, "Move");
                         end
