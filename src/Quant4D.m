@@ -8592,8 +8592,8 @@ classdef Quant4D < matlab.apps.App
                     % Open color selection palette
                     color = uisetcolor(ROI{1}.UserData.Color);
                     
-                    % If color unchanged
-                    if isequal(color, ROI{1}.UserData.Color)
+                    % If canceled (gives 0 or the old color) or unchanged
+                    if numel(color) ~= 3 || isequal(color, ROI{1}.UserData.Color)
                         return;
                     end
                     ROI{1}.UserData.Color = color;
