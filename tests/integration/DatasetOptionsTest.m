@@ -3,14 +3,108 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
     %   (Python: tests/integration/test_dataset_options.py).
 
     methods (Test)
-        function swapDiffractionXYTransposesPatterns(tc)
-            % dataset_options_callbacks referenced dataset_parameters.n_pixels_file (no such field)
+        function swapDiffractionXYExchangesTheSizes(tc)
+            % a detector that is not square: the data are read with the two sizes exchanged, as in
+            % the Python version (test_swap_diffraction_xy)
             tc.importSynthetic();
             before = tc.App.core.images.Diffraction;
+            data = gather(tc.App.core.data);
             tc.showInfoTab();
             tc.uiPress(tc.App.SwapDiffractionXYMenu);
             tc.verifyEqual(tc.App.core.dataset_parameters.n_pixels, fliplr(tc.DET));
-            tc.verifyEqual(tc.App.core.images.Diffraction, before.', "RelTol", 1e-5);
+            tc.verifyEqual(gather(tc.App.core.data), data);
+            tc.verifyEqual(tc.App.core.images.Diffraction, reshape(before, fliplr(tc.DET)), "RelTol", 1e-5);
+            tc.verifyEqual(string(tc.App.Mode.Value), "Alignment");
+            tc.verifyFalse(isfield(tc.App.capture_state("mode").dataset.import, "transposed"));
+            tc.uiPress(tc.App.SwapDiffractionXYMenu);
+            tc.verifyDataEquals(tc.Data);
+        end
+
+        function swapDiffractionXYRepairsSizesEnteredTheWrongWayRound(tc)
+            tc.importSynthetic();
+            right = tc.App.core.images.Diffraction;
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "wrong.bin"), tc.Data);
+            tc.importFile(p, Dims=[fliplr(tc.DET) tc.SCAN]);
+            tc.uiPress(tc.App.SwapDiffractionXYMenu);
+            tc.verifyEqual(tc.App.core.images.Diffraction, right, "RelTol", 1e-5);
+            tc.verifyDataEquals(tc.Data);
+        end
+
+        function aSquareSwapIsKeptBySessions(tc)
+            data = q4dtest.makeDataset(6, 4, 20, 20);
+            app = tc.App;
+            tc.importSquare(data);
+            tc.chooseMode("Virtual Aperture");
+            s = app.capture_state("virtual");
+            s.virtual.centre_px = [4 12];
+            s.virtual.radius_px = 3;
+            app.apply_state(s, "virtual");
+            plain = app.capture_state();
+            image = app.core.images.Real;
+            q4dtest.dialogs("queue", "quest", "Yes");
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+            tc.verifyDataEquals(permute(data, [2 1 3 4]));
+            path = app.save_session(fullfile(tc.TempDir, "swapped"));
+
+            app.apply_state(plain);                 % the loaded data are turned back
+            tc.verifyDataEquals(data);
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+
+            tc.importSquare(data);                  % and swapped after a new import
+            tc.verifyTrue(app.open_session(path, ask=false));
+            tc.verifyDataEquals(permute(data, [2 1 3 4]));
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+        end
+
+        function customMasksGoWithThePatternsWhateverTheAnswer(tc)
+            app = tc.App;
+            for answer = ["Yes" "No. Align Again"]
+                tc.importSquare(q4dtest.makeDataset(6, 4, 20, 20));
+                tc.chooseMode("Custom");
+                tc.uiPress(app.CustomDetectorNewCircle);
+                s = app.capture_state(["custom" "mode"]);
+                s.custom.masks{1}.p1 = [4 12];
+                s.custom.masks{1}.r1 = 2;
+                app.apply_state(s, ["custom" "mode"]);
+                tc.chooseMode("Annular");
+                q4dtest.dialogs("queue", "quest", answer);
+                tc.uiPress(app.SwapDiffractionXYMenu);
+                tc.verifyEqual(string(app.Mode.Value) == "Annular", answer == "Yes");
+                after = app.capture_state("custom");
+                tc.verifyEqual(after.custom.masks{1}.p1, [12 4], "AbsTol", 1e-6);
+            end
+        end
+
+        function aMaskFromAFileGoesWithThePatterns(tc)
+            app = tc.App;
+            tc.importSquare(q4dtest.makeDataset(6, 4, 20, 20));
+            tc.chooseMode("Custom");
+            m = false(20); m(3:6, 10:17) = true;                % [kx ky]
+            f = fullfile(tc.TempDir, "mask.png");
+            imwrite(m.', f);
+            q4dtest.dialogs("queue", "file", f);
+            tc.uiPress(app.CustomDetectorNewFromFile);
+            q4dtest.dialogs("queue", "quest", "Yes");
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            tc.verifyEqual(logical(app.core.masks.Custom.A), m.');
+        end
+
+        function aSwappedSquareDatasetIsReplacedByASwappedOne(tc)
+            data = q4dtest.makeDataset(6, 4, 20, 20);
+            app = tc.App;
+            tc.importSquare(data);
+            q4dtest.dialogs("queue", "quest", "Yes");
+            tc.uiPress(app.SwapDiffractionXYMenu);
+            beam = app.capture_state("calibration").calibration.beam_centre_px;
+            tc.uiPress(app.SwapDatasetMenu);
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "other.bin"), 2*data);
+            tc.fillImportForm(p, Dims=[20 20 6 4]);
+            app.core.ImportApp.SwapDataset.Value = true;
+            tc.uiPress(app.core.ImportApp.ImportData);
+            drawnow
+            tc.verifyDataEquals(2*permute(data, [2 1 3 4]));
+            tc.verifyEqual(app.capture_state("calibration").calibration.beam_centre_px, beam, "AbsTol", 1e-6);
         end
 
         function swapSquareDiffractionKeepsTheAlignmentWhenConfirmed(tc)
@@ -115,6 +209,11 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
     end
 
     methods
+        function importSquare(tc, data)
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "square.bin"), data);
+            tc.importFile(p, Dims=[20 20 6 4]);
+        end
+
         function showInfoTab(tc)
             figure(tc.App.core.figures.Settings);
             tc.App.core.SettingsApp.SettingsTabGroup.SelectedTab = tc.App.core.SettingsApp.InfoTab;

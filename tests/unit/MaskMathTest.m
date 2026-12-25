@@ -21,6 +21,15 @@ classdef MaskMathTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function formulasThatUseTheAxes(tc)
+            % named when a square detector's axes are swapped (Python: _axisFormulas)
+            A = false(8); A(2:4, 5:8) = true;
+            masks = struct("A", A, "B", ~A);
+            ids = ["C" "D" "E" "F" "G"];
+            formulas = ["A - B" "A(1:3,:)" "fliplr(A)" "2" "A +"];
+            tc.verifyEqual(quant4d.internal.axisFormulas(ids, formulas, masks), ["D" "E"]);
+        end
+
         function sameAsMatlab(tc)
             A = tc.M.A; B = tc.M.B; AB = tc.M.AB; %#ok<NASGU> used in the formulas
             formulas = ["A & ~B", "A | B", "xor(A, B)", "A + 2*B", "A.*B - B./2", "AB.^2", ...

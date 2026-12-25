@@ -1238,6 +1238,10 @@ classdef Quant4DImport < matlab.apps.App
                             app.core.figures.Import.Visible = "off";
                             drawnow
                             
+                            % Swap Dataset: the detectors kept are for the axes as they are now
+                            turned = app.SwapDataset.Value && ~isempty(app.core.dataset_parameters) && ...
+                                quant4d.internal.getfieldOr(app.core.dataset_parameters, "transposed", false);
+
                             % unload data unless `SwapDataset` is ticked
                             app.core.MainApp.unload_data(app.SwapDataset.Value)
                             
@@ -1246,6 +1250,9 @@ classdef Quant4DImport < matlab.apps.App
                             
                             % Backup current `app.D`
                             app.core.tmp_variables.prev_D = app.core.dataset_parameters;
+                            if turned
+                                app.core.dataset_parameters.transpose_import = true;
+                            end
                             app.core.MainApp.import_data(event)
                         else
                             % gather all options from the Import UI, preview mode = true

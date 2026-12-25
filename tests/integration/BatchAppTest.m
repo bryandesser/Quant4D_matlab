@@ -104,6 +104,20 @@ classdef BatchAppTest < q4dtest.AppTestCase
             tc.verifyEqual(str2double([log.beam_x log.beam_y]), state.calibration.beam_centre_px(:).', "AbsTol", 1e-3);
         end
 
+        function aSwappedSessionFindsTheBeamInSwappedPatterns(tc)
+            % the patterns are transposed as in the session before the beam is looked for
+            data = circshift(q4dtest.makeDataset(6, 4, 20, 20), [3 0 0 0]);
+            p = q4dtest.writeRaw(fullfile(tc.TempDir, "scans", "square.bin"), data);
+            tc.importFile(p, Dims=[20 20 6 4]);
+            q4dtest.dialogs("queue", "quest", "Yes");
+            tc.uiPress(tc.App.SwapDiffractionXYMenu);
+            state = tc.App.capture_state();
+            log = quant4d.batch(state, p, fullfile(tc.TempDir, "out"), Images="Diffraction", App=tc.App);
+            tc.verifyEqual(log.status, "ok");
+            tc.verifyDataEquals(permute(data, [2 1 3 4]));
+            tc.verifyEqual(str2double([log.beam_x log.beam_y]), state.calibration.beam_centre_px(:).', "AbsTol", 1);
+        end
+
         function aFailedImportIsLogged(tc)
             bad = fullfile(tc.TempDir, "bad.bin");
             fid = fopen(bad, "w"); fwrite(fid, zeros(1, 10, "uint8")); fclose(fid);

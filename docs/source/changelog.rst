@@ -35,6 +35,13 @@ Unreleased
   earlier versions are corrected on opening.
   A raw file without a header has to be imported once more with its type set, and the
   session saved again.
+* **Swap Diffraction X/Y**, as in the Python version: for a detector that is not square
+  the two sizes are exchanged and the data read that way, which corrects sizes entered
+  the wrong way round (the patterns were transposed). The patterns of a square detector
+  are still transposed, now with all custom masks in every mode, and sessions, batch runs,
+  undo, Swap Dataset and exports follow the swap.
+  A session saved after such a swap by an earlier version does not say so: align the
+  beam and place the detectors again.
 * **Math masks** follow the masks they use, and all custom masks follow the
   transmitted beam when it is moved.
 * **Batch**: datasets of the same name in different folders no longer overwrite each
