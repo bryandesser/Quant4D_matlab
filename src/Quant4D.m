@@ -1844,6 +1844,13 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function clear_not_changed(app)
+            % An entry was accepted: take back the word that an earlier one was not
+            if startsWith(string(app.DatasetStatus.Text), "  Not changed: ")
+                refresh_dataset_status(app)
+            end
+        end
+
         function show_status(app, text)
             % Say TEXT in the status line for a few seconds, instead of the dataset summary
             % (Python: statusBar.showMessage)
@@ -7081,6 +7088,14 @@ classdef Quant4D < matlab.apps.App
                 case app.RealROIAngle
                     apply_real_roi_numbers(app, "angle")
                 case app.RealROIVertices
+                    clear_not_changed(app)
+                    if isprop(event, "Indices") || isfield(event, "Indices")
+                        typed_value = app.RealROIVertices.Data(event.Indices(1), event.Indices(2));
+                        if ~isempty(rejected_entry(app, event, typed_value))
+                            refresh_real_roi_numbers(app)       % puts the old numbers back
+                            return
+                        end
+                    end
                     apply_real_roi_numbers(app, "vertices")
             end
         end
@@ -8356,6 +8371,7 @@ classdef Quant4D < matlab.apps.App
                     if event.EventName == "CellEdit"
                         if (isprop(event, "Indices") || isfield(event, "Indices")) && event.Indices(2) == 6
                             weight_row = event.Indices(1);             % the weight
+                            clear_not_changed(app)
                             old_weight = rejected_entry(app, event, app.CustomDetectorTable.Data.Weight(weight_row));
                             if ~isempty(old_weight)
                                 app.CustomDetectorTable.Data.Weight(weight_row) = old_weight;
@@ -8706,7 +8722,9 @@ classdef Quant4D < matlab.apps.App
                     edit_refused = ~isempty(rejected_entry(app, event, edited_value));
                     if ~edit_refused
                         refusal = "";
-                        if ~all(isfinite(details_table), "all")
+                        if ~(app.core.diff_scale > 0)
+                            refusal = "the diffraction scale is 0: set the mrad per pixel first";
+                        elseif ~all(isfinite(details_table), "all")
                             refusal = "a number is needed here";
                         elseif any(edited_radii < 0, "all")
                             refusal = "a radius cannot be negative";
@@ -8715,8 +8733,8 @@ classdef Quant4D < matlab.apps.App
                                 (app.DetectorCoordinateSystem.Value == "Cartesian" && ...
                                  any(abs(details_table(:, 2)) > 1e6*app.core.diff_scale))
                             refusal = "that is too far from the pattern";
-                        elseif startsWith(sel.Type, "Grid") && ...
-                                any(edited_radii > norm(double(app.core.dataset_parameters.n_pixels)), "all")
+                        elseif startsWith(sel.Type, "Grid") && edited_cell(2) == 3 && ...      % (only one typed now)
+                                edited_value/app.core.diff_scale > norm(double(app.core.dataset_parameters.n_pixels))
                             refusal = "the apertures of a grid cannot be larger than the pattern";
                         end
                         edit_refused = refusal ~= "";
@@ -8728,6 +8746,7 @@ classdef Quant4D < matlab.apps.App
                         move_custom_ROI(ROI{1}, event);         % fills the table from the mask again
                         return
                     end
+                    clear_not_changed(app)
 
                     if app.DetectorCoordinateSystem.Value == "Cartesian"
                         p = details_table(:, 1:2)/app.core.diff_scale + app.core.center_rel;

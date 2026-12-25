@@ -67,6 +67,15 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", [2 3], ...
                 "EditData", num2str(before(2, 3)/2), "PreviousData", before(2, 3)));
             tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [old{2} old{4}]/2, "AbsTol", 1e-9);
+            tc.verifyFalse(contains(string(app.DatasetStatus.Text), "Not changed"), "the message goes");
+
+            ROI{1}.Radius = 500;                                % dragged beyond the limit for a typed radius
+            ROI{2}.Radius = 500;
+            app.custom_detector_callbacks(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"));
+            table.Data(1, 3) = before(1, 3);                    % can still be made smaller again
+            app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", [1 3], ...
+                "EditData", num2str(before(1, 3)), "PreviousData", table.Data(2, 3)));
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [old{2} old{4}], "AbsTol", 1e-9);
 
             list = app.CustomDetectorTable;
             list.Data.Weight(1) = NaN;
