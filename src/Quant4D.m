@@ -959,6 +959,7 @@ classdef Quant4D < matlab.apps.App
                 % add listeners to main virtual aperture annotation
                 app.core.annotations.VrAp(1).UserData.Move = addlistener(app.core.annotations.VrAp(1), "ROIMoved", @app.move_virtual_aperture);
                 addlistener(app.core.annotations.VrAp(1), "MovingROI", @app.move_virtual_aperture);
+                add_snap_menu(app, app.core.annotations.VrAp(1), @() snap_virtual_aperture(app))
             
                 % Mirror line/point annotations
                 app.core.annotations.VrApMirL = drawline(app.core.image_axes.Diffraction, ...
@@ -984,6 +985,41 @@ classdef Quant4D < matlab.apps.App
                 app.core.annotations.VrApMirP.UserData.Move = addlistener(app.core.annotations.VrApMirP, "ROIMoved", @app.move_virtual_aperture);
                 addlistener(app.core.annotations.VrApMirP, "MovingROI", @app.move_virtual_aperture);
             end
+
+        function add_snap_menu(app, roi, snap)
+            % "Snap to Disk" on the right-click menu of an aperture, custom or virtual; it calls `snap`
+            if isempty(roi.ContextMenu)
+                roi.ContextMenu = uicontextmenu(app.core.figures.Diffraction);
+            end
+            uimenu(roi.ContextMenu, "Text", "Snap to Disk", "Tag", "SnapToDisk", ...
+                   "Separator", "on", ...
+                   "Tooltip", "Centre the aperture on the diffraction disk under it (its radius stays)", ...
+                   "MenuSelectedFcn", @(~, ~) snap());
+        end
+
+        function fit = fit_disk_at(app, point)
+            % The diffraction disk under `point` (quant4d.fitDisk). The fit starts from the transmitted
+            % beam's radius, which every disk shares. The status line says how far away the disk is,
+            % or that there is none (fit.found is false).
+            fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', point, app.TransBeamR.Value);
+            if fit.found
+                show_status(app, sprintf("Snapped to disk: moved %.1f px, disk radius %.1f px", ...
+                    hypot(fit.center(1) - point(1), fit.center(2) - point(2)), fit.radius))
+            else
+                show_status(app, "No disk found here")
+            end
+        end
+
+        function snap_virtual_aperture(app)
+            % Snap to Disk in Virtual Aperture mode: the draggable aperture is centred on the disk
+            % under it and keeps its radius; its symmetry and mirror copies follow, as in a drag
+            roi = app.core.annotations.VrAp(1);
+            fit = fit_disk_at(app, roi.Center);
+            if fit.found
+                roi.Center = fit.center;
+                move_virtual_aperture(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+            end
+        end
 
         function move_virtual_aperture(app, source, event)
             % Live update function for virtual aperture annotations
@@ -9128,13 +9164,7 @@ classdef Quant4D < matlab.apps.App
                 % "Snap to Disk" on the right-click menu of a Circle and of both apertures of a Grid
                 if ismember(string(roi_type), ["Circle" "Grid" "GridNoCenter"])
                     for i = 1:(1 + (string(roi_type) ~= "Circle"))
-                        if isempty(ROI{i}.ContextMenu)
-                            ROI{i}.ContextMenu = uicontextmenu(app.core.figures.Diffraction);
-                        end
-                        uimenu(ROI{i}.ContextMenu, "Text", "Snap to Disk", "Tag", "SnapToDisk", ...
-                               "Separator", "on", ...
-                               "Tooltip", "Centre the aperture on the diffraction disk under it (its radius stays)", ...
-                               "MenuSelectedFcn", @(~, ~) snap_to_disk(id, i));
+                        add_snap_menu(app, ROI{i}, @() snap_to_disk(id, i))
                     end
                 end
             end
@@ -9188,17 +9218,11 @@ classdef Quant4D < matlab.apps.App
             % every disk shares. Nothing moves when no disk is found; the status line says which.
             function snap_to_disk(id, k)
                 ROI = app.core.annotations.Custom.(id);
-                old = ROI{k}.Center;
-                fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', ...
-                                      old, app.TransBeamR.Value);
-                if ~fit.found
-                    show_status(app, "No disk found here")
-                    return
+                fit = fit_disk_at(app, ROI{k}.Center);
+                if fit.found
+                    ROI{k}.Center = fit.center;
+                    move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
                 end
-                ROI{k}.Center = fit.center;
-                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
-                show_status(app, sprintf("Snapped to disk: moved %.1f px, disk radius %.1f px", ...
-                    hypot(fit.center(1) - old(1), fit.center(2) - old(2)), fit.radius))
             end
 
             % The axis point was dragged: grids and wedges move with it (keeping their shape), the

@@ -260,6 +260,34 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.chooseMode("Virtual Aperture");
             tc.verifyRealMatchesMask(tc.App.core.images.DiffractionMask);
         end
+
+        function virtualApertureSnapsToDisk(tc)
+            % Python: test_snap_to_disk.py, test_virtual_aperture_snaps_and_keeps_its_radius
+            app = tc.App;
+            tc.chooseMode("Virtual Aperture");
+            disk = [17.4 9.3];
+            [y, x] = meshgrid(1:tc.DET(2), 1:tc.DET(1));
+            shape = @(c) 0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 3)/0.5));
+            app.core.images.Diffraction = 10 + 1e4*shape([5.5 6]) + 100*shape(disk);
+            app.TransBeamR.Value = 3;
+            roi = app.core.annotations.VrAp(1);
+            roi.Radius = 2;
+            roi.Center = disk + [1 -0.8];
+            item = findobj(roi.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(roi.Center - disk), 0.5);
+            tc.verifyEqual(roi.Radius, 2, "AbsTol", 1e-6);
+            tc.verifyEqual(app.core.common_parameters.virtual_aperture_center, roi.Center, "AbsTol", 1e-6);
+            tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Snapped to disk: moved"));
+            tc.verifyRealMatchesMask(app.core.images.DiffractionMask);
+
+            app.core.images.Diffraction = 10 + 0*app.core.images.Diffraction;       % nothing to find
+            old = roi.Center;
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual(roi.Center, old, "nothing moves");
+            tc.verifyEqual(strip(string(app.DatasetStatus.Text)), "No disk found here");
+        end
     end
 
     methods
