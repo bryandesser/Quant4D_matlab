@@ -151,6 +151,47 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyEqual(ROI{1}.Center, first);
         end
 
+        function fitLatticeFromTheMenu(tc)
+            % right-click a Grid's aperture > Fit Lattice (Python: tests/integration/test_snap_to_disk.py)
+            app = tc.App;
+            b0 = app.core.center;
+            [a, b, origin, pattern] = tc.lattice(b0 + [0.4 -0.3]);
+            app.core.images.Diffraction = pattern;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            ROI{1}.Radius = 1;
+            r = ROI{1}.Radius;
+            ROI{1}.Center = origin + a + [0.7 -0.6];
+            ROI{2}.Center = origin + b + [-0.6 -0.7];
+            item = findobj(ROI{2}.ContextMenu, "Tag", "FitLattice");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual([ROI{1}.Center; ROI{2}.Center] - b0, [a; b], "AbsTol", 0.4, "about the beam centre");
+            tc.verifyEqual(ROI{1}.Radius, r, "the apertures keep their radius");
+            text = strip(string(app.DatasetStatus.Text));
+            tc.verifyTrue(startsWith(text, "Lattice fitted to ") && contains(text, "px from the grid's"), text);
+
+            tc.uiPress(app.CustomDetectorAxis);                 % shown: the origin is fitted too
+            ROI = app.core.annotations.Custom.A;
+            item = findobj(ROI{1}.ContextMenu, "Tag", "FitLattice");
+            item.MenuSelectedFcn(item, []);
+            point = findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis");
+            tc.verifyEqual([point.Position; ROI{1}.Center; ROI{2}.Center], [origin; origin + a; origin + b], "AbsTol", 0.4);
+            tc.uiPress(app.CustomDetectorAxis);
+
+            app.core.images.Diffraction = 10 + 0*pattern;       % nothing to find
+            old = [ROI{1}.Center; ROI{2}.Center];
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual([ROI{1}.Center; ROI{2}.Center], old, "nothing moves");
+            tc.verifyEqual(strip(string(app.DatasetStatus.Text)), "No lattice found here");
+        end
+
+        function aCircleHasNoFitLattice(tc)
+            tc.uiPress(tc.App.CustomDetectorNewCircle);
+            ROI = tc.App.core.annotations.Custom.A;
+            tc.verifyEmpty(findobj(ROI{1}.ContextMenu, "Tag", "FitLattice"));
+        end
+
         function presetPolygonNeedsNoMouse(tc)
             % app.core.tmp_variables.next_polygon: a polygon from preset vertices (used once), not drawpolygon
             app = tc.App;
@@ -284,6 +325,22 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             shape = @(c) 0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 3)/0.5));
             pattern = 10 + 1e4*shape([5.5 6]) + 100*shape(disk);
             tc.App.TransBeamR.Value = 3;
+        end
+
+        function [a, b, origin, pattern] = lattice(tc, origin)
+            % A diffraction image (kx, ky) with weak disks of radius 1.6 px on a lattice about a strong beam
+            a = [5.3 0.5];
+            b = [-0.7 5.1];
+            [y, x] = meshgrid(1:tc.DET(2), 1:tc.DET(1));
+            pattern = 10 + 0*x;
+            for i = -5:5
+                for j = -5:5
+                    c = origin + i*a + j*b;
+                    height = 100 + 9900*(i == 0 && j == 0);
+                    pattern = pattern + height*0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 1.6)/0.4));
+                end
+            end
+            tc.App.TransBeamR.Value = 1.6;
         end
 
         function verifyRealMatchesMask(tc, mask)

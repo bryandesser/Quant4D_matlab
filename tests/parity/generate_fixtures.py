@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from quant4d.callbacks.compute.disk_fit import fit_disk
+from quant4d.callbacks.compute.lattice_fit import fit_lattice
 from quant4d.callbacks.compute.fft import fft_display, roi_crop, roi_fft
 from quant4d.callbacks.compute.profile import line_profile
 
@@ -74,6 +75,30 @@ disks = [
     disk(6, (38.4, 17.7), 5, [37, 18.9], 5, spot=400, gap=-1),
     disk(7, (32.4, 21.7), 14, [35, 19], 15, spot=400),
 ]
+
+
+def lattice(seed, origin, a, b, radius, start, spot=60, absent=0.2):
+    """Weak, uneven disks on a lattice around a strong beam (none with spot=0); *start*: origin, p1, p2."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:60, 0:72].astype(float)
+    source = np.full(xx.shape, 5.0)
+    for i in range(-8, 9):
+        for j in range(-8, 9):
+            c = np.array(origin) + i * np.array(a) + j * np.array(b)
+            height = 5000 if i == j == 0 else spot * rng.uniform(0.3, 1.5) * (rng.random() > absent)
+            uneven = np.clip(1 + rng.uniform(-0.5, 0.5) * (xx - c[0]) / radius, 0.05, None)
+            source += height * uneven * 0.5 * (1 - np.tanh((np.hypot(xx - c[0], yy - c[1]) - radius) / 0.6))
+    source = rng.poisson(source)
+    fit = fit_lattice(source, *start, radius)
+    return dict(image=source.tolist(), start=start, radius=radius, origin=fit.origin.tolist(),
+                a=fit.a.tolist(), b=fit.b.tolist(), n=len(fit.disks), looked=fit.looked, rms=fit.rms, found=fit.found)
+
+
+lattices = [
+    lattice(0, (35.3, 29.6), (12.4, 1.3), (-1.8, 13.1), 4, [[35, 30], [49, 30], [32.5, 43.5]]),
+    lattice(1, (33.8, 30.2), (11, 0), (5.5, 9.5), 3, [[35, 29.5], [44, 31.5], [40, 39]], absent=0.5),
+    lattice(2, (35.3, 29.6), (12.4, 1.3), (-1.8, 13.1), 4, [[35, 30], [49, 30], [32.5, 43.5]], spot=0),
+]
 fixture = Path(__file__).with_name("analysis.json")
-fixture.write_text(json.dumps(dict(profiles=profiles, transforms=transforms, disks=disks), allow_nan=False) + "\n",
+fixture.write_text(json.dumps(dict(profiles=profiles, transforms=transforms, disks=disks, lattices=lattices), allow_nan=False) + "\n",
                    encoding="utf-8")

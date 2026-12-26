@@ -9183,6 +9183,11 @@ classdef Quant4D < matlab.apps.App
                 if ismember(string(roi_type), ["Circle" "Grid" "GridNoCenter"])
                     for i = 1:(1 + (string(roi_type) ~= "Circle"))
                         add_snap_menu(app, ROI{i}, @() snap_to_disk(id, i))
+                        if string(roi_type) ~= "Circle"
+                            uimenu(ROI{i}.ContextMenu, "Text", "Fit Lattice", "Tag", "FitLattice", ...
+                                   "Tooltip", "Fit the grid to all the diffraction disks that can be seen (place both apertures roughly first)", ...
+                                   "MenuSelectedFcn", @(~, ~) fit_lattice(id));
+                        end
                     end
                 end
             end
@@ -9241,6 +9246,43 @@ classdef Quant4D < matlab.apps.App
                     ROI{k}.Center = fit.center;
                     move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
                 end
+            end
+
+            % Fit Lattice: a Grid's two vectors are fitted to all the diffraction disks that can be seen
+            % (quant4d.fitLattice), starting from its two apertures; their radius stays. The origin moves
+            % with an axis point that is shown; else it stays, and the status line says how far the
+            % disks' own centre is from it. Nothing moves when no lattice is found.
+            function fit_lattice(id)
+                ROI = app.core.annotations.Custom.(id);
+                base = mask_axis(ROI);
+                fig = app.core.figures.Diffraction;
+                old_pointer = fig.Pointer;
+                fig.Pointer = "watch";
+                restore = onCleanup(@() set(fig(isvalid(fig)), "Pointer", old_pointer));
+                drawnow nocallbacks
+                lat = quant4d.fitLattice(quant4d.internal.gather(app.core.images.Diffraction).', base, ...
+                                         ROI{1}.Center, ROI{2}.Center, app.TransBeamR.Value);
+                clear restore
+                if ~lat.found
+                    show_status(app, "No lattice found here")
+                    return
+                end
+                ud = ROI{1}.UserData;
+                if isfield(ud, "AxisFree") && ud.AxisFree
+                    off_text = "";
+                    base = lat.origin;
+                    ud.Axis = base;
+                    ROI{1}.UserData = ud;
+                    set(findobj(app.core.image_axes.Diffraction, "Tag", "Custom " + id + " axis"), "Position", base)
+                else
+                    off_text = sprintf("; its centre is %.1f px from the grid's", norm(lat.origin - base));
+                end
+                ROI{1}.Center = base + lat.a;
+                ROI{2}.Center = base + lat.b;
+                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
+                angle_ab = acosd(max(-1, min(1, dot(lat.a, lat.b)/(norm(lat.a)*norm(lat.b)))));
+                show_status(app, sprintf("Lattice fitted to %d disks: %.2f and %.2f px, %.1f%s apart", ...
+                    size(lat.disks, 1), norm(lat.a), norm(lat.b), angle_ab, char(176)) + off_text)
             end
 
             % The axis point was dragged: grids and wedges move with it (keeping their shape), the

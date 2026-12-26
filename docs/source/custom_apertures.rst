@@ -157,6 +157,15 @@ align the beam first), and its centre within one beam radius of the aperture's.
 The status line of the main window says how far it moved; if no disk is found,
 nothing moves.
 
+**Fit Lattice**: right-click the outline of either draggable aperture of a Grid to
+fit the grid to all the diffraction disks that can be seen. Put the two apertures
+roughly (within about one beam radius) on two disks first, and align the beam. Weak
+disks are looked for where the others predict them; absent disks do no harm. The
+status line gives the two spacings and the angle between them. The grid's origin
+stays on its centre axis, and the status line says how far from it the disks' own
+centre is; while the axis point is shown (|centreAxis|), it moves there too. The
+apertures keep their radius. If no lattice is found, nothing moves.
+
 Mask maths
 **********
 The |math| button adds a mask defined by a formula of the other masks. The

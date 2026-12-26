@@ -48,6 +48,23 @@ classdef AnalysisParityTest < matlab.unittest.TestCase
             end
         end
 
+        function latticeFits(tc)
+            for c = reshape(tc.Fixture.lattices, 1, [])
+                fit = quant4d.fitLattice(c.image, c.start(1, :) + 1, c.start(2, :) + 1, c.start(3, :) + 1, c.radius);
+                tc.verifyEqual(fit.found, c.found)
+                tc.verifyEqual([fit.origin - 1; fit.a; fit.b], [c.origin.'; c.a.'; c.b.'], AbsTol=0.02)     % ties in rounding add up
+                tc.verifyEqual([size(fit.disks, 1), fit.looked], [c.n, c.looked])
+                tc.verifyEqual(fit.rms, c.rms, AbsTol=0.02)
+            end
+        end
+
+        function latticeFitRefusesImpossibleStarts(tc)
+            image = magic(64);
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [40 30], [50 30], 3).found, "on one line")
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [31 30], [30 31], 3).found, "closer than a radius")
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [NaN 30], [30 40], 3).found)
+        end
+
         function diskFitOutsideThePattern(tc)
             % a point beside the pattern (an aperture dragged off it) is refused, never an error
             image = magic(64);

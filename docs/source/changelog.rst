@@ -11,6 +11,9 @@ Unreleased
   diffraction disk under it, even one that is far
   weaker than the transmitted beam or unevenly bright. Nothing moves if no disk is
   found.
+* **Fit Lattice**: right-click a draggable aperture of a **Grid** to fit the grid to all
+  the diffraction disks that can be seen, from two roughly placed apertures. The status
+  line gives the two spacings and the angle between them.
 * **Picking the beam**: a double-click on the Alignment page fits the disk that was
   clicked, so weak disks are found too. The centre can differ slightly from before.
 * **Typing slips in the tables**: something that is not a number (``,7`` for ``.7``,
