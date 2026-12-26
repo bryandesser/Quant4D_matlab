@@ -169,7 +169,7 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyEqual([ROI{1}.Center; ROI{2}.Center] - b0, [a; b], "AbsTol", 0.4, "about the beam centre");
             tc.verifyEqual(ROI{1}.Radius, r, "the apertures keep their radius");
             text = strip(string(app.DatasetStatus.Text));
-            tc.verifyTrue(startsWith(text, "Lattice fitted to ") && contains(text, "px from the grid's"), text);
+            tc.verifyTrue(startsWith(text, "Lattice fitted: 5.") && endsWith(text, " px off)"), text);
 
             tc.uiPress(app.CustomDetectorAxis);                 % shown: the origin is fitted too
             ROI = app.core.annotations.Custom.A;

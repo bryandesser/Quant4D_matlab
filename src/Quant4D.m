@@ -9275,14 +9275,14 @@ classdef Quant4D < matlab.apps.App
                     ROI{1}.UserData = ud;
                     set(findobj(app.core.image_axes.Diffraction, "Tag", "Custom " + id + " axis"), "Position", base)
                 else
-                    off_text = sprintf("; its centre is %.1f px from the grid's", norm(lat.origin - base));
+                    off_text = sprintf(", centre %.1f px off", norm(lat.origin - base));
                 end
                 ROI{1}.Center = base + lat.a;
                 ROI{2}.Center = base + lat.b;
                 move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
                 angle_ab = acosd(max(-1, min(1, dot(lat.a, lat.b)/(norm(lat.a)*norm(lat.b)))));
-                show_status(app, sprintf("Lattice fitted to %d disks: %.2f and %.2f px, %.1f%s apart", ...
-                    size(lat.disks, 1), norm(lat.a), norm(lat.b), angle_ab, char(176)) + off_text)
+                show_status(app, sprintf("Lattice fitted: %.2f and %.2f px, %.1f%s (%d disks%s)", ...
+                    norm(lat.a), norm(lat.b), angle_ab, char(176), size(lat.disks, 1), off_text))
             end
 
             % The axis point was dragged: grids and wedges move with it (keeping their shape), the

@@ -58,6 +58,17 @@ classdef AnalysisParityTest < matlab.unittest.TestCase
             end
         end
 
+        function aDiffuseRingIsNoLattice(tc)
+            [x, y] = meshgrid(1:96);
+            d = hypot(x - 48.3, y - 47.6);
+            noise = 6*sin(12.9*x + 78.2*y).*cos(4.1*x.*y);                      % repeatable
+            image = 5e4*0.5*(1 - tanh((d - 8)/0.6)) + 150*exp(-(d - 25).^2/32) + 20 + noise;
+            p = @(t) [48.3 47.6] + 25*[cosd(t) sind(t)];
+            for turn = [10 40 70]
+                tc.verifyFalse(quant4d.fitLattice(image, [48.3 47.6], p(turn), p(turn + 60), 8).found)
+            end
+        end
+
         function latticeFitRefusesImpossibleStarts(tc)
             image = magic(64);
             tc.verifyFalse(quant4d.fitLattice(image, [30 30], [40 30], [50 30], 3).found, "on one line")

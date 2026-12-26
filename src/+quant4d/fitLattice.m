@@ -5,8 +5,8 @@ function fit = fitLattice(image, origin, p1, p2, radius)
 %   ORIGIN (the transmitted beam) and the disks P1 and P2 at a and b are [x y] and only have to be
 %   roughly right. RADIUS is the disks' radius: the transmitted beam's.
 %
-%   The disks next to the origin are fitted first (quant4d.fitDisk); the lattice through them says
-%   where the next ones should be, and so on outwards, so a disk is never counted as its neighbour.
+%   The disks at the three given points are fitted first (quant4d.fitDisk); the lattice through them
+%   says where the next ones should be, and so on outwards, so a disk is never counted as its neighbour.
 %   Weak disks are looked for only where one is expected, those that do not fit in with the others
 %   are left out, and disks that are absent do no harm.
 %
@@ -27,6 +27,9 @@ MAX_DISKS = 200;        % disks looked for, nearest first
 MIN_DISKS = 4;          % smallest number of disks (without the transmitted beam) for a lattice
 MIN_AGREE = 0.7;        % smallest share of the disks found that has to lie on the lattice
 MAX_RMS = 0.2;          % largest accepted scatter of the disks about the lattice, in radii (at least 0.75 px)
+MANY = 12;              % with fewer disks than this only half of it: chance finds on a diffuse ring scatter more
+MAX_SPREAD = 0.04;      % largest accepted spread of the disks' radii, in radii (at least 0.3 px): disks share
+                        % one radius (to 0.02, weak ones), chance finds do not (from 0.04, mostly 0.1)
 REACH = 0.5;            % how far a disk may be from its predicted place, in radii (at least 2 px)
 
 a0 = p1 - origin;
@@ -42,35 +45,53 @@ if shortest < max(radius, 2) || abs(a0(1)*b0(2) - a0(2)*b0(1)) < 0.2*norm(a0)*no
 end
 [image, usable] = quant4d.internal.usablePixels(image);
 near = min(max(REACH*radius, 2), 0.4*shortest);
-search = min(max(radius, 3), 0.4*shortest);     % around the given points: as Snap to Disk
+first = min(max(radius, 3), 0.5*shortest);      % around the given points: as Snap to Disk
 
-lattice = [origin; a0; b0];
-seen = zeros(0, 2);                             % the indices i, j looked at ...
-centers = zeros(0, 2);                          % ... and the disk's centre there, NaN without one
-order = 1;
-while true
-    sites = latticeSites(size(image), lattice, order);
-    sites = sites(1:min(end, MAX_DISKS), :);
-    new = sites(~ismember(sites, seen, "rows"), :);
-    for k = 1:size(new, 1)
-        disk = quant4d.fitDisk(image, [1 new(k, :)]*lattice, radius, Search=search, Usable=usable);
-        if ~disk.found
-            disk.center = [NaN NaN];
+% the given points themselves
+seen = [0 0; 1 0; 0 1];                         % the indices i, j looked at ...
+places = [origin; origin + a0; origin + b0];    % ... where they were expected ...
+found = NaN(3, 3);                              % ... and the disk there: x, y, radius, NaN without one
+for k = 1:3
+    found(k, :) = lookFor(places(k, :), first);
+end
+spanned = ~any(isnan(found(:)));
+points = places;
+hit = ~isnan(found(:, 1));
+points(hit, :) = found(hit, 1:2);
+lattice = [points(1, :); points(2, :) - points(1, :); points(3, :) - points(1, :)];
+% the places around them, further out each time; a missed one again once its place has changed
+for order = 1:50
+    [sites, xy] = latticeSites(size(image), lattice, order);
+    [again, row] = ismember(sites, seen, "rows");
+    looked = 0;
+    for k = 1:min(size(sites, 1), MAX_DISKS)
+        n = row(k);
+        if again(k) && (~isnan(found(n, 1)) || hypot(xy(k, 1) - places(n, 1), xy(k, 2) - places(n, 2)) <= near/2)
+            continue
+        elseif ~again(k)
+            n = size(seen, 1) + 1;
         end
-        seen(end+1, :) = new(k, :); %#ok<AGROW>
-        centers(end+1, :) = disk.center; %#ok<AGROW>
+        if spanned
+            disk = lookFor(xy(k, :), near);
+        else
+            disk = lookFor(xy(k, :), 0.8*first);
+        end
+        seen(n, :) = sites(k, :);
+        places(n, :) = xy(k, :);
+        found(n, :) = disk;
+        looked = looked + 1;
     end
-    hit = ~isnan(centers(:, 1));
+    hit = ~isnan(found(:, 1));
     ij = seen(hit, :);
-    xy = centers(hit, :);
-    if spans(ij)
+    xy = found(hit, 1:2);
+    radii = found(hit, 3);
+    spanned = spans(ij);
+    if spanned
         lattice = robustFit(ij, xy, radius);
     end
-    if size(seen, 1) >= MAX_DISKS || (order > 1 && isempty(new))
+    if order > 1 && looked == 0
         break
     end
-    order = order + 1;
-    search = near;
 end
 fit.looked = size(seen, 1);
 if ~spans(ij)
@@ -81,9 +102,17 @@ ij = ij(used, :);
 xy = xy(used, :);
 off = xy - [ones(size(ij, 1), 1) ij]*lattice;
 rms = sqrt(mean(sum(off.^2, 2)));
+n = size(ij, 1);
+scatter_xy = rms*sqrt(n/max(n - 3, 1));         % three disks fit any lattice
+spread = std(radii(used), 1);
+limit = MAX_RMS;
+if n < MANY
+    limit = MAX_RMS/2;
+end
 shift = [1 0 0; 1 1 0; 1 0 1]*(lattice - [origin; a0; b0]);     % of the origin and the two given disks
-if nnz(any(ij ~= 0, 2)) < MIN_DISKS || nnz(used) < MIN_AGREE*numel(used) || ~fillsLattice(ij) || ...
-        rms > max(MAX_RMS*radius, 0.75) || max(hypot(shift(:, 1), shift(:, 2))) > min(max(radius, 3), 0.4*shortest) + near
+if nnz(any(ij ~= 0, 2)) < MIN_DISKS || n < MIN_AGREE*numel(used) || ~fillsLattice(ij) || ...
+        scatter_xy > max(limit*radius, 0.75) || spread > max(MAX_SPREAD*radius, 0.3) || ...
+        max(hypot(shift(:, 1), shift(:, 2))) > 1.25*max(radius, 3)
     return
 end
 fit.origin = lattice(1, :);
@@ -92,10 +121,19 @@ fit.b = lattice(3, :);
 fit.disks = [ij xy];
 fit.rms = rms;
 fit.found = true;
+
+    function out = lookFor(place, reach)
+        % the disk within `reach` of a place: [x y radius], NaN without one
+        one = quant4d.fitDisk(image, place, radius, Search=reach, Usable=usable);
+        out = NaN(1, 3);
+        if one.found
+            out = [one.center one.radius];
+        end
+    end
 end
 
-function ij = latticeSites(shape, lattice, order)
-% Lattice indices up to `order` whose place is on the pattern, nearest to the origin first.
+function [ij, xy] = latticeSites(shape, lattice, order)
+% Lattice indices up to `order` whose place is on the pattern, with that place; nearest to the origin first.
 [j, i] = ndgrid(-order:order, -order:order);
 ij = [i(:) j(:)];
 from = ij*lattice(2:3, :);
@@ -104,6 +142,8 @@ on = all(xy >= 0.5, 2) & xy(:, 1) <= shape(2) + 0.5 & xy(:, 2) <= shape(1) + 0.5
 [~, nearest] = sort(round(hypot(from(on, 1), from(on, 2))*1e6));
 ij = ij(on, :);
 ij = ij(nearest, :);
+xy = xy(on, :);
+xy = xy(nearest, :);
 end
 
 function areas = cellAreas(ij)

@@ -98,6 +98,7 @@ lattices = [
     lattice(0, (35.3, 29.6), (12.4, 1.3), (-1.8, 13.1), 4, [[35, 30], [49, 30], [32.5, 43.5]]),
     lattice(1, (33.8, 30.2), (11, 0), (5.5, 9.5), 3, [[35, 29.5], [44, 31.5], [40, 39]], absent=0.5),
     lattice(2, (35.3, 29.6), (12.4, 1.3), (-1.8, 13.1), 4, [[35, 30], [49, 30], [32.5, 43.5]], spot=0),
+    lattice(3, (35.3, 29.6), (15.4, 0.8), (-0.9, 15.2), 6, [[35.3, 29.6], [54.8, 28.2], [30.5, 43.1]], absent=0.1),
 ]
 fixture = Path(__file__).with_name("analysis.json")
 fixture.write_text(json.dumps(dict(profiles=profiles, transforms=transforms, disks=disks, lattices=lattices), allow_nan=False) + "\n",
