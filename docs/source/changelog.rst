@@ -3,6 +3,24 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* **Snap to Disk**: right-click a custom **Circle**, either draggable aperture of a
+  **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
+  diffraction disk under it, even one that is far
+  weaker than the transmitted beam or unevenly bright. Nothing moves if no disk is
+  found.
+* **Picking the beam**: a double-click on the Alignment page fits the disk that was
+  clicked, so weak disks are found too. The centre can differ slightly from before.
+* **Typing slips in the tables**: something that is not a number (``,7`` for ``.7``,
+  or nothing) typed as a custom mask's coordinate, radius or weight, or as a vertex
+  of a real-space polygon, is put back and the status line says why.
+* **Duplicating a custom mask** keeps its colour.
+* **Closing the mask colour picker** with Esc or Cancel leaves the colour as it is
+  (it raised an error).
+* **Mouse wheel on a grid's second radius**: it changes the radius (it did nothing).
+
 3.6 (2026-12-24)
 ----------------
 

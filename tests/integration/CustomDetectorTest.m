@@ -34,6 +34,56 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyFalse(app.step_details_table(1, overTable=false, shift=false));      % elsewhere: nothing
         end
 
+        function wheelStepsTheSecondGridRadius(tc)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            r = ROI{1}.Radius;
+            app.CustomDetectorDetailsTable.Selection = [2 3];
+            app.step_details_table(-1, overTable=true, shift=false);
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [r r] + 1, "AbsTol", 1e-6);
+        end
+
+        function typingSlipsArePutBack(tc)
+            % ",7" typed for ".7" (Python: test_custom_table_entries.py)
+            app = tc.App;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            table = app.CustomDetectorDetailsTable;
+            before = table.Data;
+            old = {ROI{1}.Center, ROI{1}.Radius, ROI{2}.Center, ROI{2}.Radius};
+            slips = {[1 3], ",7", 7; [2 3], ",7", NaN; [1 3], "", NaN; [2 1], "x", NaN; [1 3], "-2", -2; ...
+                     [1 3], "inf", Inf; [2 3], "1e5", 1e5};
+            for k = 1:size(slips, 1)
+                at = slips{k, 1};
+                table.Data(at(1), at(2)) = slips{k, 3};         % what the table made of it
+                app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", at, ...
+                    "EditData", char(slips{k, 2}), "PreviousData", before(at(1), at(2))));
+                tc.verifyEqual(table.Data, before, "AbsTol", 1e-9);
+                tc.verifyEqual({ROI{1}.Center, ROI{1}.Radius, ROI{2}.Center, ROI{2}.Radius}, old);
+                tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Not changed"));
+            end
+            table.Data(2, 3) = before(2, 3)/2;                  % a good one still works, for both apertures
+            app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", [2 3], ...
+                "EditData", num2str(before(2, 3)/2), "PreviousData", before(2, 3)));
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [old{2} old{4}]/2, "AbsTol", 1e-9);
+            tc.verifyFalse(contains(string(app.DatasetStatus.Text), "Not changed"), "the message goes");
+
+            ROI{1}.Radius = 500;                                % dragged beyond the limit for a typed radius
+            ROI{2}.Radius = 500;
+            app.custom_detector_callbacks(struct("Source", app.UpdateImages, "EventName", "ButtonPushed"));
+            table.Data(1, 3) = before(1, 3);                    % can still be made smaller again
+            app.custom_detector_callbacks(struct("Source", table, "EventName", "CellEdit", "Indices", [1 3], ...
+                "EditData", num2str(before(1, 3)), "PreviousData", table.Data(2, 3)));
+            tc.verifyEqual([ROI{1}.Radius ROI{2}.Radius], [old{2} old{4}], "AbsTol", 1e-9);
+
+            list = app.CustomDetectorTable;
+            list.Data.Weight(1) = NaN;
+            app.custom_detector_callbacks(struct("Source", list, "EventName", "CellEdit", "Indices", [1 6], ...
+                "EditData", ',7', "PreviousData", 1));
+            tc.verifyEqual(double(list.Data.Weight(1)), 1);
+        end
+
         function centreAxisMovesMirrorAndResets(tc)
             % Python's CDAxis: a mask's centre axis can leave the beam centre; the mirror follows it
             app = tc.App;
@@ -54,6 +104,51 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             tc.verifyEqual(ROI{2}.Center, 2*app.core.center - ROI{1}.Center, "AbsTol", 1e-6);
             tc.uiPress(app.CustomDetectorAxis);         % lock: the point goes away
             tc.verifyEmpty(findobj(app.core.image_axes.Diffraction, "Tag", "Custom A axis"));
+        end
+
+        function snapToDiskCentresTheAperture(tc)
+            % right-click > Snap to Disk (Python: tests/integration/test_snap_to_disk.py)
+            app = tc.App;
+            [disk, pattern] = tc.weakDisk();
+            app.core.images.Diffraction = pattern;
+            tc.uiPress(app.CustomDetectorNewCircle);
+            ROI = app.core.annotations.Custom.A;
+            ROI{1}.Radius = 1;                      % the fit uses the beam's radius, not the aperture's
+            r = ROI{1}.Radius;
+            ROI{1}.Center = disk + [1 -0.8];
+            item = findobj(ROI{1}.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(ROI{1}.Center - disk), 0.5);
+            tc.verifyEqual(ROI{1}.Radius, r, "the aperture keeps its radius");
+            tc.assertEqual(string(app.DetectorCoordinateSystem.Value), "Polar", "the default");
+            d = ROI{1}.Center - app.core.center_rel;            % the table follows: distance, angle, radius
+            tc.verifyEqual(app.CustomDetectorDetailsTable.Data, ...
+                [norm(d)*app.core.diff_scale, mod(atan2d(d(2), d(1)), 360), r*app.core.diff_scale], "AbsTol", 1e-6);
+            tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Snapped to disk: moved"));
+
+            app.core.images.Diffraction = 10 + 0*pattern;           % nothing to find
+            old = ROI{1}.Center;
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual(ROI{1}.Center, old, "nothing moves");
+            tc.verifyEqual(strip(string(app.DatasetStatus.Text)), "No disk found here");
+            app.clear_status("No disk found here")
+            tc.verifyTrue(contains(string(app.DatasetStatus.Text), " scan"), "back to the summary");
+        end
+
+        function snapToDiskMovesOneGridAperture(tc)
+            app = tc.App;
+            [disk, pattern] = tc.weakDisk();
+            app.core.images.Diffraction = pattern;
+            tc.uiPress(app.CustomDetectorNewGrid);
+            ROI = app.core.annotations.Custom.A;
+            first = ROI{1}.Center;
+            ROI{2}.Center = disk + [-0.9 0.7];
+            item = findobj(ROI{2}.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(ROI{2}.Center - disk), 0.5);
+            tc.verifyEqual(ROI{1}.Center, first);
         end
 
         function presetPolygonNeedsNoMouse(tc)
@@ -156,13 +251,18 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
         function duplicateKeepsSeparateIdentityAndGeometry(tc)
             app = tc.App;
             tc.uiPress(app.CustomDetectorNewCircle);
+            chosen = [0.2 0.4 0.6];                 % a color picked by the user, not the one of the ID
+            original = app.core.annotations.Custom.A;
+            original{1}.UserData.Color = chosen;
+            original{1}.Color = chosen;
             menu = app.custom_detector_duplicate;
             app.custom_detector_callbacks(struct("Source", menu, "EventName", "MenuSelected"));
             tc.verifyEqual(string(app.CustomDetectorTable.Data.ID).', ["A" "B"])
             first = app.core.annotations.Custom.A;
             copy = app.core.annotations.Custom.B;
             tc.verifyEqual(copy{1}.Center, first{1}.Center)
-            tc.verifyNotEqual(copy{1}.Color, first{1}.Color)
+            tc.verifyEqual(copy{1}.UserData.Color, chosen)
+            tc.verifyEqual(copy{1}.Color, chosen, "AbsTol", 1e-6)
             copy{1}.Center = copy{1}.Center + [1 0];
             tc.verifyNotEqual(copy{1}.Center, first{1}.Center)
         end
@@ -177,6 +277,15 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
     end
 
     methods
+        function [disk, pattern] = weakDisk(tc)
+            % A diffraction image (kx, ky) with a strong beam and a disk 100 times weaker, radius 3 px
+            disk = [17.4 9.3];
+            [y, x] = meshgrid(1:tc.DET(2), 1:tc.DET(1));
+            shape = @(c) 0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 3)/0.5));
+            pattern = 10 + 1e4*shape([5.5 6]) + 100*shape(disk);
+            tc.App.TransBeamR.Value = 3;
+        end
+
         function verifyRealMatchesMask(tc, mask)
             expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
             tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
