@@ -121,8 +121,10 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             item.MenuSelectedFcn(item, []);
             tc.verifyLessThan(norm(ROI{1}.Center - disk), 0.5);
             tc.verifyEqual(ROI{1}.Radius, r, "the aperture keeps its radius");
-            tc.verifyEqual(app.CustomDetectorDetailsTable.Data(1, 1), ...
-                (ROI{1}.Center(1) - app.core.center_rel(1))*app.core.diff_scale, "AbsTol", 1e-6);
+            tc.assertEqual(string(app.DetectorCoordinateSystem.Value), "Polar", "the default");
+            d = ROI{1}.Center - app.core.center_rel;            % the table follows: distance, angle, radius
+            tc.verifyEqual(app.CustomDetectorDetailsTable.Data, ...
+                [norm(d)*app.core.diff_scale, mod(atan2d(d(2), d(1)), 360), r*app.core.diff_scale], "AbsTol", 1e-6);
             tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Snapped to disk: moved"));
 
             app.core.images.Diffraction = 10 + 0*pattern;           % nothing to find
