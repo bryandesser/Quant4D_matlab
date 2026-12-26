@@ -2335,6 +2335,7 @@ classdef Quant4D < matlab.apps.App
             app.core.ExportApp.ExportFilename.Value = app.core.dataset_parameters.file_name + "_export";
 
             % Start file reading here
+            quant4d.internal.trace("import: read the file")
             try
                 err = read_file(app, event);
             catch ME
@@ -2362,6 +2363,7 @@ classdef Quant4D < matlab.apps.App
             debug_toc(app, event, "", debug_time)
 
             % Prepare imported data
+            quant4d.internal.trace("import: prepare the data")
             if app.core.dataset_parameters.keep_parameters
                 % Enter alignment mode
                 app.Mode.Value = "Alignment";
@@ -2378,6 +2380,7 @@ classdef Quant4D < matlab.apps.App
 
             end
 
+            quant4d.internal.trace("import: update the windows")
             update_import_prompt(app, true)
 
             % Calibration of the loaded data in Settings > Windows
@@ -2386,6 +2389,7 @@ classdef Quant4D < matlab.apps.App
             refresh_scale_bars(app)
 
             import_finished(app)
+            quant4d.internal.trace("import: finished")
         end
 
         function err = read_file(app, event)
