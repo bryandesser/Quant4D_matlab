@@ -1,0 +1,246 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Launching the application &mdash; Quant4D (MATLAB) 3.6 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/launching.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7effb3c7"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Graphical user interface" href="graphical_user_interface.html" />
+    <link rel="prev" title="Installation" href="installation.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D (MATLAB)
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Launching the application</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#starting-quant4d">Starting Quant4D</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#batch-mode">Batch mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#python-version">Python version</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html#editing-an-roi-numerically">Editing an ROI numerically</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sessions.html">Sessions, layouts and batch processing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="analysis_tools.html">Line profiles, region FFTs and measurements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="parity_development.html">Python parity development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D (MATLAB)</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Launching the application</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/launching.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="launching-the-application">
+<span id="launching"></span><h1>Launching the application<a class="headerlink" href="#launching-the-application" title="Link to this heading"></a></h1>
+<p>Once <cite>Quant4D</cite> is installed (<a class="reference internal" href="installation.html#installation"><span class="std std-ref">Installation</span></a>), start it from MATLAB.</p>
+<section id="starting-quant4d">
+<h2>Starting Quant4D<a class="headerlink" href="#starting-quant4d" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 38.0%" />
+<col style="width: 62.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Apps</strong> tab &gt; <strong>Quant4D</strong></p></td>
+<td><p>Starts the installed app (<code class="docutils literal notranslate"><span class="pre">Quant4D.mltbx</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Quant4D</span></code></p></td>
+<td><p>The same from the Command Window: the installed app, or the source code
+when its folder is on the MATLAB path.  The app is also put in the base
+workspace as <code class="docutils literal notranslate"><span class="pre">app</span></code>, for working with its data from the Command Window.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">app</span> <span class="pre">=</span> <span class="pre">Quant4D;</span></code></p></td>
+<td><p>Starts it and keeps the handle, e.g. for <code class="docutils literal notranslate"><span class="pre">app.open_session(path)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">app.capture_state()</span></code> or a batch run with <code class="docutils literal notranslate"><span class="pre">App=app</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Quant4D(true)</span></code></p></td>
+<td><p>Debug mode: the <strong>Debug</strong> menu (<em>Enable All UIs</em>, <em>Show All Variables</em>), and a
+timing line in the Command Window for each callback (its source, event and
+time).  Copy this output into a bug report.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">quant4d.batch(session,</span> <span class="pre">files,</span> <span class="pre">out)</span></code></p></td>
+<td><p>Batch mode: runs the analysis saved in a session file over many datasets,
+without dialogs (<a class="reference internal" href="sessions.html#batch"><span class="std std-ref">Batch processing</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">matlab</span> <span class="pre">-batch</span> <span class="pre">&quot;quant4d.batch(...)&quot;</span></code></p></td>
+<td><p>The same from a terminal (Windows PowerShell, macOS or Linux shell),
+without the MATLAB desktop.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">help</span> <span class="pre">Quant4D</span></code>, <code class="docutils literal notranslate"><span class="pre">help</span> <span class="pre">quant4d.batch</span></code></p></td>
+<td><p>The help text of the app and of the batch function (<code class="docutils literal notranslate"><span class="pre">doc</span></code> for the
+Help browser).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Help &gt; About Quant4D</strong></p></td>
+<td><p>Shows the installed version (“development version” when run from the
+source).  <code class="docutils literal notranslate"><span class="pre">matlab.addons.installedAddons</span></code> lists it too.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Running from the source code is described in <a class="reference internal" href="installation.html#installation"><span class="std std-ref">Installation</span></a>.</p>
+</section>
+<section id="batch-mode">
+<h2>Batch mode<a class="headerlink" href="#batch-mode" title="Link to this heading"></a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">log</span> <span class="o">=</span> <span class="n">quant4d</span><span class="o">.</span><span class="n">batch</span><span class="p">(</span><span class="s2">&quot;analysis.q4d.json&quot;</span><span class="p">,</span> <span class="s2">&quot;scans/*.bin&quot;</span><span class="p">,</span> <span class="s2">&quot;results&quot;</span><span class="p">,</span> <span class="o">...</span>
+                    <span class="n">Images</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Real&quot;</span> <span class="s2">&quot;CoMPh&quot;</span><span class="p">],</span> <span class="n">Formats</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;tif&quot;</span> <span class="s2">&quot;png&quot;</span><span class="p">]);</span>
+</pre></div>
+</div>
+<p>From a terminal:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">matlab</span> <span class="o">-</span><span class="n">batch</span> <span class="s2">&quot;addpath(genpath(&#39;src&#39;)); quant4d.batch(&#39;analysis.q4d.json&#39;, &#39;scans/*.bin&#39;, &#39;results&#39;)&quot;</span>
+</pre></div>
+</div>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">session</span></code></p></td>
+<td><p>The session file (<code class="docutils literal notranslate"><span class="pre">.q4d.json</span></code>, <strong>File &gt; Save Session</strong>) or a state struct
+(<code class="docutils literal notranslate"><span class="pre">app.capture_state()</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">files</span></code></p></td>
+<td><p>The datasets: file names, or patterns such as <code class="docutils literal notranslate"><span class="pre">&quot;scans/*.bin&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">out</span></code></p></td>
+<td><p>The output folder.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Images=</span></code></p></td>
+<td><p>The images to save (default: every image of the mode).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Formats=</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;tif&quot;</span></code> (raw values, the default), <code class="docutils literal notranslate"><span class="pre">&quot;png&quot;</span></code> (as displayed) or both.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RefindBeam=false</span></code></p></td>
+<td><p>Use the session’s beam centre in every file instead of finding the beam again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OnError=&quot;stop&quot;</span></code></p></td>
+<td><p>Stop at the first file that fails (otherwise it is logged and skipped).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">App=app</span></code></p></td>
+<td><p>Use a running Quant4D (the last file then stays loaded) instead of one with
+hidden windows started for the run.</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">log</span></code> is a table with one row per file (the same as <code class="docutils literal notranslate"><span class="pre">batch_log.csv</span></code>).</p>
+</section>
+<section id="python-version">
+<h2>Python version<a class="headerlink" href="#python-version" title="Link to this heading"></a></h2>
+<p>The Python version starts with <code class="docutils literal notranslate"><span class="pre">quant4d</span></code> (or <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">quant4d</span></code>) in a terminal;
+<code class="docutils literal notranslate"><span class="pre">quant4d</span> <span class="pre">--debug</span></code>, <code class="docutils literal notranslate"><span class="pre">quant4d</span> <span class="pre">--help</span></code>, <code class="docutils literal notranslate"><span class="pre">quant4d</span> <span class="pre">--version</span></code> and
+<code class="docutils literal notranslate"><span class="pre">quant4d</span> <span class="pre">batch</span></code> are described in its documentation.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="graphical_user_interface.html" class="btn btn-neutral float-right" title="Graphical user interface" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

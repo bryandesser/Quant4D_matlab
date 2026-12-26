@@ -1,0 +1,262 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sessions, layouts and batch processing &mdash; Quant4D (MATLAB) 3.6 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/sessions.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7effb3c7"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Line profiles, region FFTs and measurements" href="analysis_tools.html" />
+    <link rel="prev" title="Keyboard shortcuts" href="shortcuts.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D (MATLAB)
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="launching.html">Launching the application</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html#editing-an-roi-numerically">Editing an ROI numerically</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Sessions, layouts and batch processing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">Sessions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#what-a-session-holds">What a session holds</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#recent-files">Recent files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#undo-and-redo">Undo and redo</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#layouts">Layouts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#batch-processing">Batch processing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="analysis_tools.html">Line profiles, region FFTs and measurements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="parity_development.html">Python parity development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D (MATLAB)</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Sessions, layouts and batch processing</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/sessions.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="sessions-layouts-and-batch-processing">
+<span id="sessions"></span><h1>Sessions, layouts and batch processing<a class="headerlink" href="#sessions-layouts-and-batch-processing" title="Link to this heading"></a></h1>
+<section id="id1">
+<h2>Sessions<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
+<p><strong>File &gt; Save Session</strong> writes the whole analysis to a <code class="docutils literal notranslate"><span class="pre">.q4d.json</span></code> file: the
+calibration (beam centre, scale, convergence angle, scan direction and step),
+the detector mode with the annular, virtual aperture and custom detector
+settings, the real-space ROI, the display settings of each image and which
+windows are shown, together with the dataset’s path and the settings it was
+imported with (the data themselves are not in the file). <strong>File &gt; Open Session</strong>
+puts it all back (the windows stay where they are; <strong>Window &gt; Layouts</strong> moves
+them): on the loaded dataset at once, otherwise after importing the
+session’s dataset with the session’s import settings. A dataset that has moved
+is looked for beside the session file, and then Quant4D asks where it is. The
+Python version reads and writes the same files. While a dataset is loaded the
+analysis is also saved every two minutes, and on quitting, to
+<code class="docutils literal notranslate"><span class="pre">Quant4D_autosave.q4d.json</span></code> in MATLAB’s preferences folder (<code class="docutils literal notranslate"><span class="pre">prefdir</span></code>);
+<strong>File &gt; Restore Autosaved Session</strong> opens it. From the command line,
+<code class="docutils literal notranslate"><span class="pre">app.save_session(path)</span></code>, <code class="docutils literal notranslate"><span class="pre">app.open_session(path)</span></code>, <code class="docutils literal notranslate"><span class="pre">app.capture_state()</span></code>
+and <code class="docutils literal notranslate"><span class="pre">app.apply_state(state)</span></code> do the same.</p>
+<p>Custom detectors come back with their IDs, labels, colours, settings and
+geometry, centre axis and <strong>Math</strong> formula. A mask made from a file is left out
+(it needs its file), and a warning says which.</p>
+<section id="what-a-session-holds">
+<h3>What a session holds<a class="headerlink" href="#what-a-session-holds" title="Link to this heading"></a></h3>
+<p>A session file is plain JSON (<code class="docutils literal notranslate"><span class="pre">schema_version</span></code> 1), the same as the Python
+version’s, one section per part of the analysis.  Positions are 0-based
+diffraction pixels and scan frames, with the scale (mrad per pixel) beside
+them, so a session can be applied to a dataset of another camera length.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Section</p></th>
+<th class="head"><p>Contents</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dataset</span></code></p></td>
+<td><p>The dataset’s path, size and modification time, and the settings it was
+imported with (format, scan and pattern size, byte order, binning, …).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">calibration</span></code></p></td>
+<td><p>Beam centre and radius, convergence semi-angle, mrad per pixel, voltage,
+scan step and units, annular ring step, band-pass.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mode</span></code></p></td>
+<td><p>The detector mode (Alignment, Annular, Virtual Aperture, CoM, DPC, Custom).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">annular</span></code></p></td>
+<td><p>Inner and outer radii, segments, rungs, rotation, scan direction and flip.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">virtual</span></code></p></td>
+<td><p>Aperture centre and radius, symmetry, invert and mirror settings.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">custom</span></code></p></td>
+<td><p>Every custom detector (shape, geometry, weight, colour, label) and how they
+are combined.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">roi</span></code></p></td>
+<td><p>The real-space ROI: shape, geometry, invert, pattern mode, a mask from a file.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">display</span></code></p></td>
+<td><p>Per image: colour map, invert, brightness, contrast, gamma, mask opacity.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">windows</span></code></p></td>
+<td><p>Per window: whether it is shown, and where.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Undo, the layouts and the autosave use the same state:
+<code class="docutils literal notranslate"><span class="pre">app.capture_state(sections)</span></code> reads only the sections named.</p>
+</section>
+</section>
+<section id="recent-files">
+<h2>Recent files<a class="headerlink" href="#recent-files" title="Link to this heading"></a></h2>
+<p><strong>File &gt; Open Recent</strong> lists the last ten datasets; each is reopened with the
+import settings it was imported with.  The list is shared by every MATLAB
+session of the user (<code class="docutils literal notranslate"><span class="pre">getpref(&quot;Quant4D&quot;,</span> <span class="pre">&quot;RecentFiles&quot;)</span></code>).</p>
+</section>
+<section id="undo-and-redo">
+<h2>Undo and redo<a class="headerlink" href="#undo-and-redo" title="Link to this heading"></a></h2>
+<p><strong>Edit &gt; Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Y, or Ctrl+Shift+Z from any window)
+step back and forth through changes of the calibration, the detector mode and
+its settings, the custom detectors and the real-space ROI, up to 50 steps. A
+change is recorded once it has stayed the same for half a second, so a drag is
+one step. Display settings and window positions are not undone, and the
+history starts again with each dataset.</p>
+</section>
+<section id="layouts">
+<h2>Layouts<a class="headerlink" href="#layouts" title="Link to this heading"></a></h2>
+<p><strong>Window &gt; Layouts &gt; Save Current Layout</strong> keeps where every window is and
+which image windows are open, under a name (kept with
+<code class="docutils literal notranslate"><span class="pre">getpref(&quot;Quant4D&quot;,</span> <span class="pre">&quot;Layouts&quot;)</span></code>); choose the name in <strong>Window &gt; Layouts</strong> to
+arrange the windows that way again. <strong>Default</strong> puts the windows back as at startup (sizes too), with the
+other image windows of each space staggered behind its main image; <strong>Delete Layout</strong> removes one.</p>
+</section>
+<section id="batch-processing">
+<span id="batch"></span><h2>Batch processing<a class="headerlink" href="#batch-processing" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">quant4d.batch</span></code> runs one analysis (a session file, or <code class="docutils literal notranslate"><span class="pre">app.capture_state()</span></code>)
+over many datasets, without dialogs:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">log</span> <span class="o">=</span> <span class="n">quant4d</span><span class="o">.</span><span class="n">batch</span><span class="p">(</span><span class="s2">&quot;analysis.q4d.json&quot;</span><span class="p">,</span> <span class="s2">&quot;scans/*.bin&quot;</span><span class="p">,</span> <span class="s2">&quot;results&quot;</span><span class="p">,</span> <span class="o">...</span>
+                    <span class="n">Images</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Real&quot;</span> <span class="s2">&quot;CoMPh&quot;</span><span class="p">],</span> <span class="n">Formats</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;tif&quot;</span> <span class="s2">&quot;png&quot;</span><span class="p">]);</span>
+</pre></div>
+</div>
+<p>Each file is imported with the session’s import settings; the transmitted beam
+is found again in each file (<code class="docutils literal notranslate"><span class="pre">RefindBeam=false</span></code> keeps the session’s beam
+centre), and the detectors keep their place relative to it. The chosen images
+(by default every image of the mode) are saved to the output folder as
+<code class="docutils literal notranslate"><span class="pre">&lt;file&gt;_&lt;image&gt;.tif</span></code> (raw) and/or <code class="docutils literal notranslate"><span class="pre">.png</span></code> (as displayed), with
+<code class="docutils literal notranslate"><span class="pre">&lt;file&gt;.q4d.json</span></code> holding the analysis of each file and <code class="docutils literal notranslate"><span class="pre">batch_log.csv</span></code>
+listing each file’s outcome, beam centre, outputs and any message. A file that
+fails is skipped (<code class="docutils literal notranslate"><span class="pre">OnError=&quot;stop&quot;</span></code> stops the run instead). Image names are
+the same as Python’s, so the files are those Python
+Quant4D’s <code class="docutils literal notranslate"><span class="pre">quant4d</span> <span class="pre">batch</span></code> writes. By default a Quant4D with hidden windows is
+started for the run and closed afterwards; <code class="docutils literal notranslate"><span class="pre">App=app</span></code> uses a running one (the
+last file then stays loaded). See <code class="docutils literal notranslate"><span class="pre">help</span> <span class="pre">quant4d.batch</span></code>.</p>
+<p>All arguments, and running a batch from a terminal, are in <a class="reference internal" href="launching.html#launching"><span class="std std-ref">Launching the application</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="shortcuts.html" class="btn btn-neutral float-left" title="Keyboard shortcuts" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="analysis_tools.html" class="btn btn-neutral float-right" title="Line profiles, region FFTs and measurements" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

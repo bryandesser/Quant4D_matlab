@@ -1,0 +1,236 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Line profiles, region FFTs and measurements &mdash; Quant4D (MATLAB) 3.6 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/analysis_tools.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7effb3c7"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Python parity development" href="parity_development.html" />
+    <link rel="prev" title="Sessions, layouts and batch processing" href="sessions.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D (MATLAB)
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="launching.html">Launching the application</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html#editing-an-roi-numerically">Editing an ROI numerically</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sessions.html">Sessions, layouts and batch processing</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Line profiles, region FFTs and measurements</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#line-profile">Line profile</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#fft-of-region">FFT of Region</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#measure">Measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#region-statistics">Region Statistics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#analysis-exports">Analysis exports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#line-scans">Line scans</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="parity_development.html">Python parity development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D (MATLAB)</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Line profiles, region FFTs and measurements</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/analysis_tools.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="line-profiles-region-ffts-and-measurements">
+<span id="analysis-tools"></span><h1>Line profiles, region FFTs and measurements<a class="headerlink" href="#line-profiles-region-ffts-and-measurements" title="Link to this heading"></a></h1>
+<p>Right-click an image and choose <strong>Line Profile</strong>, <strong>FFT of Region</strong>,
+<strong>Measure</strong> or <strong>Region Statistics</strong>.
+The tools use the numerical image before display contrast, gamma, or
+colour mapping. An image can have one of each tool open together.
+Choose an open tool again to bring its window forward.</p>
+<section id="line-profile">
+<h2>Line profile<a class="headerlink" href="#line-profile" title="Link to this heading"></a></h2>
+<a class="reference internal image-reference" href="_images/line_profile.png"><img alt="A line on the real-space image and its intensity profile" class="align-center" src="_images/line_profile.png" style="width: 100%;" />
+</a>
+<p>Move the line or either endpoint to change the measurement. <strong>Width</strong>
+averages parallel samples across the line. The shaded band on the source
+image shows the sampled width. The arrow marks the end of the profile.
+<strong>Calibrated units</strong> uses
+the source image scale when available. The horizontal axis measures
+distance from the first endpoint. <strong>Copy</strong> puts the distance and
+intensity on the clipboard as tab-separated columns.</p>
+<p>In the profile context, <strong>+</strong> and <strong>−</strong> adjust the width. Use
+<strong>Ctrl/Command +</strong> or <strong>Ctrl/Command −</strong> on the source image to zoom.
+The line snaps in 45-degree increments when Shift is detected on an
+endpoint drag. MATLAB’s native drag interaction can show finer increments
+while drawing. A completed line has a minimum length of one pixel.</p>
+</section>
+<section id="fft-of-region">
+<h2>FFT of Region<a class="headerlink" href="#fft-of-region" title="Link to this heading"></a></h2>
+<a class="reference internal image-reference" href="_images/region_fft.png"><img alt="A rectangle on the real-space image and its FFT" class="align-center" src="_images/region_fft.png" style="width: 100%;" />
+</a>
+<p>Move, resize, or rotate the rectangle to change the sampled region.
+The transform uses the rectangle’s axes. <strong>Hann</strong> applies a periodic
+window. <strong>Subtract mean</strong> removes the window-weighted mean when Hann
+is selected. <strong>Magnitude</strong> and <strong>Phase</strong> share the same underlying
+complex FFT. Phase is hue, with magnitude controlling brightness.</p>
+<p>Use <strong>Log</strong>, <strong>Clip percentiles</strong>, and <strong>Bin width</strong> to adjust the
+display. Bins at the far edges that cannot be filled are dropped. Click
+on the spectrum to read the frequency components, radius, angle in the
+rectangle frame, and spacing where the signal supports it. Frequency
+uses cycles per pixel unless the real-space source has an enabled
+physical calibration.</p>
+</section>
+<section id="measure">
+<h2>Measure<a class="headerlink" href="#measure" title="Link to this heading"></a></h2>
+<a class="reference internal image-reference" href="_images/measure.png"><img alt="A line on the real-space image and the Measure table" class="align-center" src="_images/measure.png" style="width: 100%;" />
+</a>
+<p>Right-click an image and choose <strong>Measure</strong>. Move the line or either end;
+Shift snaps it to 45-degree steps, as the line profile. The window gives
+the end points (zero-based pixels, as in the Python version), Δx, Δy and
+the length in pixels. Once the image is calibrated it also gives the
+length and Δx, Δy in its units (nm, mrad, …). The direction is in degrees
+from +x towards +y, which points down as in the image. On a diffraction
+pattern in mrad, <code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">=</span> <span class="pre">λ/θ</span></code> is the lattice spacing whose reflection lies
+that far from the centre (λ from the accelerating voltage).</p>
+</section>
+<section id="region-statistics">
+<h2>Region Statistics<a class="headerlink" href="#region-statistics" title="Link to this heading"></a></h2>
+<p>Right-click an image and choose <strong>Region Statistics</strong>. Move, resize or
+rotate the rectangle. The window gives its centre, size and rotation and the
+number of pixels whose centres are inside. Along each of the rectangle’s
+axes the start edge is inside and the end edge outside, so an n-pixel-wide
+rectangle takes n pixel centres. With a calibration, the window also gives
+the area. It gives the sum, mean, standard deviation (N − 1), median,
+minimum and maximum of the image there. Pixels that are not finite are left
+out.</p>
+<p>Both windows have <strong>Copy</strong> (tab-separated, for a spreadsheet) and <strong>CSV…</strong>.
+They give the same numbers as the Python version.</p>
+</section>
+<section id="analysis-exports">
+<h2>Analysis exports<a class="headerlink" href="#analysis-exports" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>CSV</strong> profiles have <code class="docutils literal notranslate"><span class="pre">distance</span></code> and <code class="docutils literal notranslate"><span class="pre">intensity</span></code> columns. FFT rows
+have zero-based <code class="docutils literal notranslate"><span class="pre">row</span></code> and <code class="docutils literal notranslate"><span class="pre">column</span></code> indices, <code class="docutils literal notranslate"><span class="pre">kx</span></code>, <code class="docutils literal notranslate"><span class="pre">ky</span></code>, and separate
+<code class="docutils literal notranslate"><span class="pre">real</span></code> and <code class="docutils literal notranslate"><span class="pre">imaginary</span></code> values. Units are in the JSON companion.</p></li>
+<li><p><strong>MAT</strong> uses MATLAB v7. Profiles store <code class="docutils literal notranslate"><span class="pre">distance</span></code> and <code class="docutils literal notranslate"><span class="pre">intensity</span></code>.
+FFTs store <code class="docutils literal notranslate"><span class="pre">spectrum</span></code>, <code class="docutils literal notranslate"><span class="pre">kx</span></code>, and <code class="docutils literal notranslate"><span class="pre">ky</span></code>. Load with MATLAB
+<code class="docutils literal notranslate"><span class="pre">load</span></code> or Python <code class="docutils literal notranslate"><span class="pre">scipy.io.loadmat</span></code>. The <code class="docutils literal notranslate"><span class="pre">metadata_json</span></code> field
+holds the portable metadata alongside the MATLAB <code class="docutils literal notranslate"><span class="pre">metadata</span></code> struct.</p></li>
+<li><p><strong>NPY</strong> profiles are N-by-2 little-endian float64 arrays. FFTs are
+little-endian complex128 arrays in frequency row/column order, with
+one-dimensional <code class="docutils literal notranslate"><span class="pre">_kx.npy</span></code> and <code class="docutils literal notranslate"><span class="pre">_ky.npy</span></code> files.
+Load with <code class="docutils literal notranslate"><span class="pre">numpy.load(path,</span> <span class="pre">allow_pickle=False)</span></code>. These files use
+NumPy’s Fortran-order flag to describe MATLAB’s storage order.</p></li>
+<li><p><strong>PNG</strong> saves the rendered FFT for presentation.</p></li>
+</ul>
+<p>CSV and NPY exports include a companion with the data suffix followed by
+<code class="docutils literal notranslate"><span class="pre">.json</span></code>, such as <code class="docutils literal notranslate"><span class="pre">region.npy.json</span></code>. Keep it with the data and any
+frequency-axis files. It records array roles, units, geometry, settings,
+and provenance. FFT numerical exports contain every coefficient of the
+centred, unbinned complex transform.</p>
+</section>
+<section id="line-scans">
+<h2>Line scans<a class="headerlink" href="#line-scans" title="Link to this heading"></a></h2>
+<p>A real-space result with one scan row or column appears as a line plot.
+Click a position to select its diffraction frame. The cursor follows the
+frame controls. When scan-step calibration is available, the plot uses
+physical distance. Missing samples remain gaps. Two-dimensional scans
+return to the image view.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="sessions.html" class="btn btn-neutral float-left" title="Sessions, layouts and batch processing" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="parity_development.html" class="btn btn-neutral float-right" title="Python parity development" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

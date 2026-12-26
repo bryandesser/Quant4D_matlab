@@ -1,0 +1,293 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Python parity development &mdash; Quant4D (MATLAB) 3.6 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-new-tab-link.css?v=d87cb1ac" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+
+  
+    <link rel="canonical" href="https://quant4d-matlab.readthedocs.io/en/latest/parity_development.html" />
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=7effb3c7"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="API" href="api.html" />
+    <link rel="prev" title="Line profiles, region FFTs and measurements" href="analysis_tools.html" /> 
+<meta name="google-site-verification" content="88B8Wu8mpwVWjINcWbx75MH9KXi1L5f8DUjiY9CFXQ0" />
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            Quant4D (MATLAB)
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="launching.html">Launching the application</a></li>
+<li class="toctree-l1"><a class="reference internal" href="graphical_user_interface.html">Graphical user interface</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functionality.html">Functionality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="calibration.html">Calibration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alignment.html">Alignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annular_round.html">Annular detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="virtual_apertures.html">Virtual apertures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dpc_com.html">DPC/CoM</a></li>
+<li class="toctree-l1"><a class="reference internal" href="custom_apertures.html">Custom Detectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html">ROIs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rois.html#editing-an-roi-numerically">Editing an ROI numerically</a></li>
+<li class="toctree-l1"><a class="reference internal" href="export.html">Save/Export</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sessions.html">Sessions, layouts and batch processing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="analysis_tools.html">Line profiles, region FFTs and measurements</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Python parity development</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#revisions">Revisions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#numerical-and-workflow-contracts">Numerical and workflow contracts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#feature-disposition">Feature disposition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#fixtures-and-measurements">Fixtures and measurements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#gui-regression-and-app-designer">GUI regression and App Designer</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="changelog.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">License</a></li>
+<li class="toctree-l1"><a class="reference internal" href="acknowledgement.html">Acknowledgement</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Quant4D (MATLAB)</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Python parity development</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/bryandesser/Quant4D_matlab/blob/master/docs/source/parity_development.rst" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="python-parity-development">
+<span id="parity-development"></span><h1>Python parity development<a class="headerlink" href="#python-parity-development" title="Link to this heading"></a></h1>
+<section id="revisions">
+<h2>Revisions<a class="headerlink" href="#revisions" title="Link to this heading"></a></h2>
+<p>The implementation branch starts at MATLAB master
+<code class="docutils literal notranslate"><span class="pre">a4bd01f2783962a14f7d3f2802884389c557c627</span></code>. The plan’s MATLAB reference
+<code class="docutils literal notranslate"><span class="pre">b84b404e7a6267d15f8acf70c0f96f53e2713288</span></code> resolves locally and has
+diverged from master. It contains separate SVG icon and test changes.
+The branch uses master’s PNG icons and paired App Designer files.
+Python 1.1.0 at <code class="docutils literal notranslate"><span class="pre">2da8796aad1de616646722c20ba459b4a17fa12f</span></code> is the
+scientific comparison revision.</p>
+</section>
+<section id="numerical-and-workflow-contracts">
+<h2>Numerical and workflow contracts<a class="headerlink" href="#numerical-and-workflow-contracts" title="Link to this heading"></a></h2>
+<p>The analysis kernels receive an image with rows in y and columns in x
+and use zero-based pixel-centre geometry. App figures are adapted from
+MATLAB’s one-based coordinates at the tool boundary. Profile lengths and
+FFT sizes round ties to even. Profiles average interpolated parallel
+lines with a one-pixel zero border and omit NaN samples. The FFT uses the
+rectangle frame, a periodic Hann, finite-mean fill, weighted mean removal,
+the full centred transform, and global inclusive percentiles for rendering.
+FFT display bins do not change the exported spectrum.</p>
+<p>Diffraction defaults to the selected-frame mean. A point uses the single
+frame and temporarily hides redundant reductions. Inversion restores the
+multi-frame choices. Weights are applied before selected-frame maximum
+and sample standard deviation. Empty selections and single-frame
+standard deviation give zero.</p>
+<p>Annular imaging selects both named ring indices. Ring membership is
+<code class="docutils literal notranslate"><span class="pre">floor(distance</span> <span class="pre">/</span> <span class="pre">pitch)</span></code>, including when the first and last selected
+ring coincide. DPC uses the radial interval from the lower edge up to
+the outer edge and computes wedge weights before applying scan flip and
+rotation. CoM normalizes with the Python float32 epsilon floor, producing
+zero vectors for zero counts. CoM components are measured in detector
+pixels. dCoM uses finite differences. On a singleton scan axis the
+pinned Python derivative cannot compute dCoM. MATLAB leaves that image
+empty and preserves the independently defined iCoM result.</p>
+<p>The existing real and diffraction scale models, calibration controls,
+and cycles-per-scan-width bandpass are shared with the tools.
+The data revision invalidates full-pattern results and ring projections.
+A detector-frame result is keyed by geometry and data before applying the
+displayed scan flip and rotation. Tool handles own their listeners and are
+released on dataset unload or source destruction. The foreground tools
+process the newest synchronous drag callback, with throttled previews.</p>
+</section>
+<section id="feature-disposition">
+<h2>Feature disposition<a class="headerlink" href="#feature-disposition" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 86.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Plan row</p></th>
+<th class="head"><p>Implementation and evidence</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1–2</p></td>
+<td><p>Profile and FFT kernels, live tools, and CSV/MAT/NPY exports.
+<code class="docutils literal notranslate"><span class="pre">AnalysisParityTest</span></code> uses fixtures generated from Python.</p></td>
+</tr>
+<tr class="row-odd"><td><p>3–6</p></td>
+<td><p>Modified zoom and profile width keys, Escape through Import/Export
+close handlers, Export Data title, image menu reset and real ROI deletion.</p></td>
+</tr>
+<tr class="row-even"><td><p>7</p></td>
+<td><p>Custom mask duplication preserves geometry and settings with a new ID,
+including formula references to existing mask IDs. IDs are not recycled
+within the session. Maths controls follow the mask inventory.</p></td>
+</tr>
+<tr class="row-odd"><td><p>8–10</p></td>
+<td><p>Existing calibration and bandpass conversion retained. Double-precision
+display statistics, nonfinite masking, selected-frame reducers, and
+Python ring boundaries verified in source and numerical tests.</p></td>
+</tr>
+<tr class="row-even"><td><p>11–13</p></td>
+<td><p>Detector and Dataset menus use the existing controls. The existing
+export callbacks own the synchronized yellow export rectangles.</p></td>
+</tr>
+<tr class="row-odd"><td><p>14–16</p></td>
+<td><p>Horizontal and vertical scan plots, frame selection and calibrated
+cursor. EMPAD inference checks exact records and shows ambiguous or
+inconsistent hints. Touched controls describe the relevant units.</p></td>
+</tr>
+<tr class="row-even"><td><p>17–18</p></td>
+<td><p>Standalone windows and tiling remain the supported layout. Native
+docking was accepted by the local R2026b runtime. The analysis
+windows were inspected in light and dark themes. Desktop focus and
+docking portability still need an interactive check.</p></td>
+</tr>
+<tr class="row-odd"><td><p>19–21</p></td>
+<td><p>Dataset revisions, tool lifetime, bounded whole-pattern and ring
+buffers, and detector-frame caching. A background scheduler is
+deferred pending representative foreground latency measurements.</p></td>
+</tr>
+<tr class="row-even"><td><p>22–24</p></td>
+<td><p>Current source-storage choices remain in place. Raw and HDF5 reads
+use bounded slabs where possible. Dataset nonfinite edits are
+blockwise, mapped data is read-only for that edit, and GPU ring
+projection halves weight batches on allocation failure before using
+CPU frame blocks. GPU status is exposed in Dataset Info. Python
+package-manager and CUDA installation settings are inapplicable.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="fixtures-and-measurements">
+<h2>Fixtures and measurements<a class="headerlink" href="#fixtures-and-measurements" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tests/parity/analysis.json</span></code> uses JSON row-major nested arrays and explicit
+real and imaginary arrays. The generator records singletons, asymmetric
+rotated crops, ties, and nonfinite cases. The MATLAB tests compare masks
+and axes exactly where possible. Absolute tolerance is 2e-12 for double
+profile samples and complex transforms, and 2e-10 for rendered FFT values
+and log-clip limits. Single-precision ring projections use looser
+tolerances reflecting their accumulator order.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">benchmarkParity(source,</span> <span class="pre">output)</span></code> from <code class="docutils literal notranslate"><span class="pre">tests/parity</span></code> to compare a
+checkout with the branch. Its synthetic 64 × 64 detector and 64 × 48 scan
+has a 24 MiB uint16 payload and occupies 48 MiB when loaded as single.
+The reference HDF5 file uses 32 × 32 × 8 × 1 chunks with deflate level 1.
+The harness records first-call and warm medians separately. The first call
+is after the fixture was written, so it includes MATLAB startup for the
+operation with a potentially warm operating-system file cache. The process
+memory snapshot is not a peak host or device measurement.</p>
+<p>The local run used Windows MATLAB R2026b Update 3, a 16-logical-processor
+host with 63.5 GiB RAM, and an NVIDIA RTX PRO 1000 laptop GPU with
+approximately 8 GiB of device RAM. In the final paired synthetic run,
+warm medians were 902 ms for baseline compressed HDF5 and 327 ms for
+the branch. Raw was 195 ms on baseline and 223 ms on the branch. In an
+earlier paired run raw was 150 ms and 134 ms, respectively, so the raw
+speed difference was inconsistent. The branch measured about 0.6 ms for
+a cached full pattern, 10 ms for the profile, 12 ms for the FFT, and
+0.2 ms to sum retained first moments after a 22 ms cache build. Other
+MATLAB work ran on the same host, so the timings do not establish
+release performance. Native integer storage needs a larger dtype,
+binning and peak-memory study. Validate OS-cold I/O, GPU allocation
+recovery under controlled memory pressure, and foreground latency with
+representative datasets before closing the corresponding release gates.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">writeAnalysisExports</span></code> to generate the interoperability case and
+<code class="docutils literal notranslate"><span class="pre">check_analysis_exports.py</span></code> to load it with NumPy and SciPy.</p>
+</section>
+<section id="gui-regression-and-app-designer">
+<h2>GUI regression and App Designer<a class="headerlink" href="#gui-regression-and-app-designer" title="Link to this heading"></a></h2>
+<p>The R2026b Update 3 GUI suite covered 104 integration cases. The
+footerless EMPAD v2 test initially expected the old Custom classification.
+After it was updated to check both scan axes and import the data, the
+corrected case passed. The combined result was 103 passes and one expected
+skip for full-image ROI inversion.</p>
+<p>App Designer opened and saved disposable copies of all four plain-text
+app pairs. Synchronizing the Import callback headings and its generated
+XML cleared an external-edit warning that also occurred before parity.
+The Import startup callback still hides its window. All pairs matched
+the source after the final save, allowing for line ending conversion.
+Interactive focus, drag and docking behavior across platforms remains
+a separate release check.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="analysis_tools.html" class="btn btn-neutral float-left" title="Line profiles, region FFTs and measurements" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api.html" class="btn btn-neutral float-right" title="API" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Bryan D Esser.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
