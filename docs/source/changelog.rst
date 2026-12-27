@@ -3,8 +3,10 @@
 Changelog
 =========
 
-Unreleased
-----------
+3.7 (2026-12-27)
+----------------
+
+Matches the Python version 1.5.0.
 
 * **Snap to Disk**: right-click a custom **Circle**, either draggable aperture of a
   **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the

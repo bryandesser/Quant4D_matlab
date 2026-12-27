@@ -164,7 +164,9 @@ disks are looked for where the others predict them; absent disks do no harm. The
 status line gives the two spacings and the angle between them. The grid's origin
 stays on its centre axis, and the status line says how far from it the disks' own
 centre is; while the axis point is shown (|centreAxis|), it moves there too. The
-apertures keep their radius. If no lattice is found, nothing moves.
+apertures keep their radius. If no lattice is found, nothing moves. It works best
+when the disks do not overlap: with overlapping disks (a highly convergent beam) it
+may find no lattice.
 
 Mask maths
 **********
