@@ -42,9 +42,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
                 target, "AbsTol", 1e-10);
             tc.verifyEqual([app.InnerAnnularRadiusSpinner.Value app.OuterAnnularRadiusSpinner.Value], ...
                 target*app.core.diff_scale, "AbsTol", 1e-10);
-            index = app.core.masks.annular_index;
-            rings = quant4d.internal.roundEven(target/app.core.common_parameters.annular_edges(2)) + 1;
-            expected = reshape(index >= rings(1) & index <= rings(2), tc.DET);
+            expected = tc.pixelsBetween(target);        % the detector ends at the circles drawn
             tc.verifyEqual(app.core.masks.annular, expected);
             tc.verifyRealMatchesMask(expected);
 
@@ -56,6 +54,49 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.OuterAnnularRadiusSpinner, (target(2) + 3*step)*app.core.diff_scale);
             tc.verifyEqual(slider.Value, target + [step 3*step], "AbsTol", 1e-10);
             tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function detectorsThatShareARadiusShareNoPixels(tc)
+            % the ring outside the outer radius was counted too (Python up to 1.5.0, MATLAB 3.3-3.7)
+            tc.chooseMode("Annular");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            slider = app.AnnularRadiusRange;
+            maximum = slider.Limits(2);
+            tc.verifyEqual(maximum/step, round(maximum/step), "AbsTol", 1e-6, "whole rings");
+            tc.uiType(slider, [0 3*step]);
+            inside = app.core.masks.annular;
+            image = double(app.core.images.Real);
+            tc.uiType(slider, [3*step maximum]);
+            outside = app.core.masks.annular;
+            tc.verifyFalse(any(inside & outside, "all"));
+            tc.verifyTrue(all(inside | outside, "all"), "together they are the whole pattern");
+            total = reshape(sum(double(app.core.data), 1), tc.SCAN);
+            tc.verifyEqual(image + double(app.core.images.Real), total, "RelTol", 1e-4);
+        end
+
+        function radiiStayOneRingApart(tc)
+            tc.chooseMode("Annular");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            tc.uiType(app.AnnularRadiusRange, [2 4]*step);
+            tc.uiType(app.InnerAnnularRadiusSpinner, 4*step*app.core.diff_scale);
+            tc.verifyEqual(app.AnnularRadiusRange.Value, [3 4]*step, "AbsTol", 1e-10);
+            tc.uiType(app.OuterAnnularRadiusSpinner, step*app.core.diff_scale);
+            tc.verifyEqual(app.AnnularRadiusRange.Value, [3 4]*step, "AbsTol", 1e-10);
+            tc.verifyTrue(any(app.core.masks.annular, "all"));
+            tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function comUsesThePixelsInsideTheCircle(tc)
+            tc.chooseMode("Center of Mass");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            tc.uiType(app.AnnularRadiusRange, [0 4]*step);
+            mask = tc.pixelsBetween([0 4]*step);
+            tc.verifyEqual(app.core.masks.annular, mask);
+            [x, y] = quant4d.centerOfMass(app.core.data, mask, app.core.center, tc.SCAN);
+            tc.verifyEqual(double(app.core.images.CoMMag), double(hypot(x, y)), "AbsTol", 1e-3);
         end
 
         function virtualApertureInputsAreInline(tc)
@@ -291,6 +332,15 @@ classdef DetectorModesTest < q4dtest.AppTestCase
     end
 
     methods
+        function mask = pixelsBetween(tc, radii)
+            % inner <= r < outer from the pixel centres (radii on ring edges: rounding decides nothing)
+            c = tc.App.core.center;
+            [x, y] = ndgrid(1:tc.DET(1), 1:tc.DET(2));
+            step = tc.App.core.common_parameters.annular_edges(2);
+            ring = floor(hypot(x - c(1), y - c(2))/step);
+            mask = ring >= round(radii(1)/step) & ring < round(radii(2)/step);
+        end
+
         function verifyRealMatchesMask(tc, mask)
             expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
             tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
