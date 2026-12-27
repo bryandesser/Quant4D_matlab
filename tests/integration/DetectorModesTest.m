@@ -66,13 +66,13 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.verifyEqual(maximum/step, round(maximum/step), "AbsTol", 1e-6, "whole rings");
             tc.uiType(slider, [0 3*step]);
             inside = app.core.masks.annular;
-            image = double(app.core.images.Real);
+            image = double(gather(app.core.images.Real));
             tc.uiType(slider, [3*step maximum]);
             outside = app.core.masks.annular;
             tc.verifyFalse(any(inside & outside, "all"));
             tc.verifyTrue(all(inside | outside, "all"), "together they are the whole pattern");
-            total = reshape(sum(double(app.core.data), 1), tc.SCAN);
-            tc.verifyEqual(image + double(app.core.images.Real), total, "RelTol", 1e-4);
+            total = reshape(sum(double(gather(app.core.data)), 1), tc.SCAN);     % on the GPU, if there is one
+            tc.verifyEqual(image + double(gather(app.core.images.Real)), total, "RelTol", 1e-4);
         end
 
         function radiiStayOneRingApart(tc)
@@ -95,8 +95,8 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.AnnularRadiusRange, [0 4]*step);
             mask = tc.pixelsBetween([0 4]*step);
             tc.verifyEqual(app.core.masks.annular, mask);
-            [x, y] = quant4d.centerOfMass(app.core.data, mask, app.core.center, tc.SCAN);
-            tc.verifyEqual(double(app.core.images.CoMMag), double(hypot(x, y)), "AbsTol", 1e-3);
+            [x, y] = quant4d.centerOfMass(gather(app.core.data), mask, app.core.center, tc.SCAN);
+            tc.verifyEqual(double(gather(app.core.images.CoMMag)), double(hypot(x, y)), "AbsTol", 1e-3);
         end
 
         function virtualApertureInputsAreInline(tc)
