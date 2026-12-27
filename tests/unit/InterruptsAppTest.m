@@ -43,35 +43,36 @@ classdef InterruptsAppTest < matlab.unittest.TestCase
         end
 
         function timerDuringAProgressWindow(tc)
-            % with real timers: one that fires while the test waits, one while the app's code draws
-            tc.verifyFalse(tc.askedFromATimer(@() pause(0.05)), "nothing of the app is running");
+            % A real timer. MATLAB may also run it between two lines of this test, so each answer is
+            % compared with what the timer interrupted.
             dialog = quant4d.ProgressDialog([], "Working", "Test", true);
             tc.addTeardown(@() delete(dialog))
-            tc.verifyTrue(tc.askedFromATimer(@() dialog.update(0.5, string(datetime("now", "Format", "ss.SSS")))), ...
-                "the progress window is being drawn");
+            interrupted = logical.empty;
+            answers = logical.empty;
+            t = timer("Period", 0.02, "ExecutionMode", "fixedSpacing", "TimerFcn", @ask);
+            tc.addTeardown(@() delete(t))
+            tc.addTeardown(@() stop(t))
+            start(t)
+            limit = tic;
+            while ~any(interrupted) && toc(limit) < 30
+                dialog.update(rand, "Working " + toc(limit));
+            end
+            stop(t)
+            tc.assertTrue(any(interrupted), "the timer never fired while the progress window was drawn");
+            tc.verifyEqual(answers, interrupted);
+
+            function ask(~, ~)
+                calls = dbstack("-completenames");
+                first = find(contains({calls.name}, 'timercb'), 1);
+                interrupted(end+1) = any(endsWith({calls(first+1:end).file}, 'ProgressDialog.m'));
+                answers(end+1) = quant4d.internal.interruptsApp();
+            end
         end
     end
 
     methods
         function file = app(tc, name)
             file = fullfile(tc.ROOT, name);
-        end
-
-        function answer = askedFromATimer(tc, work)
-            % interruptsApp in a timer callback that fires while `work` is repeated
-            t = timer("StartDelay", 0.2, "ExecutionMode", "singleShot", "TimerFcn", @ask);
-            tc.addTeardown(@() delete(t))
-            answer = [];
-            start(t)
-            limit = tic;
-            while isempty(answer) && toc(limit) < 20
-                work();
-            end
-            tc.assertNotEmpty(answer, "the timer did not fire");
-
-            function ask(~, ~)
-                answer = quant4d.internal.interruptsApp();
-            end
         end
     end
 
