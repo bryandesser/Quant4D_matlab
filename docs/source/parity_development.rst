@@ -32,11 +32,12 @@ multi-frame choices. Weights are applied before selected-frame maximum
 and sample standard deviation. Empty selections and single-frame
 standard deviation give zero.
 
-Annular imaging selects both named ring indices. Ring membership is
-``floor(distance / pitch)``, including when the first and last selected
-ring coincide. DPC uses the radial interval from the lower edge up to
-the outer edge and computes wedge weights before applying scan flip and
-rotation. CoM normalizes with the Python float32 epsilon floor, producing
+Annular imaging, CoM and DPC use the pixels with inner radius <= distance
+< outer radius. Ring membership is ``floor(distance / pitch)``: the ring
+that starts at the outer radius is not selected, and the radii are at
+least one ring apart. (Python up to 1.5.0 also selected that ring for
+annular imaging and CoM.) DPC computes wedge weights before applying scan
+flip and rotation. CoM normalizes with the Python float32 epsilon floor, producing
 zero vectors for zero counts. CoM components are measured in detector
 pixels. dCoM uses finite differences. On a singleton scan axis the
 pinned Python derivative cannot compute dCoM. MATLAB leaves that image
