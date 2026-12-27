@@ -85,8 +85,11 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             %IMPORTFILE  Import through the Import window, as a user would.
             %   Takes the same name-value options as fillImportForm.
             tc.fillImportForm(path, varargin{:});
+            quant4d.internal.trace("press Import")
             tc.uiPress(tc.App.core.ImportApp.ImportData);
+            quant4d.internal.trace("Import pressed: drawnow")
             drawnow
+            quant4d.internal.trace("import done")
         end
 
         function fillImportForm(tc, path, opts)
@@ -105,13 +108,16 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
                 opts.GPU double = []                           % [] = leave the app's choice
             end
             app = tc.App;
+            quant4d.internal.trace("show the Import window")
             tc.showWindow(app.ShowImportWindow);
+            quant4d.internal.trace("type the file path")
             tc.uiType(app.core.ImportApp.ImportFilePath, char(path));   % import_select_file -> import_file_type
 
             if ~endsWith(lower(path), [".h5" ".hdf5" ".hspy"])   % HDF5 fills these in itself
                 if opts.AxisOrder ~= ""
                     tc.uiChoose(app.core.ImportApp.ImportAxisOrder, char(opts.AxisOrder));
                 end
+                quant4d.internal.trace("fill in the import form")
                 tc.uiChoose(app.core.ImportApp.ImportDataType, char(opts.DataType));
                 tc.uiChoose(app.core.ImportApp.ImportByteOrder, char(opts.ByteOrder));
                 tc.uiType(app.core.ImportApp.DatasetOffset, opts.Offset);
