@@ -807,9 +807,7 @@ classdef Quant4D < matlab.apps.App
             setappdata(fig, "Quant4DSettled", true)
             target = fig.Position;
             inset = window_top_inset(app, fig);
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
-                "TimerFcn", @(~, ~) settle(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.4, @settle)
 
             function settle()
                 try
@@ -819,6 +817,8 @@ classdef Quant4D < matlab.apps.App
                     if fig.Visible ~= "on" || app.startingUp
                         % try again when it is shown; place_windows_after_startup sees to the startup
                         rmappdata(fig, "Quant4DSettled")
+                    elseif quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @settle)
                     elseif only_drawn_low(app, fig, target)
                         % the frame's top where it was meant to be, its height now known
                         target(2) = target(2) + inset - window_top_inset(app, fig);
@@ -827,6 +827,18 @@ classdef Quant4D < matlab.apps.App
                 catch
                 end
             end
+        end
+
+        function place_later(~, delay, place)
+            % Run `place` from a timer in `delay` seconds, to put windows in place once they are drawn.
+            % `place` moves and draws windows, so it must not run in the middle of the app's own code,
+            % where it can start a draw inside another and hang MATLAB: it checks
+            % quant4d.internal.interruptsApp and calls place_later again until the app is idle.
+            % (The timer is deleted from its StopFcn: deleting it from its own TimerFcn warned "You are
+            % deleting one or more running timer objects", feedback 2026-12-23)
+            t = timer("Name", "Quant4D place windows", "StartDelay", delay, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(~, ~) place(), "StopFcn", @(src, ~) delete(src));
+            start(t)
         end
 
         function area = window_work_area(app, fig)
@@ -3960,15 +3972,16 @@ classdef Quant4D < matlab.apps.App
             align_settings_with_main(app)
             % and again once the window is drawn: before that its frame (and so the inset) is not
             % measured right, and it opened a title bar too low (feedback 2026-12-22, 2026-12-23)
-            % (deleted from its StopFcn: deleting it from its own TimerFcn warned "You are deleting
-            % one or more running timer objects", feedback 2026-12-23)
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
-                "TimerFcn", @(~, ~) realign(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.4, @realign)
 
             function realign()
                 try
-                    if isvalid(app) && isvalid(fig) && fig.Visible == "on"
+                    if ~isvalid(app) || ~isvalid(fig) || fig.Visible ~= "on"
+                        return
+                    end
+                    if quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @realign)
+                    else
                         align_settings_with_main(app)
                     end
                 catch
@@ -4117,14 +4130,16 @@ classdef Quant4D < matlab.apps.App
             % measured before they were drawn could open a menu bar low, a different one each time
             % (feedback 2026-12-23). Twice, as a slow start draws them late; not once the user has
             % moved one.
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
-                "TasksToExecute", 2, "BusyMode", "drop", ...
-                "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.5, @rearrange)
+            place_later(app, 2, @rearrange)
 
             function rearrange()
                 try
                     if ~isvalid(app)
+                        return
+                    end
+                    if quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @rearrange)
                         return
                     end
                     placed = app.core.tmp_variables.window_positions;
