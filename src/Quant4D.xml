@@ -2241,6 +2241,11 @@
                         <MenuSelectedFcn>custom_detector_callbacks</MenuSelectedFcn>
                         <Text>'Reset'</Text>
                     </Menu>
+                    <Menu name='CDDelDuplicateMenu'>
+                        <MenuSelectedFcn>custom_detector_callbacks</MenuSelectedFcn>
+                        <Tag>'DuplicateCustomDetector'</Tag>
+                        <Text>'Duplicate Selected Mask'</Text>
+                    </Menu>
                 </Children>
             </ContextMenu>
         </Children>

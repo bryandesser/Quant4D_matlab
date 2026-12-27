@@ -269,12 +269,12 @@ classdef Quant4D < matlab.apps.App
         EnableallUIsMenu                matlab.ui.container.Menu
         CDDelContext                    matlab.ui.container.ContextMenu
         CDDelResetMenu                  matlab.ui.container.Menu
+        CDDelDuplicateMenu              matlab.ui.container.Menu
     end
 
     % Shared state and the registry of the other apps (see `quant4d.Session`)
     properties (Access = public)
         core                            quant4d.Session
-        custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
         roi_numbers struct = struct()                                   % the real-space ROI's number fields, Edit button and flap (setup_real_roi_numbers)
         recent_menu                                                     % matlab.ui.container.Menu : File > Open Recent (refresh_recent_menu)
@@ -4102,9 +4102,6 @@ classdef Quant4D < matlab.apps.App
             vertical_center = (screen_bottom+screen_top)/2;
 
             app.CustomDetectorTable.ContextMenu = app.CDDelContext;
-            app.custom_detector_duplicate = uimenu(app.CDDelContext, ...
-                Text="Duplicate Selected Mask", Tag="DuplicateCustomDetector", ...
-                MenuSelectedFcn=@app.custom_detector_callbacks);
 
             % Create other UI Windows
             % The Settings, Import and Save/Export apps were created in `startup_function()`; show their windows with the others
@@ -7190,8 +7187,7 @@ classdef Quant4D < matlab.apps.App
             set(app.core.ui_groups.detector_ui, "Visible", "off");
             
             settings = app.core.SettingsApp;
-            settings.set_optional_tab(settings.MathTab, ...
-                dmod == "Custom" && any(app.CustomDetectorTable.Data.Type == "Math"))
+            settings.set_math_tab(dmod == "Custom" && any(app.CustomDetectorTable.Data.Type == "Math"))
             app.RealPanel.Visible = "on";
             
             switch dmod
@@ -8330,9 +8326,9 @@ classdef Quant4D < matlab.apps.App
                       app.CustomDetectorNewFromFile;
                       app.CustomDetectorNewMath;
                       app.CustomDetectorDuplicateMask;
-                      app.custom_detector_duplicate}
+                      app.CDDelDuplicateMenu}
                     duplicating = event.Source == app.CustomDetectorDuplicateMask || ...
-                        event.Source == app.custom_detector_duplicate;
+                        event.Source == app.CDDelDuplicateMenu;
                     if duplicating && isempty(sel)
                         return
                     end
@@ -8367,7 +8363,7 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorIntraMask.Value = "Union";
 
                     switch event.Source
-                        case {app.CustomDetectorDuplicateMask, app.custom_detector_duplicate}
+                        case {app.CustomDetectorDuplicateMask, app.CDDelDuplicateMenu}
                             roi_type = string(sel.Type);
                             if roi_type == "File"
                                 app.core.masks.CustomFile.(id) = app.core.masks.CustomFile.(sel.ID);
@@ -8678,9 +8674,8 @@ classdef Quant4D < matlab.apps.App
                 end
                 
                 settings = app.core.SettingsApp;
-                settings.set_optional_tab(settings.MathTab, ...
-                    any(app.CustomDetectorTable.Data.Type == "Math"))
-                app.custom_detector_duplicate.Enable = ~isempty(app.CustomDetectorTable.Selection);
+                settings.set_math_tab(any(app.CustomDetectorTable.Data.Type == "Math"))
+                app.CDDelDuplicateMenu.Enable = ~isempty(app.CustomDetectorTable.Selection);
 
                 % Coordinate options apply to the whole page, even before the first mask.
                 maskControls = [app.CustomDetectorToolsGrid.Children; app.CustomDetectorDetailsTable];
@@ -8985,7 +8980,7 @@ classdef Quant4D < matlab.apps.App
                         settings = app.core.SettingsApp;
                         settings.MathFormula.Value = user_data.Math;
                         settings.Settings_Fig.Visible = "on";
-                        settings.set_optional_tab(settings.MathTab, true)
+                        settings.set_math_tab(true)
                         open_settings_tab(app, settings.MathTab)
                 end
                 
