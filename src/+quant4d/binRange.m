@@ -2,9 +2,8 @@ function k = binRange(edges, rIn, rOut)
 %BINRANGE Rings from quant4d.radialBins that lie wholly inside [rIn, rOut].
 %
 % With radii on multiples of the ring width (the app rounds them to AnnularStep)
-% this selects exactly rIn <= r < rOut. Replaces the round(...)+1 indexing in the
-% app's move_annular_detector, which also summed the ring starting at the outer
-% radius.
+% this selects exactly rIn <= r < rOut: the detector ends at the drawn outer circle,
+% and detectors that share a radius share no pixels.
 %
 % Usage::
 %

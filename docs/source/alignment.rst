@@ -16,9 +16,9 @@ numerical inputs (x, y, radius). All of these UI elements are linked and update
 automatically.
 
 A disk can also be picked directly: double-click it in the diffraction window
-while on the **Alignment** page, and the nearest detected disk (within about
-1.5 radii of the click) becomes the transmitted beam, keeping its fitted centre
-and radius.
+while on the **Alignment** page, and it becomes the transmitted beam, with its
+fitted centre and radius, even if it is much weaker than the others or unevenly
+bright. If no disk is found there, the beam centre goes to the click.
 
 Additionally, a routine is provided for aligning the transmitted beam to the
 intersection of two lines. The user can press the **X** button in the

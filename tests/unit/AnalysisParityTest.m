@@ -37,6 +37,55 @@ classdef AnalysisParityTest < matlab.unittest.TestCase
             end
         end
 
+        function diskFits(tc)
+            for c = reshape(tc.Fixture.disks, 1, [])
+                fit = quant4d.fitDisk(c.image, c.near.' + 1, c.expected, Adapt=c.adapt);   % 1-based here
+                tc.verifyEqual(fit.found, c.found)
+                tc.verifyEqual(fit.center - 1, c.center.', AbsTol=1e-6)
+                tc.verifyEqual(fit.radius, c.radius, AbsTol=1e-6)
+                tc.verifyEqual(fit.score, c.score, RelTol=1e-6)
+                tc.verifyEqual(fit.coverage, c.coverage, AbsTol=1e-6)
+            end
+        end
+
+        function latticeFits(tc)
+            for c = reshape(tc.Fixture.lattices, 1, [])
+                fit = quant4d.fitLattice(c.image, c.start(1, :) + 1, c.start(2, :) + 1, c.start(3, :) + 1, c.radius);
+                tc.verifyEqual(fit.found, c.found)
+                tc.verifyEqual([fit.origin - 1; fit.a; fit.b], [c.origin.'; c.a.'; c.b.'], AbsTol=0.02)     % ties in rounding add up
+                tc.verifyEqual([size(fit.disks, 1), fit.looked], [c.n, c.looked])
+                tc.verifyEqual(fit.rms, c.rms, AbsTol=0.02)
+            end
+        end
+
+        function aDiffuseRingIsNoLattice(tc)
+            [x, y] = meshgrid(1:96);
+            d = hypot(x - 48.3, y - 47.6);
+            noise = 6*sin(12.9*x + 78.2*y).*cos(4.1*x.*y);                      % repeatable
+            image = 5e4*0.5*(1 - tanh((d - 8)/0.6)) + 150*exp(-(d - 25).^2/32) + 20 + noise;
+            p = @(t) [48.3 47.6] + 25*[cosd(t) sind(t)];
+            for turn = [10 40 70]
+                tc.verifyFalse(quant4d.fitLattice(image, [48.3 47.6], p(turn), p(turn + 60), 8).found)
+            end
+        end
+
+        function latticeFitRefusesImpossibleStarts(tc)
+            image = magic(64);
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [40 30], [50 30], 3).found, "on one line")
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [31 30], [30 31], 3).found, "closer than a radius")
+            tc.verifyFalse(quant4d.fitLattice(image, [30 30], [NaN 30], [30 40], 3).found)
+        end
+
+        function diskFitOutsideThePattern(tc)
+            % a point beside the pattern (an aperture dragged off it) is refused, never an error
+            image = magic(64);
+            for y = -30:0
+                tc.verifyFalse(quant4d.fitDisk(image, [30 y], 5).found)
+                tc.verifyFalse(quant4d.fitDisk(image, [y 30], 5).found)
+                tc.verifyFalse(quant4d.fitDisk(image, [30 65-y], 5).found)
+            end
+        end
+
         function weightedFrameReductions(tc)
             data = [-10 -2 90; 8 4 -40];
             weights = [0.5 2 0];

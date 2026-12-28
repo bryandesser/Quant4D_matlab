@@ -101,12 +101,15 @@ classdef ProgressDialog < handle
             % A new window is drawn asynchronously and the caller usually starts
             % blocking work straight away. MATLAB has no "rendered" event, but
             % getframe returns only once the window has been drawn.
+            quant4d.internal.trace("progress window: drawnow")
             drawnow
+            quant4d.internal.trace("progress window: getframe")
             try
                 getframe(obj.Figure);
             catch
                 pause(0.5)
             end
+            quant4d.internal.trace("progress window: drawn")
         end
 
         function update(obj, fraction, msg)

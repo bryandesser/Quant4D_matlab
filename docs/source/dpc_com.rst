@@ -8,6 +8,10 @@ from within the circular or round mask on the diffraction pattern. In DPC mode,
 the circular/annular mask is subdivided into a user-defined number of sectors
 both radially and azimuthally (default = 4 quadrants).
 
+Set the outer radius slightly larger than the transmitted beam (by 2 pixels or more) for
+a quantitative **CoM**. With the circle on the beam's edge, the part of the beam that
+moves across it is not counted, and the deflection comes out too small.
+
 Scan rotation estimation
 ************************
 It is critical to estimate the rotation angle between the scan direction in

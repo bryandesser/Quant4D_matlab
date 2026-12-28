@@ -42,9 +42,7 @@ classdef DetectorModesTest < q4dtest.AppTestCase
                 target, "AbsTol", 1e-10);
             tc.verifyEqual([app.InnerAnnularRadiusSpinner.Value app.OuterAnnularRadiusSpinner.Value], ...
                 target*app.core.diff_scale, "AbsTol", 1e-10);
-            index = app.core.masks.annular_index;
-            rings = quant4d.internal.roundEven(target/app.core.common_parameters.annular_edges(2)) + 1;
-            expected = reshape(index >= rings(1) & index <= rings(2), tc.DET);
+            expected = tc.pixelsBetween(target);        % the detector ends at the circles drawn
             tc.verifyEqual(app.core.masks.annular, expected);
             tc.verifyRealMatchesMask(expected);
 
@@ -56,6 +54,49 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.uiType(app.OuterAnnularRadiusSpinner, (target(2) + 3*step)*app.core.diff_scale);
             tc.verifyEqual(slider.Value, target + [step 3*step], "AbsTol", 1e-10);
             tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function detectorsThatShareARadiusShareNoPixels(tc)
+            % the ring outside the outer radius was counted too (Python up to 1.5.0, MATLAB 3.3-3.7)
+            tc.chooseMode("Annular");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            slider = app.AnnularRadiusRange;
+            maximum = slider.Limits(2);
+            tc.verifyEqual(maximum/step, round(maximum/step), "AbsTol", 1e-6, "whole rings");
+            tc.uiType(slider, [0 3*step]);
+            inside = app.core.masks.annular;
+            image = double(gather(app.core.images.Real));
+            tc.uiType(slider, [3*step maximum]);
+            outside = app.core.masks.annular;
+            tc.verifyFalse(any(inside & outside, "all"));
+            tc.verifyTrue(all(inside | outside, "all"), "together they are the whole pattern");
+            total = reshape(sum(double(gather(app.core.data)), 1), tc.SCAN);     % on the GPU, if there is one
+            tc.verifyEqual(image + double(gather(app.core.images.Real)), total, "RelTol", 1e-4);
+        end
+
+        function radiiStayOneRingApart(tc)
+            tc.chooseMode("Annular");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            tc.uiType(app.AnnularRadiusRange, [2 4]*step);
+            tc.uiType(app.InnerAnnularRadiusSpinner, 4*step*app.core.diff_scale);
+            tc.verifyEqual(app.AnnularRadiusRange.Value, [3 4]*step, "AbsTol", 1e-10);
+            tc.uiType(app.OuterAnnularRadiusSpinner, step*app.core.diff_scale);
+            tc.verifyEqual(app.AnnularRadiusRange.Value, [3 4]*step, "AbsTol", 1e-10);
+            tc.verifyTrue(any(app.core.masks.annular, "all"));
+            tc.verifyRealMatchesMask(app.core.masks.annular);
+        end
+
+        function comUsesThePixelsInsideTheCircle(tc)
+            tc.chooseMode("Center of Mass");
+            app = tc.App;
+            step = app.AnnularStep.Value/app.mradPx.Value;
+            tc.uiType(app.AnnularRadiusRange, [0 4]*step);
+            mask = tc.pixelsBetween([0 4]*step);
+            tc.verifyEqual(app.core.masks.annular, mask);
+            [x, y] = quant4d.centerOfMass(gather(app.core.data), mask, app.core.center, tc.SCAN);
+            tc.verifyEqual(double(gather(app.core.images.CoMMag)), double(hypot(x, y)), "AbsTol", 1e-3);
         end
 
         function virtualApertureInputsAreInline(tc)
@@ -247,15 +288,59 @@ classdef DetectorModesTest < q4dtest.AppTestCase
             tc.App.pick_beam([16.5 8.5]);
             tc.verifyLessThan(hypot(tc.App.TransBeamX.Value - 15.7, tc.App.TransBeamY.Value - 7.9), 2);
             tc.verifyEqual(tc.App.TransBeamXSpinner.Value, tc.App.TransBeamX.Value, "the panel follows");
+
+            % nothing to find: the beam centre goes to the click and keeps its radius
+            r = tc.App.TransBeamR.Value;
+            tc.App.core.images.Diffraction = 7 + 0*tc.App.core.images.Diffraction;
+            tc.App.pick_beam([10 6]);
+            tc.verifyEqual([tc.App.TransBeamX.Value tc.App.TransBeamY.Value], [10 6], "AbsTol", 1e-6);
+            tc.verifyEqual(tc.App.TransBeamR.Value, r);
         end
 
         function virtualApertureMaskDrivesImage(tc)
             tc.chooseMode("Virtual Aperture");
             tc.verifyRealMatchesMask(tc.App.core.images.DiffractionMask);
         end
+
+        function virtualApertureSnapsToDisk(tc)
+            % Python: test_snap_to_disk.py, test_virtual_aperture_snaps_and_keeps_its_radius
+            app = tc.App;
+            tc.chooseMode("Virtual Aperture");
+            disk = [17.4 9.3];
+            [y, x] = meshgrid(1:tc.DET(2), 1:tc.DET(1));
+            shape = @(c) 0.5*(1 - tanh((hypot(x - c(1), y - c(2)) - 3)/0.5));
+            app.core.images.Diffraction = 10 + 1e4*shape([5.5 6]) + 100*shape(disk);
+            app.TransBeamR.Value = 3;
+            roi = app.core.annotations.VrAp(1);
+            roi.Radius = 2;
+            roi.Center = disk + [1 -0.8];
+            item = findobj(roi.ContextMenu, "Tag", "SnapToDisk");
+            tc.assertNumElements(item, 1)
+            item.MenuSelectedFcn(item, []);
+            tc.verifyLessThan(norm(roi.Center - disk), 0.5);
+            tc.verifyEqual(roi.Radius, 2, "AbsTol", 1e-6);
+            tc.verifyEqual(app.core.common_parameters.virtual_aperture_center, roi.Center, "AbsTol", 1e-6);
+            tc.verifyTrue(startsWith(strip(string(app.DatasetStatus.Text)), "Snapped to disk: moved"));
+            tc.verifyRealMatchesMask(app.core.images.DiffractionMask);
+
+            app.core.images.Diffraction = 10 + 0*app.core.images.Diffraction;       % nothing to find
+            old = roi.Center;
+            item.MenuSelectedFcn(item, []);
+            tc.verifyEqual(roi.Center, old, "nothing moves");
+            tc.verifyEqual(strip(string(app.DatasetStatus.Text)), "No disk found here");
+        end
     end
 
     methods
+        function mask = pixelsBetween(tc, radii)
+            % inner <= r < outer from the pixel centres (radii on ring edges: rounding decides nothing)
+            c = tc.App.core.center;
+            [x, y] = ndgrid(1:tc.DET(1), 1:tc.DET(2));
+            step = tc.App.core.common_parameters.annular_edges(2);
+            ring = floor(hypot(x - c(1), y - c(2))/step);
+            mask = ring >= round(radii(1)/step) & ring < round(radii(2)/step);
+        end
+
         function verifyRealMatchesMask(tc, mask)
             expected = reshape(double(mask(:)).'*double(gather(tc.App.core.data)), tc.SCAN);
             tc.verifyEqual(double(tc.App.core.images.Real), expected, "RelTol", 1e-4);
