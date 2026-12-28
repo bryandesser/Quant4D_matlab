@@ -1425,7 +1425,6 @@ classdef Quant4D < matlab.apps.App
                 [eps(), app.core.common_parameters.max_radius])
 
             radiusLimits = [0 app.core.common_parameters.max_radius];
-            app.AnnularRadiusRange.Limits = radiusLimits;
             app.VirtualApertureR.Limits = radiusLimits;
 
             % Update UI values
@@ -1460,6 +1459,11 @@ classdef Quant4D < matlab.apps.App
                 width = app.AnnularStep.Value/max(app.mradPx.Value, eps);
             end
             app.AnnularStep.Value = app.mradPx.Value * quant4d.internal.fitRingStep(width, radius, app.mradPx.Value);
+
+            % whole rings, up to one that takes in the farthest corner
+            ring_edges = quant4d.internal.ringEdges(app.AnnularStep.Value/app.mradPx.Value, ...
+                app.core.common_parameters.max_radius);
+            app.AnnularRadiusRange.Limits = ring_edges([1 end]);
 
             % Update ROI
             set(app.core.annotations.TransBeam,"Center",trans_beam_center,'Radius',radius)
@@ -7734,12 +7738,15 @@ classdef Quant4D < matlab.apps.App
                 scale = app.core.diff_scale;
                 pixelStep = app.AnnularStep.Value/app.mradPx.Value;
                 slider = app.AnnularRadiusRange;
-                radii = clip(quant4d.internal.roundEven(slider.Value/pixelStep)*pixelStep, 0, slider.Limits(2));
+                ring_edges = quant4d.internal.ringEdges(pixelStep, app.core.common_parameters.max_radius);
+                radii = quant4d.internal.snapRadii(slider.Value, ring_edges);
+                slider.Limits = [0 max(ring_edges(end), slider.Limits(2))];     % the new radii fit
+                slider.Value = radii;
+                slider.Limits = ring_edges([1 end]);
                 set([app.InnerAnnularRadiusSpinner app.OuterAnnularRadiusSpinner], ...
                     "ValueDisplayFormat", "%.2f " + app.core.SettingsApp.detector_coordinate_unit())
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     "Limits", slider.Limits*scale, "Step", pixelStep*scale)
-                slider.Value = radii;
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     {"Value"}, num2cell(radii(:)*scale))
             end
@@ -7789,11 +7796,10 @@ classdef Quant4D < matlab.apps.App
                     % Skip calculations of new BF/DF `app.images.Real` if
                     % annular radii are not changed
                     if is_different_to_previous(app,'AnnR',radii) || is_static_event(app, event)
-                        % The Python annular detector includes both selected ring indices.
+                        % rings with inner <= r < outer: the detector ends at the circles drawn
                         edges = app.core.common_parameters.annular_edges;
-                        rings = quant4d.internal.roundEven(radii/edges(2)) + 1;
-                        rings = clip(rings, 1, numel(edges)-1);
-                        k = rings(1):rings(2);
+                        limits = quant4d.internal.snapRadii(radii, edges);
+                        k = quant4d.binRange(edges, limits(1), limits(2));
                         index = app.core.masks.annular_index;
                         mask_ann = reshape(index >= k(1) & index <= k(end), app.core.dataset_parameters.n_pixels);
                         app.core.images.DiffractionMask = mask_ann;
@@ -7828,7 +7834,7 @@ classdef Quant4D < matlab.apps.App
                     maximum = slider.Limits(2);
                     scale = app.core.diff_scale;
                     pixelStep = app.AnnularStep.Value/app.mradPx.Value;
-                    snap = @(value) clip(quant4d.internal.roundEven(value/pixelStep)*pixelStep, 0, maximum);
+                    ring_edges = quant4d.internal.ringEdges(pixelStep, app.core.common_parameters.max_radius);
                     thumb = 0;
 
                     switch source
@@ -7838,33 +7844,31 @@ classdef Quant4D < matlab.apps.App
                                 previous = event.PreviousValue;
                             end
                             [~, thumb] = max(abs(event.Value - previous));
-                            radii = snap(event.Value);
+                            radii = event.Value;
                         case {app.core.annotations.inner_annulus, app.InnerAnnularRadiusSpinner}
                             thumb = 1;
                         case {app.core.annotations.outer_annulus, app.OuterAnnularRadiusSpinner}
                             thumb = 2;
-                        otherwise
-                            app.core.common_parameters.detector_width = diff(radii);
                     end
 
                     if thumb ~= 0 && source ~= slider
                         if ismember(source, [app.InnerAnnularRadiusSpinner, app.OuterAnnularRadiusSpinner])
-                            radii(thumb) = snap(event.Value/scale);
+                            radii(thumb) = event.Value/scale;
                         else
-                            radii(thumb) = snap(event.CurrentRadius);
+                            radii(thumb) = event.CurrentRadius;
                         end
                     end
 
-                    if thumb ~= 0
-                        if app.AnnularRadiusLink.Value
-                            width = min(app.core.common_parameters.detector_width, maximum);
-                            inner = clip(radii(thumb) - (thumb - 1)*width, 0, maximum - width);
-                            radii = inner + [0 width];
-                        elseif thumb == 1
-                            radii(1) = min(radii(1), radii(2));
-                        else
-                            radii(2) = max(radii(1), radii(2));
-                        end
+                    if thumb ~= 0 && app.AnnularRadiusLink.Value
+                        width = min(app.core.common_parameters.detector_width, maximum);
+                        moved = quant4d.internal.roundEven(radii(thumb)/pixelStep)*pixelStep;
+                        inner = clip(moved - (thumb - 1)*width, 0, maximum - width);
+                        radii = inner + [0 width];
+                    end
+                    % whole rings, at least one: the radius being moved stops at the other one
+                    radii = quant4d.internal.snapRadii(radii, ring_edges, thumb);
+                    if thumb == 0
+                        app.core.common_parameters.detector_width = diff(radii);
                     end
 
                     set([app.core.annotations.inner_annulus; app.core.annotations.outer_annulus], ...
@@ -8173,7 +8177,9 @@ classdef Quant4D < matlab.apps.App
                 function [CoMX,CoMY] = integrate_CoM()
                     % CoM / DPC images in mrad; see quant4d.centerOfMass, quant4d.dpcCoM
                     n = app.core.dataset_parameters;
-                    pitch = app.core.common_parameters.annular_edges(2);
+                    edges = app.core.common_parameters.annular_edges;
+                    pitch = edges(2);
+                    limits = quant4d.internal.snapRadii([inner_radius outer_radius], edges);
                     key = {app.core.dataRevision, transmitted_beam_center, n.n_frames, pitch, ...
                         dmod, inner_radius, outer_radius};
                     if dmod == "DPC"
@@ -8184,9 +8190,7 @@ classdef Quant4D < matlab.apps.App
                         if dmod == "CoM"
                             cached = app.core.images.annular_images;
                             if isfield(cached, "x")
-                                limits = quant4d.internal.roundEven([inner_radius outer_radius]/pitch) + 1;
-                                limits = clip(limits, 1, size(cached.intensity,2));
-                                k = limits(1):limits(2);
+                                k = quant4d.binRange(edges, limits(1), limits(2));
                                 power = max(sum(cached.intensity(:, k), 2, "double"), ...
                                     double(eps("single")), "includemissing");
                                 x = reshape(sum(cached.x(:, k), 2, "double")./power, n.n_frames);
@@ -8198,7 +8202,6 @@ classdef Quant4D < matlab.apps.App
                         else
                             % The displayed detector rotation denotes the first wedge edge.
                             wedgeCenter = detector_rotation + 180/app.NSeg.Value;
-                            limits = quant4d.internal.roundEven([inner_radius outer_radius]/pitch)*pitch;
                             masks = quant4d.segmentMasks(n.n_pixels, transmitted_beam_center, ...
                                 app.NSeg.Value, app.NRung.Value, limits(1), limits(2), wedgeCenter);
                             masks = masks & reshape(app.core.masks.annular, 1, []);
