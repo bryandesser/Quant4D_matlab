@@ -148,6 +148,26 @@ selected mask geometry. Not all options are available at all times.
   centre or wedge apex off the transmitted beam; right-click the point to reset
   it to the beam centre. Press the button again to lock the axis where it is.
 
+**Snap to Disk**: right-click the outline of a Circle, or of either draggable
+aperture of a Grid, to centre it on the diffraction disk under it, to a fraction
+of a pixel. The disk can be orders of magnitude weaker than the transmitted beam
+and unevenly bright; dead pixels are ignored. The aperture keeps its radius. The
+disk's radius is expected to be within about 25% of the transmitted beam's (so
+align the beam first), and its centre within one beam radius of the aperture's.
+The status line of the main window says how far it moved; if no disk is found,
+nothing moves.
+
+**Fit Lattice**: right-click the outline of either draggable aperture of a Grid to
+fit the grid to all the diffraction disks that can be seen. Put the two apertures
+roughly (within about one beam radius) on two disks first, and align the beam. Weak
+disks are looked for where the others predict them; absent disks do no harm. The
+status line gives the two spacings and the angle between them. The grid's origin
+stays on its centre axis, and the status line says how far from it the disks' own
+centre is; while the axis point is shown (|centreAxis|), it moves there too. The
+apertures keep their radius. If no lattice is found, nothing moves. It works best
+when the disks do not overlap: with overlapping disks (a highly convergent beam) it
+may find no lattice.
+
 Mask maths
 **********
 The |math| button adds a mask defined by a formula of the other masks. The

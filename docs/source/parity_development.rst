@@ -32,11 +32,13 @@ multi-frame choices. Weights are applied before selected-frame maximum
 and sample standard deviation. Empty selections and single-frame
 standard deviation give zero.
 
-Ring membership is ``floor(distance / pitch)``. The detector with radii
-``[ri, ro]`` (in rings) sums the rings ``ri`` to ``ro - 1``, so it ends at the
-drawn outer circle, and ``ro > ri`` always. ``quant4d.binRange`` is the one place
-with this rule; annular, CoM and DPC detectors use the same pixels. DPC
-computes wedge weights before applying scan flip and rotation. CoM normalizes with the Python float32 epsilon floor, producing
+Annular imaging, CoM and DPC use the pixels with inner radius <= distance
+< outer radius. Ring membership is ``floor(distance / pitch)``: the ring
+that starts at the outer radius is not selected, and the radii are at
+least one ring apart; ``quant4d.binRange`` is the one place with this rule.
+(Python up to 1.5.0 also selected that ring for annular imaging and CoM.)
+DPC computes wedge weights before applying scan flip and rotation. CoM
+normalizes with the Python float32 epsilon floor, producing
 zero vectors for zero counts. CoM components are measured in detector
 pixels. iCoM is integrated on the mirrored scan (twice the size along each
 axis) after subtracting the background chosen (a plane by default). dCoM is the

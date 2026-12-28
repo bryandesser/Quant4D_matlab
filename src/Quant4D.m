@@ -385,7 +385,7 @@ classdef Quant4D < matlab.apps.App
                 step = 10*step;
             end
             table.Data(cell(1), cell(2)) = table.Data(cell(1), cell(2)) - scrollCount*step;
-            mock_UI_callbacks(app, table)
+            custom_detector_callbacks(app, struct("Source", table, "EventName", "CellEdit", "Indices", cell(1:2)))
             stepped = true;
         end
 
@@ -768,6 +768,11 @@ classdef Quant4D < matlab.apps.App
                     roi.RotationAngle = mod(ra, 360);
                 case "poly"
                     if which == "vertices"
+                        if ~all(isfinite(n.Vertices.Data), "all")
+                            show_status(app, "Not changed: a number is needed here")
+                            refresh_real_roi_numbers(app)       % puts the old numbers back
+                            return
+                        end
                         roi.Position = n.Vertices.Data/step + offset;
                     else
                         roi.Position = g.vertices + (center - g.center);
@@ -841,9 +846,7 @@ classdef Quant4D < matlab.apps.App
             setappdata(fig, "Quant4DSettled", true)
             target = fig.Position;
             inset = window_top_inset(app, fig);
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
-                "TimerFcn", @(~, ~) settle(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.4, @settle)
 
             function settle()
                 try
@@ -853,6 +856,8 @@ classdef Quant4D < matlab.apps.App
                     if fig.Visible ~= "on" || app.startingUp
                         % try again when it is shown; place_windows_after_startup sees to the startup
                         rmappdata(fig, "Quant4DSettled")
+                    elseif quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @settle)
                     elseif only_drawn_low(app, fig, target)
                         % the frame's top where it was meant to be, its height now known
                         target(2) = target(2) + inset - window_top_inset(app, fig);
@@ -861,6 +866,18 @@ classdef Quant4D < matlab.apps.App
                 catch
                 end
             end
+        end
+
+        function place_later(~, delay, place)
+            % Run `place` from a timer in `delay` seconds, to put windows in place once they are drawn.
+            % `place` moves and draws windows, so it must not run in the middle of the app's own code,
+            % where it can start a draw inside another and hang MATLAB: it checks
+            % quant4d.internal.interruptsApp and calls place_later again until the app is idle.
+            % (The timer is deleted from its StopFcn: deleting it from its own TimerFcn warned "You are
+            % deleting one or more running timer objects", feedback 2026-12-23)
+            t = timer("Name", "Quant4D place windows", "StartDelay", delay, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(~, ~) place(), "StopFcn", @(src, ~) delete(src));
+            start(t)
         end
 
         function area = window_work_area(app, fig)
@@ -993,6 +1010,7 @@ classdef Quant4D < matlab.apps.App
                 % add listeners to main virtual aperture annotation
                 app.core.annotations.VrAp(1).UserData.Move = addlistener(app.core.annotations.VrAp(1), "ROIMoved", @app.move_virtual_aperture);
                 addlistener(app.core.annotations.VrAp(1), "MovingROI", @app.move_virtual_aperture);
+                add_snap_menu(app, app.core.annotations.VrAp(1), @() snap_virtual_aperture(app))
             
                 % Mirror line/point annotations
                 app.core.annotations.VrApMirL = drawline(app.core.image_axes.Diffraction, ...
@@ -1018,6 +1036,41 @@ classdef Quant4D < matlab.apps.App
                 app.core.annotations.VrApMirP.UserData.Move = addlistener(app.core.annotations.VrApMirP, "ROIMoved", @app.move_virtual_aperture);
                 addlistener(app.core.annotations.VrApMirP, "MovingROI", @app.move_virtual_aperture);
             end
+
+        function add_snap_menu(app, roi, snap)
+            % "Snap to Disk" on the right-click menu of an aperture, custom or virtual; it calls `snap`
+            if isempty(roi.ContextMenu)
+                roi.ContextMenu = uicontextmenu(app.core.figures.Diffraction);
+            end
+            uimenu(roi.ContextMenu, "Text", "Snap to Disk", "Tag", "SnapToDisk", ...
+                   "Separator", "on", ...
+                   "Tooltip", "Centre the aperture on the diffraction disk under it (its radius stays)", ...
+                   "MenuSelectedFcn", @(~, ~) snap());
+        end
+
+        function fit = fit_disk_at(app, point)
+            % The diffraction disk under `point` (quant4d.fitDisk). The fit starts from the transmitted
+            % beam's radius, which every disk shares. The status line says how far away the disk is,
+            % or that there is none (fit.found is false).
+            fit = quant4d.fitDisk(quant4d.internal.gather(app.core.images.Diffraction).', point, app.TransBeamR.Value);
+            if fit.found
+                show_status(app, sprintf("Snapped to disk: moved %.1f px, disk radius %.1f px", ...
+                    hypot(fit.center(1) - point(1), fit.center(2) - point(2)), fit.radius))
+            else
+                show_status(app, "No disk found here")
+            end
+        end
+
+        function snap_virtual_aperture(app)
+            % Snap to Disk in Virtual Aperture mode: the draggable aperture is centred on the disk
+            % under it and keeps its radius; its symmetry and mirror copies follow, as in a drag
+            roi = app.core.annotations.VrAp(1);
+            fit = fit_disk_at(app, roi.Center);
+            if fit.found
+                roi.Center = fit.center;
+                move_virtual_aperture(app, roi, struct("Source", roi, "EventName", "ROIMoved"))
+            end
+        end
 
         function move_virtual_aperture(app, source, event)
             % Live update function for virtual aperture annotations
@@ -1829,6 +1882,73 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function previous = rejected_entry(app, event, value)
+            % A number typed into a table: empty when it is one, else the value to put back, and the
+            % status line says why. (A comma is refused: MATLAB reads ",7" as 7 and "1,5" as 15.)
+            previous = [];
+            typed = "";
+            if isprop(event, "EditData") || isfield(event, "EditData")
+                typed = strip(string(event.EditData));
+            end
+            if isfinite(value) && ~any(contains(typed, ","))
+                return
+            end
+            previous = 1;
+            if isprop(event, "PreviousData") || isfield(event, "PreviousData")
+                previous = double(event.PreviousData);
+            end
+            if isscalar(typed) && strlength(typed) > 0
+                show_status(app, "Not changed: “" + typed + "” is not a number")
+            else
+                show_status(app, "Not changed: a number is needed here")
+            end
+        end
+
+        function clear_not_changed(app)
+            % An entry was accepted: take back the word that an earlier one was not
+            if startsWith(string(app.DatasetStatus.Text), "  Not changed: ")
+                refresh_dataset_status(app)
+            end
+        end
+
+        function show_status(app, text)
+            % Say TEXT in the status line for a few seconds, instead of the dataset summary
+            % (Python: statusBar.showMessage)
+            old = app.DatasetStatus.UserData;
+            if isa(old, "timer") && isvalid(old)
+                stop(old)                           % its StopFcn deletes it
+            end
+            app.DatasetStatus.Text = "  " + text;
+            t = timer("Name", "Quant4D status", "StartDelay", 8, "ExecutionMode", "singleShot", ...
+                "TimerFcn", @(~, ~) quant4d.internal.callIfValid(app, @(a) clear_status(a, text)), ...
+                "StopFcn", @(src, ~) delete(src));
+            app.DatasetStatus.UserData = t;
+            start(t)
+        end
+
+        function clear_status(app, text)
+            % Back to the dataset summary, unless something else was said since
+            if string(app.DatasetStatus.Text) == "  " + text
+                refresh_dataset_status(app)
+            end
+        end
+
+        function refresh_dataset_status(app)
+            if ~isempty(app.core.data)
+                d = app.core.dataset_parameters;
+                device = "CPU";
+                if d.gpu > 0
+                    device = string(app.core.sys_constants.gpu(d.gpu).name);
+                end
+                app.DatasetStatus.Text = sprintf("  %s%s: %d × %d scan, %d × %d px, %s", ...
+                    d.file_name, d.file_extension, d.n_frames, d.n_pixels, device);
+                app.DatasetStatus.Tooltip = d.file_path;
+            else
+                app.DatasetStatus.Text = "";
+                app.DatasetStatus.Tooltip = "";
+            end
+        end
+
         function update_parity_menus(app)
             hasData = ~isempty(app.core.data);
             previewing = string(app.Mode.Value) == "Preview";
@@ -1895,19 +2015,7 @@ classdef Quant4D < matlab.apps.App
             app.EmptyDatasetGrid.Visible = empty;
             app.ModePanel.Visible = ~empty;
             app.EmptyDatasetImport.Enable = ready;
-            if hasData
-                d = app.core.dataset_parameters;
-                device = "CPU";
-                if d.gpu > 0
-                    device = string(app.core.sys_constants.gpu(d.gpu).name);
-                end
-                app.DatasetStatus.Text = sprintf("  %s%s: %d × %d scan, %d × %d px, %s", ...
-                    d.file_name, d.file_extension, d.n_frames, d.n_pixels, device);
-                app.DatasetStatus.Tooltip = d.file_path;
-            else
-                app.DatasetStatus.Text = "";
-                app.DatasetStatus.Tooltip = "";
-            end
+            refresh_dataset_status(app)
         end
 
         function ids = mode_image_ids(app)
@@ -2292,6 +2400,7 @@ classdef Quant4D < matlab.apps.App
             app.core.ExportApp.ExportFilename.Value = app.core.dataset_parameters.file_name + "_export";
 
             % Start file reading here
+            quant4d.internal.trace("import: read the file")
             try
                 err = read_file(app, event);
             catch ME
@@ -2327,6 +2436,7 @@ classdef Quant4D < matlab.apps.App
             end
 
             % Prepare imported data
+            quant4d.internal.trace("import: prepare the data")
             if app.core.dataset_parameters.keep_parameters
                 % Enter alignment mode
                 app.Mode.Value = "Alignment";
@@ -2343,6 +2453,7 @@ classdef Quant4D < matlab.apps.App
 
             end
 
+            quant4d.internal.trace("import: update the windows")
             update_import_prompt(app, true)
 
             % Calibration of the loaded data in Settings > Windows
@@ -2351,6 +2462,7 @@ classdef Quant4D < matlab.apps.App
             refresh_scale_bars(app)
 
             import_finished(app)
+            quant4d.internal.trace("import: finished")
         end
 
         function err = read_file(app, event)
@@ -3737,9 +3849,11 @@ classdef Quant4D < matlab.apps.App
 
         function pick_beam(app, click)
             % Alignment mode: a double-click on the diffraction pattern makes the disk
-            % under it the transmitted beam (refitted to the detected circle nearest
-            % the click); with no disk detected there, the beam centre goes to the
-            % click and keeps its radius. As the Python version.
+            % under it the transmitted beam: the disk there is fitted (quant4d.fitDisk, which also
+            % finds weak and uneven disks), starting from the current beam radius and, in case that
+            % is far off, from the detected circle around the click; failing that, the detected
+            % circle nearest the click is taken; with none there either, the beam centre goes to
+            % the click and keeps its radius. As the Python version.
             n = app.core.dataset_parameters.n_pixels;
             pattern = app.core.images.Diffraction*(-1)^app.core.SettingsApp.DispColorMapInvert.Value;
             r_range = [1, max(2, ceil(min(n)/4))];
@@ -3755,17 +3869,38 @@ classdef Quant4D < matlab.apps.App
                 radii = zeros(0, 1);
             end
             centers = fliplr(centers);          % imfindcircles on the X x Y array: [y x]
-
             k = quant4d.pickDisk(centers, radii, click);
-            if k
-                xy = centers(k, :);
-                app.TransBeamR.Value = min(max(radii(k), app.TransBeamR.Limits(1)), app.TransBeamR.Limits(2));
-            else
-                xy = click;
+
+            stored = quant4d.internal.gather(app.core.images.Diffraction).';     % as stored, never inverted
+            fit = struct("found", false);
+            if app.TransBeamR.Value > 1
+                fit = quant4d.fitDisk(stored, click, app.TransBeamR.Value, Adapt=true);
             end
-            app.TransBeamX.Value = min(max(xy(1), app.TransBeamX.Limits(1)), app.TransBeamX.Limits(2));
-            app.TransBeamY.Value = min(max(xy(2), app.TransBeamY.Limits(1)), app.TransBeamY.Limits(2));
-            transmitted_beam_callbacks(app, struct("Source", "", "EventName", ""));
+            if k && norm(centers(k, :) - click) <= radii(k)
+                % with a beam radius far too small the fit settles on a detail inside the disk: a
+                % clearly better fit that confirms the detected circle wins
+                other = quant4d.fitDisk(stored, centers(k, :), radii(k));
+                slack = max(1, 0.1*radii(k));
+                if other.found && other.coverage >= 0.9 && abs(other.radius - radii(k)) <= slack && ...
+                        norm(other.center - centers(k, :)) <= slack && ...
+                        (~fit.found || other.score > 1.5*fit.score)
+                    fit = other;
+                end
+            end
+            if fit.found
+                set_beam(fit.center, fit.radius)
+            elseif k
+                set_beam(centers(k, :), radii(k))
+            else
+                set_beam(click, app.TransBeamR.Value)
+            end
+
+            function set_beam(xy, r)
+                app.TransBeamR.Value = min(max(r, app.TransBeamR.Limits(1)), app.TransBeamR.Limits(2));
+                app.TransBeamX.Value = min(max(xy(1), app.TransBeamX.Limits(1)), app.TransBeamX.Limits(2));
+                app.TransBeamY.Value = min(max(xy(2), app.TransBeamY.Limits(1)), app.TransBeamY.Limits(2));
+                transmitted_beam_callbacks(app, struct("Source", "", "EventName", ""));
+            end
         end
 
         function add_equal_sides_menu(app, roi)
@@ -3902,15 +4037,16 @@ classdef Quant4D < matlab.apps.App
             align_settings_with_main(app)
             % and again once the window is drawn: before that its frame (and so the inset) is not
             % measured right, and it opened a title bar too low (feedback 2026-12-22, 2026-12-23)
-            % (deleted from its StopFcn: deleting it from its own TimerFcn warned "You are deleting
-            % one or more running timer objects", feedback 2026-12-23)
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.4, "ExecutionMode", "singleShot", ...
-                "TimerFcn", @(~, ~) realign(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.4, @realign)
 
             function realign()
                 try
-                    if isvalid(app) && isvalid(fig) && fig.Visible == "on"
+                    if ~isvalid(app) || ~isvalid(fig) || fig.Visible ~= "on"
+                        return
+                    end
+                    if quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @realign)
+                    else
                         align_settings_with_main(app)
                     end
                 catch
@@ -4059,14 +4195,16 @@ classdef Quant4D < matlab.apps.App
             % measured before they were drawn could open a menu bar low, a different one each time
             % (feedback 2026-12-23). Twice, as a slow start draws them late; not once the user has
             % moved one.
-            t = timer("Name", "Quant4D place windows", "StartDelay", 0.5, "ExecutionMode", "fixedSpacing", "Period", 1.5, ...
-                "TasksToExecute", 2, "BusyMode", "drop", ...
-                "TimerFcn", @(~, ~) rearrange(), "StopFcn", @(src, ~) delete(src));
-            start(t)
+            place_later(app, 0.5, @rearrange)
+            place_later(app, 2, @rearrange)
 
             function rearrange()
                 try
                     if ~isvalid(app)
+                        return
+                    end
+                    if quant4d.internal.interruptsApp()
+                        place_later(app, 0.5, @rearrange)
                         return
                     end
                     placed = app.core.tmp_variables.window_positions;
@@ -7106,6 +7244,14 @@ classdef Quant4D < matlab.apps.App
                 case app.RealROIAngle
                     apply_real_roi_numbers(app, "angle")
                 case app.RealROIVertices
+                    clear_not_changed(app)
+                    if isprop(event, "Indices") || isfield(event, "Indices")
+                        typed_value = app.RealROIVertices.Data(event.Indices(1), event.Indices(2));
+                        if ~isempty(rejected_entry(app, event, typed_value))
+                            refresh_real_roi_numbers(app)       % puts the old numbers back
+                            return
+                        end
+                    end
                     apply_real_roi_numbers(app, "vertices")
             end
         end
@@ -7748,12 +7894,13 @@ classdef Quant4D < matlab.apps.App
                     radii(2) = edges(end);
                 end
                 radii = quant4d.internal.snapRadii(radii, edges);
+                slider.Limits = [0 max(edges(end), slider.Limits(2))];     % the new radii fit
+                slider.Value = radii;
                 slider.Limits = [0 edges(end)];
                 set([app.InnerAnnularRadiusSpinner app.OuterAnnularRadiusSpinner], ...
                     "ValueDisplayFormat", "%.2f " + app.core.SettingsApp.detector_coordinate_unit())
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     "Limits", slider.Limits*scale, "Step", pixelStep*scale)
-                slider.Value = radii;
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
                     {"Value"}, num2cell(radii(:)*scale))
             end
@@ -7806,6 +7953,7 @@ classdef Quant4D < matlab.apps.App
                     % Skip calculations of new BF/DF `app.images.Real` if
                     % annular radii are not changed
                     if is_different_to_previous(app,'AnnR',radii) || is_static_event(app, event)
+                        % rings with inner <= r < outer: the detector ends at the circles drawn
                         k = quant4d.binRange(app.core.common_parameters.annular_edges, radii(1), radii(2));
                         index = app.core.masks.annular_index;
                         mask_ann = reshape(index >= k(1) & index <= k(end), app.core.dataset_parameters.n_pixels);
@@ -7842,7 +7990,6 @@ classdef Quant4D < matlab.apps.App
                     maximum = edges(end);
                     scale = app.core.diff_scale;
                     pixelStep = edges(2);
-                    snap = @(value) clip(quant4d.internal.roundEven(value/pixelStep)*pixelStep, 0, maximum);
                     thumb = 0;
 
                     switch source
@@ -7852,31 +7999,31 @@ classdef Quant4D < matlab.apps.App
                                 previous = event.PreviousValue;
                             end
                             [~, thumb] = max(abs(event.Value - previous));
-                            radii = snap(event.Value);
+                            radii = event.Value;
                         case {app.core.annotations.inner_annulus, app.InnerAnnularRadiusSpinner}
                             thumb = 1;
                         case {app.core.annotations.outer_annulus, app.OuterAnnularRadiusSpinner}
                             thumb = 2;
-                        otherwise
-                            app.core.common_parameters.detector_width = diff(radii);
                     end
 
                     if thumb ~= 0 && source ~= slider
                         if ismember(source, [app.InnerAnnularRadiusSpinner, app.OuterAnnularRadiusSpinner])
-                            radii(thumb) = snap(event.Value/scale);
+                            radii(thumb) = event.Value/scale;
                         else
-                            radii(thumb) = snap(event.CurrentRadius);
+                            radii(thumb) = event.CurrentRadius;
                         end
                     end
 
-                    if thumb ~= 0
-                        if app.AnnularRadiusLink.Value
-                            width = min(max(app.core.common_parameters.detector_width, pixelStep), maximum);
-                            inner = clip(radii(thumb) - (thumb - 1)*width, 0, maximum - width);
-                            radii = inner + [0 width];
-                        else
-                            radii = quant4d.internal.snapRadii(radii, edges, thumb);     % at least one ring apart
-                        end
+                    if thumb ~= 0 && app.AnnularRadiusLink.Value
+                        width = min(max(app.core.common_parameters.detector_width, pixelStep), maximum);
+                        moved = quant4d.internal.roundEven(radii(thumb)/pixelStep)*pixelStep;
+                        inner = clip(moved - (thumb - 1)*width, 0, maximum - width);
+                        radii = inner + [0 width];
+                    end
+                    % whole rings, at least one: the radius being moved stops at the other one
+                    radii = quant4d.internal.snapRadii(radii, edges, thumb);
+                    if thumb == 0
+                        app.core.common_parameters.detector_width = diff(radii);
                     end
 
                     set([app.core.annotations.inner_annulus; app.core.annotations.outer_annulus], ...
@@ -8405,6 +8552,14 @@ classdef Quant4D < matlab.apps.App
                 case app.CustomDetectorTable % Main table
                     % Update Enable/Show states of all ROI groups
                     if event.EventName == "CellEdit"
+                        if (isprop(event, "Indices") || isfield(event, "Indices")) && event.Indices(2) == 6
+                            weight_row = event.Indices(1);             % the weight
+                            clear_not_changed(app)
+                            old_weight = rejected_entry(app, event, app.CustomDetectorTable.Data.Weight(weight_row));
+                            if ~isempty(old_weight)
+                                app.CustomDetectorTable.Data.Weight(weight_row) = old_weight;
+                            end
+                        end
                         update_enable_show_ROI()
                     end
                     
@@ -8626,8 +8781,8 @@ classdef Quant4D < matlab.apps.App
                     % Open color selection palette
                     color = uisetcolor(ROI{1}.UserData.Color);
                     
-                    % If color unchanged
-                    if isequal(color, ROI{1}.UserData.Color)
+                    % If canceled (gives 0 or the old color) or unchanged
+                    if numel(color) ~= 3 || isequal(color, ROI{1}.UserData.Color)
                         return;
                     end
                     ROI{1}.UserData.Color = color;
@@ -8746,6 +8901,42 @@ classdef Quant4D < matlab.apps.App
                     % Detail Table (may be polar/relative/mrad)
                     details_table = app.CustomDetectorDetailsTable.Data;
 
+                    % An entry that makes no sense is put back; the status line says why
+                    edited_cell = [1 1];
+                    if isprop(event, "Indices") || isfield(event, "Indices")
+                        edited_cell = event.Indices;
+                    end
+                    edited_value = details_table(edited_cell(1), edited_cell(2));
+                    edited_radii = details_table(:, 3:end)/app.core.diff_scale;       % none for a wedge or polygon
+                    edit_refused = ~isempty(rejected_entry(app, event, edited_value));
+                    if ~edit_refused
+                        refusal = "";
+                        if ~(app.core.diff_scale > 0)
+                            refusal = "the diffraction scale is 0: set the mrad per pixel first";
+                        elseif ~all(isfinite(details_table), "all")
+                            refusal = "a number is needed here";
+                        elseif any(edited_radii < 0, "all")
+                            refusal = "a radius cannot be negative";
+                        elseif any(edited_radii > 1e6, "all") || ...
+                                any(abs(details_table(:, 1)) > 1e6*app.core.diff_scale) || ...
+                                (app.DetectorCoordinateSystem.Value == "Cartesian" && ...
+                                 any(abs(details_table(:, 2)) > 1e6*app.core.diff_scale))
+                            refusal = "that is too far from the pattern";
+                        elseif startsWith(sel.Type, "Grid") && edited_cell(2) == 3 && ...      % (only one typed now)
+                                edited_value/app.core.diff_scale > norm(double(app.core.dataset_parameters.n_pixels))
+                            refusal = "the apertures of a grid cannot be larger than the pattern";
+                        end
+                        edit_refused = refusal ~= "";
+                        if edit_refused
+                            show_status(app, "Not changed: " + refusal)
+                        end
+                    end
+                    if edit_refused
+                        move_custom_ROI(ROI{1}, event);         % fills the table from the mask again
+                        return
+                    end
+                    clear_not_changed(app)
+
                     if app.DetectorCoordinateSystem.Value == "Cartesian"
                         p = details_table(:, 1:2)/app.core.diff_scale + app.core.center_rel;
                     else
@@ -8758,8 +8949,8 @@ classdef Quant4D < matlab.apps.App
                             r = details_table(1, 3);
                             % If edited the 2nd R ([2 3] in table) then use
                             % that, instead of the default 1st R
-                            if isprop(event, "Indices") && isequal(event.Indices, [2 3])
-                                r = str2double(event.EditData);
+                            if isequal(edited_cell, [2 3])
+                                r = details_table(2, 3);
                             end
                             
                             ROI{1}.Center = p(1, :);
@@ -8775,7 +8966,7 @@ classdef Quant4D < matlab.apps.App
                             % If edited the 2nd X or Y ([2 1] or [2 2] in
                             % table), then use that value, instead of the
                             % default 1st X/Y
-                            if isprop(event, "Indices") && event.Indices(1) == 2 && any(event.Indices(2) == [1 2])
+                            if edited_cell(1) == 2 && any(edited_cell(2) == [1 2])
                                 color = p(2, :);
                             end
 
@@ -8956,8 +9147,7 @@ classdef Quant4D < matlab.apps.App
                     end
                     user_data = ROI{1}.UserData;
                     if ~replacing
-                        user_data.ID = id;
-                        user_data.Color = color;
+                        user_data.ID = id;              % a copy keeps the color
                         if isfield(user_data, "Move")
                             user_data = rmfield(user_data, "Move");
                         end
@@ -9177,6 +9367,18 @@ classdef Quant4D < matlab.apps.App
                     addlistener(ROI{i},'ROIClicked', @move_custom_ROI);
                     addlistener(ROI{i}, "DeletingROI", @move_custom_ROI);
                 end
+
+                % "Snap to Disk" on the right-click menu of a Circle and of both apertures of a Grid
+                if ismember(string(roi_type), ["Circle" "Grid" "GridNoCenter"])
+                    for i = 1:(1 + (string(roi_type) ~= "Circle"))
+                        add_snap_menu(app, ROI{i}, @() snap_to_disk(id, i))
+                        if string(roi_type) ~= "Circle"
+                            uimenu(ROI{i}.ContextMenu, "Text", "Fit Lattice", "Tag", "FitLattice", ...
+                                   "Tooltip", "Fit the grid to all the diffraction disks that can be seen (place both apertures roughly first)", ...
+                                   "MenuSelectedFcn", @(~, ~) fit_lattice(id));
+                        end
+                    end
+                end
             end
 
             % Function for UI/ROI changes
@@ -9221,6 +9423,55 @@ classdef Quant4D < matlab.apps.App
                     addlistener(pt, "MovingROI", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
                     addlistener(pt, "ROIMoved", @(~, evt) move_axis(id, evt.CurrentPosition, evt.EventName));
                 end
+            end
+
+            % Snap to Disk: centre aperture k of a Circle (1) or Grid (1, 2) on the diffraction disk
+            % under it, keeping its radius. The fit starts from the transmitted beam's radius, which
+            % every disk shares. Nothing moves when no disk is found; the status line says which.
+            function snap_to_disk(id, k)
+                ROI = app.core.annotations.Custom.(id);
+                fit = fit_disk_at(app, ROI{k}.Center);
+                if fit.found
+                    ROI{k}.Center = fit.center;
+                    move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
+                end
+            end
+
+            % Fit Lattice: a Grid's two vectors are fitted to all the diffraction disks that can be seen
+            % (quant4d.fitLattice), starting from its two apertures; their radius stays. The origin moves
+            % with an axis point that is shown; else it stays, and the status line says how far the
+            % disks' own centre is from it. Nothing moves when no lattice is found.
+            function fit_lattice(id)
+                ROI = app.core.annotations.Custom.(id);
+                base = mask_axis(ROI);
+                fig = app.core.figures.Diffraction;
+                old_pointer = fig.Pointer;
+                fig.Pointer = "watch";
+                restore = onCleanup(@() set(fig(isvalid(fig)), "Pointer", old_pointer));
+                drawnow nocallbacks
+                lat = quant4d.fitLattice(quant4d.internal.gather(app.core.images.Diffraction).', base, ...
+                                         ROI{1}.Center, ROI{2}.Center, app.TransBeamR.Value);
+                clear restore
+                if ~lat.found
+                    show_status(app, "No lattice found here")
+                    return
+                end
+                ud = ROI{1}.UserData;
+                if isfield(ud, "AxisFree") && ud.AxisFree
+                    off_text = "";
+                    base = lat.origin;
+                    ud.Axis = base;
+                    ROI{1}.UserData = ud;
+                    set(findobj(app.core.image_axes.Diffraction, "Tag", "Custom " + id + " axis"), "Position", base)
+                else
+                    off_text = sprintf(", centre %.1f px off", norm(lat.origin - base));
+                end
+                ROI{1}.Center = base + lat.a;
+                ROI{2}.Center = base + lat.b;
+                move_custom_ROI(ROI{1}, struct("Source", ROI{1}, "EventName", "ROIMoved"));
+                angle_ab = acosd(max(-1, min(1, dot(lat.a, lat.b)/(norm(lat.a)*norm(lat.b)))));
+                show_status(app, sprintf("Lattice fitted: %.2f and %.2f px, %.1f%s (%d disks%s)", ...
+                    norm(lat.a), norm(lat.b), angle_ab, char(176), size(lat.disks, 1), off_text))
             end
 
             % The axis point was dragged: grids and wedges move with it (keeping their shape), the

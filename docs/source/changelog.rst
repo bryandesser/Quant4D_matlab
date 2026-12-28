@@ -15,11 +15,6 @@ Unreleased
   scan of another size.
 * **MRC files with an extended header** are read from the right position (the extended
   header was taken for data).
-* **Annular, CoM and DPC detectors end at the drawn outer circle**: the ring starting
-  at the outer radius was included too, so a bright field out to α contained a ring of
-  the dark field. The radii stay at least one ring apart, the outermost ring can be
-  selected, and DPC and CoM use the same pixels. **Images and values change slightly**
-  for the same radii.
 * **iCoM/iDPC**: the scan is integrated together with its mirror images, so an image
   whose opposite edges differ is no longer bent, and a background is subtracted from
   CoM X and Y first: **Plane** (default; removes descan), **Mean** or **None**, in the
@@ -47,6 +42,47 @@ Unreleased
 * **Batch**: datasets of the same name in different folders no longer overwrite each
   other's results (``<folder>_<file>``, then a number), and the session file and the
   datasets are never written over.
+
+3.8 (2026-12-28)
+----------------
+
+Matches the Python version 1.6.0.
+
+* **Results change: annular and CoM detectors end at the drawn outer circle.** They also
+  counted the pixels up to one Annular Integration Step beyond it (3.3 to 3.7), so BF,
+  ABF and ADF values were too high, and detectors that share a radius overlapped. To
+  reproduce an earlier image, make the outer radius one step larger. DPC images do not
+  change, but their mask is now shown as it is used. For CoM, set the outer radius
+  slightly larger than the beam. Saved sessions keep their radii, so their annular and
+  CoM values change too.
+* The inner and outer radius stay at least one step apart, and the outermost pixels can
+  be selected.
+* **Freeze while windows open**: MATLAB could stop responding for minutes when a window
+  was put in place while another one was being drawn, for example during an import. A
+  window now waits until Quant4D has finished what it is doing.
+
+3.7 (2026-12-27)
+----------------
+
+Matches the Python version 1.5.0.
+
+* **Snap to Disk**: right-click a custom **Circle**, either draggable aperture of a
+  **Grid**, or the aperture in **Virtual Aperture** mode, to centre it on the
+  diffraction disk under it, even one that is far
+  weaker than the transmitted beam or unevenly bright. Nothing moves if no disk is
+  found.
+* **Fit Lattice**: right-click a draggable aperture of a **Grid** to fit the grid to all
+  the diffraction disks that can be seen, from two roughly placed apertures. The status
+  line gives the two spacings and the angle between them.
+* **Picking the beam**: a double-click on the Alignment page fits the disk that was
+  clicked, so weak disks are found too. The centre can differ slightly from before.
+* **Typing slips in the tables**: something that is not a number (``,7`` for ``.7``,
+  or nothing) typed as a custom mask's coordinate, radius or weight, or as a vertex
+  of a real-space polygon, is put back and the status line says why.
+* **Duplicating a custom mask** keeps its colour.
+* **Closing the mask colour picker** with Esc or Cancel leaves the colour as it is
+  (it raised an error).
+* **Mouse wheel on a grid's second radius**: it changes the radius (it did nothing).
 
 3.6 (2026-12-24)
 ----------------

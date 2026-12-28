@@ -74,6 +74,24 @@ classdef DetectorMathTest < matlab.unittest.TestCase
             end
         end
 
+        function detectorRadiiAreWholeRingsApart(tc)
+            edges = quant4d.internal.ringEdges(1.8, 46);
+            last = edges(end);
+            tc.verifyGreaterThan(last, 46);              % the farthest pixels can be selected
+            snap = @(r, varargin) quant4d.internal.snapRadii(r, edges, varargin{:})/1.8;
+            tc.verifyEqual(snap([3.7 9.1]), [2 5], "AbsTol", 1e-12);
+            tc.verifyEqual(snap([9 9], 1), [4 5], "AbsTol", 1e-12);       % the moved one gives way
+            tc.verifyEqual(snap([9 9], 2), [5 6], "AbsTol", 1e-12);
+            tc.verifyEqual(snap([20 9], 1), [4 5], "AbsTol", 1e-12);
+            tc.verifyEqual(snap([0 0], 1), [0 1], "AbsTol", 1e-12);
+            tc.verifyEqual(snap([last last], 2)*1.8, last - [1.8 0], "AbsTol", 1e-12);
+            tc.verifyEqual(snap([-3 1e3])*1.8, [0 last], "AbsTol", 1e-12);
+            for k = 0:numel(edges)-2                     % and never an empty detector
+                r = quant4d.internal.snapRadii(edges([k k]+1), edges);
+                tc.verifyNumElements(quant4d.binRange(edges, r(1), r(2)), 1);
+            end
+        end
+
         % ---------------- CoM / DPC ----------------
         function centerOfMassOfDeltas(tc)
             P = zeros(24, 16, 2);

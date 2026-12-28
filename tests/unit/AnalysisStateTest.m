@@ -101,7 +101,7 @@ classdef AnalysisStateTest < matlab.unittest.TestCase
             header = struct("data_type", "u2", "offset", 3072);
             imp = struct("data_type", "i2", "offset", 1024);
             tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true), imp);
-            imp.data_type = "f4";                   % recorded by 3.6 and earlier for a file of integers
+            imp.data_type = "f4";                   % recorded by 3.8 and earlier for a file of integers
             tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true).data_type, "u2");
         end
 

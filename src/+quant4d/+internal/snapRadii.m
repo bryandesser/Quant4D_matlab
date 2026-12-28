@@ -1,28 +1,22 @@
-function radii = snapRadii(radii, edges, thumb)
-% Inner and outer detector radii on ring edges, with at least one ring between them: a detector
-% sums the rings from the inner up to, not including, the ring starting at the outer radius
-% (see quant4d.binRange).
+function radii = snapRadii(radii, edges, moved)
+% Inner and outer detector radii at the nearest ring edges, at least one ring apart: a detector is
+% rIn <= r < rOut (quant4d.binRange), so equal radii would select nothing.
 %
 % Parameters:
 %    radii (1x2 double) : inner and outer radius in pixels
 %    edges (double) : ring edges (quant4d.internal.ringEdges)
-%    thumb (int) : the radius being moved, 1 inner or 2 outer; the other one stays. Default 2
+%    moved (int) : the radius being moved, 1 inner or 2 outer (or 0, neither); it stops one
+%        ring from the other
 if nargin < 3
-    thumb = 2;
+    moved = 2;
 end
-n = numel(edges) - 1;
-k = quant4d.internal.roundEven(double(radii)/edges(2));
-k = min(max(k, 0), n);
+last = numel(edges) - 1;
+k = min(max(quant4d.internal.roundEven(double(reshape(radii, 1, 2))/edges(2)), 0), last);
 if k(2) <= k(1)
-    if thumb == 1
-        k(1) = k(2) - 1;
+    if moved == 1
+        k = max(k(2), 1) + [-1 0];
     else
-        k(2) = k(1) + 1;
-    end
-    if k(1) < 0
-        k = [0 1];
-    elseif k(2) > n
-        k = [n-1 n];
+        k = min(k(1), last-1) + [0 1];
     end
 end
 radii = reshape(edges(k + 1), 1, 2);

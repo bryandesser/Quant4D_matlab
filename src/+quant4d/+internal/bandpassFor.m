@@ -30,7 +30,7 @@ newStep = double(step)*angstrom(units);
 if ratio ~= 1 && oldStep > 0 && newStep > 0
     ratio = ratio*newStep/oldStep;
 end
-% the limit that keeps everything, as versions up to 3.6 rounded it
+% the limit that keeps everything, as versions up to 3.8 rounded it
 everything = band(2) >= ceil(old(1)*hypot(floor(old(1)/2)/old(1), floor(old(2)/2)/old(2)));
 band = min(band*ratio, top);
 if everything

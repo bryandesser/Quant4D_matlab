@@ -24,7 +24,7 @@ if isempty(header)
     return
 end
 if own
-    % MATLAB versions up to 3.6 recorded the type of the data in memory, a float, for files of
+    % MATLAB versions up to 3.8 recorded the type of the data in memory, a float, for files of
     % integers: such a type does not replace the header's
     recorded = string(quant4d.internal.getfieldOr(imp, "data_type", ""));
     if any(recorded == ["f4" "f8"]) && any(startsWith(string(header.data_type), ["i" "u"])) ...

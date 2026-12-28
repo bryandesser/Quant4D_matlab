@@ -12,11 +12,15 @@ circular or annular detectors centered on the transmitted beam. The width of the
 detector can be fixed by enabling the |radius_link| icon between the two slider
 bars. This allows the user to change the inner and outer angles simultaneously.
 
-The detector is made of whole rings, one **Annular Integration Step** wide, from the
-inner circle up to the outer circle as they are drawn: the ring that starts at the
-outer radius is outside. A detector from 0 to α and one from α outwards
-therefore share no pixels. The two circles stay at least one ring apart. The CoM and
-DPC modes use the same pixels.
+A pixel is counted when the distance *r* of its center from the beam center is
+*Ri* ≤ *r* < *Ro*: the detector ends at the circles drawn. Two detectors that share a
+radius, such as 0 to α and α to 3α, therefore share no pixels. CoM and DPC use the
+same pixels. The radii are whole **Annular Integration Steps** (below) and at least one
+step apart.
+
+.. note::
+   Versions 3.3 to 3.7 (and 2.1) also counted one step beyond the outer circle for the
+   annular and CoM images. To reproduce such an image, make *Ro* one step larger.
 
 When the user first switches to this mode from the **Alignment** mode, a
 pre-calculation step is performed to improve display speeds upon interaction.
