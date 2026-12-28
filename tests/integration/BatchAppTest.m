@@ -43,7 +43,7 @@ classdef BatchAppTest < q4dtest.AppTestCase
 
         function filesOfOneNameKeepTheirResults(tc)
             % day1/first.bin and day2/first.bin wrote the same files; and the run wrote over its
-            % session when that lay in the output folder under a dataset's name
+            % session when that lay in the output folder under a dataset's name (scans/second.bin)
             out = fullfile(tc.TempDir, "scans");
             session = fullfile(out, "second.q4d.json");
             copyfile(tc.Session, session);
@@ -53,7 +53,7 @@ classdef BatchAppTest < q4dtest.AppTestCase
             copyfile(tc.Files(1), again);
             log = quant4d.batch(session, [tc.Files again], out, Images="Real", App=tc.App);
             tc.verifyEqual(log.status, ["ok"; "ok"; "ok"]);
-            for name = ["scans_first" "second_2" "day2_first"]
+            for name = ["scans_first" "scans_second" "day2_first"]
                 tc.verifyTrue(isfile(fullfile(out, name + "_Real.tif")), name);
                 tc.verifyTrue(isfile(fullfile(out, name + ".q4d.json")), name);
             end

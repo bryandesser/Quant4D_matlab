@@ -61,9 +61,10 @@ classdef PhysicsTest < matlab.unittest.TestCase
         end
 
         function defaultFeatureRangeIsNoFilter(tc, gridSize)
-            % the app's default: smallest feature 1 px, largest = the larger scan size
+            % smallest feature 1 px, largest without limit (as the app's default); a limit of
+            % the scan size does filter: the mirrored scan holds features twice as long
             [~, gx, gy] = PhysicsTest.periodicPotential(gridSize);
-            filtered = quant4d.integrateCoM(gx, gy, quant4d.periodsToBand([1 max(gridSize)]));
+            filtered = quant4d.integrateCoM(gx, gy, quant4d.periodsToBand([1 Inf]));
             tc.verifyEqual(filtered, quant4d.integrateCoM(gx, gy), "AbsTol", 1e-12);
         end
 

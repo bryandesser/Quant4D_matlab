@@ -3,8 +3,9 @@ function band = periodsToBand(periods)
 %
 % Keeps features whose repeat length is between minPx and maxPx scan pixels: maxPx
 % sets the low-frequency cut (slow background, drift) and minPx the high-frequency
-% cut (noise). minPx <= 1 and maxPx >= the larger scan size (or Inf) mean no
-% filtering. The order of the two values does not matter.
+% cut (noise). minPx <= 1 and maxPx = Inf mean no filtering (quant4d.integrateCoM mirrors
+% the scan, so features up to twice as long as the scan are in it). The order of the two
+% values does not matter.
 %
 % Usage::
 %

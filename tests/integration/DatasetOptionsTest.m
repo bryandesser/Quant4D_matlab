@@ -43,18 +43,18 @@ classdef DatasetOptionsTest < q4dtest.AppTestCase
             image = app.core.images.Real;
             q4dtest.dialogs("queue", "quest", "Yes");
             tc.uiPress(app.SwapDiffractionXYMenu);
-            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", single(1e-5));
             tc.verifyDataEquals(permute(data, [2 1 3 4]));
             path = app.save_session(fullfile(tc.TempDir, "swapped"));
 
             app.apply_state(plain);                 % the loaded data are turned back
             tc.verifyDataEquals(data);
-            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", single(1e-5));
 
             tc.importSquare(data);                  % and swapped after a new import
             tc.verifyTrue(app.open_session(path, ask=false));
             tc.verifyDataEquals(permute(data, [2 1 3 4]));
-            tc.verifyEqual(app.core.images.Real, image, "RelTol", 1e-5);
+            tc.verifyEqual(app.core.images.Real, image, "RelTol", single(1e-5));
         end
 
         function customMasksGoWithThePatternsWhateverTheAnswer(tc)
