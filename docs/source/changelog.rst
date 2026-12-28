@@ -15,6 +15,9 @@ Unreleased
   CoM values change too.
 * The inner and outer radius stay at least one step apart, and the outermost pixels can
   be selected.
+* **Freeze while windows open**: MATLAB could stop responding for minutes when a window
+  was put in place while another one was being drawn, for example during an import. A
+  window now waits until Quant4D has finished what it is doing.
 
 3.7 (2026-12-27)
 ----------------

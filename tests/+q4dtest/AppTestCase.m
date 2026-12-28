@@ -87,8 +87,8 @@ classdef AppTestCase < matlab.unittest.TestCase & matlab.uitest.internal.Gesture
             tc.fillImportForm(path, varargin{:});
             quant4d.internal.trace("press Import")
             tc.uiPress(tc.App.core.ImportApp.ImportData);
-            quant4d.internal.trace("Import pressed: drawnow")
-            drawnow
+            quant4d.internal.trace("Import pressed: wait for the windows")
+            tc.waitForWindowPlacement();     % those the import has shown for the first time
             quant4d.internal.trace("import done")
         end
 
