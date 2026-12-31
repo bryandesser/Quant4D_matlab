@@ -19,10 +19,6 @@ classdef Quant4DSettings < matlab.apps.App
         MathFormula                     matlab.ui.control.TextArea
         EvaluateGrid                    matlab.ui.container.GridLayout
         Evaluate                        matlab.ui.control.Button
-        VariablesTab                    matlab.ui.container.Tab
-        VariablesGrid                   matlab.ui.container.GridLayout
-        VariablesTable                  matlab.ui.control.Table
-        VariablesTree                   matlab.ui.container.Tree
         Settings_FigGrid                matlab.ui.container.GridLayout
         SettingsPanel                   matlab.ui.container.Panel
         SettingsGrid                    matlab.ui.container.GridLayout
@@ -136,11 +132,15 @@ classdef Quant4DSettings < matlab.apps.App
         core                            quant4d.Session
         EnabledListener                 event.listener
         VariablesWindow                                                 % uifigure of Debug > Show All Variables
+        VariablesTree                   matlab.ui.container.Tree        % in VariablesWindow (show_variables_window)
+        VariablesTable                  matlab.ui.control.Table         % in VariablesWindow (show_variables_window)
     end
 
     methods (Access = public)
 
-        function set_optional_tab(app, tab, show)
+        function set_math_tab(app, show)
+            % Show the Math tab in the Settings tabs, or keep it in the hidden BlankTabGroup
+            tab = app.MathTab;
             parent = app.BlankTabGroup;
             if show
                 parent = app.SettingsTabGroup;
@@ -152,10 +152,6 @@ classdef Quant4DSettings < matlab.apps.App
                 app.SettingsTabGroup.SelectedTab = app.DisplayTab;
             end
 
-            if tab ~= app.MathTab
-                show_variables_window(app, show)
-                return
-            end
             names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
                 "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
             source = cellfun(@(name) app.(name), names, "UniformOutput", false);
@@ -193,35 +189,11 @@ classdef Quant4DSettings < matlab.apps.App
                     case 'matlab.ui.control.Button'
                         copy = uibutton(owner);
                         attributes = {'Text', 'ButtonPushedFcn'};
-                    case 'matlab.ui.container.Tree'
-                        copy = uitree(owner);
-                        selected = rebuild_nodes(control, copy, control.SelectedNodes);
-                        if ~isempty(selected)
-                            copy.SelectedNodes = selected;
-                        end
-                        attributes = {'SelectionChangedFcn'};
-                    case 'matlab.ui.control.Table'
-                        copy = uitable(owner);
-                        attributes = {'Data', 'RowName', 'ColumnName', 'ColumnWidth'};
                 end
                 set(copy, attributes, get(control, attributes))
                 if isa(owner, "matlab.ui.container.GridLayout")
                     copy.Layout.Row = control.Layout.Row;
                     copy.Layout.Column = control.Layout.Column;
-                end
-            end
-
-            function selected = rebuild_nodes(sourceParent, targetParent, selection)
-                selected = [];
-                for child = reshape(sourceParent.Children, 1, [])
-                    node = uitreenode(targetParent, Text=child.Text, NodeData=child.NodeData, Icon=child.Icon);
-                    if isequal(child, selection)
-                        selected = node;
-                    end
-                    selectedChild = rebuild_nodes(child, node, selection);
-                    if ~isempty(selectedChild)
-                        selected = selectedChild;
-                    end
                 end
             end
         end
@@ -1712,7 +1684,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
-        % Selection changed function: VariablesTree
+        % Selection changed function of VariablesTree (connected in show_variables_window)
         function variable_viewer(app, event)
             % Refresh the visible variable tree and show the selected value.
             % 

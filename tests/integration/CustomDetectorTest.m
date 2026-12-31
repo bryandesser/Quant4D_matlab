@@ -342,7 +342,9 @@ classdef CustomDetectorTest < q4dtest.AppTestCase
             original = app.core.annotations.Custom.A;
             original{1}.UserData.Color = chosen;
             original{1}.Color = chosen;
-            menu = app.custom_detector_duplicate;
+            menu = app.CDDelDuplicateMenu;
+            tc.verifyEqual(menu.Parent, app.CDDelContext)
+            tc.verifyNotEmpty(menu.MenuSelectedFcn)
             app.custom_detector_callbacks(struct("Source", menu, "EventName", "MenuSelected"));
             tc.verifyEqual(string(app.CustomDetectorTable.Data.ID).', ["A" "B"])
             first = app.core.annotations.Custom.A;
