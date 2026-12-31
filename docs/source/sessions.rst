@@ -84,7 +84,7 @@ step back and forth through changes of the calibration, the detector mode and
 its settings, the custom detectors and the real-space ROI, up to 50 steps. A
 change is recorded once it has stayed the same for half a second, so a drag is
 one step. Display settings and window positions are not undone, and the
-history starts again with each dataset.
+history starts again with each dataset and after **Swap Diffraction X/Y**.
 
 Layouts
 -------

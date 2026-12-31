@@ -3,18 +3,11 @@
 Changelog
 =========
 
-Unreleased
-----------
+3.9 (2026-12-31)
+----------------
 
-* **Sessions and batch runs on other files**: a DM3/DM4, HDF5/EMD, MRC or MIB file
-  opened with another file's session keeps the data offset, type, byte order, sizes,
-  voltage and scan step of its own header. Only the choices made in the Import window
-  (axis order, sub-image, partial import, binning, memory) come from the session, and
-  the scan shape where the header gives only the number of frames. Raw files are read
-  as the session says. The iCoM/dCoM bandpass filter keeps its spatial frequencies on a
-  scan of another size.
-* **MRC files with an extended header** are read from the right position (the extended
-  header was taken for data).
+Matches the Python version 1.7.0.
+
 * **Results change: iCoM/iDPC**: the scan is integrated together with its mirror images, so an image
   whose opposite edges differ is no longer bent, and a background is subtracted from
   CoM X and Y first: **Plane** (default; removes descan), **Mean** or **None**, in the
@@ -24,6 +17,20 @@ Unreleased
   the one with bright atoms in iCoM. This assumes a thin, atomically resolved
   specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
   turns it. Scans with fewer than 3 positions along an axis no longer raise an error.
+* **Outer radius at its maximum**: such a detector still reaches the outermost pixels
+  after the beam, the scale or the Annular Integration Step is changed. It kept the old
+  radius, so the outermost pixels could be left out.
+* **Sessions and batch runs on other files**: a DM3/DM4, HDF5/EMD, MRC or MIB file
+  opened with another file's session keeps the data offset, type, byte order, sizes,
+  voltage and scan step of its own header. Only the choices made in the Import window
+  (axis order, sub-image, partial import, binning, memory) come from the session, and
+  the scan shape where the header gives only the number of frames. Raw files are read
+  as the session says, EMPAD files too (the Python version keeps the frame footer and the
+  scan size it finds for an EMPAD file). The iCoM/dCoM bandpass filter keeps its spatial frequencies on a
+  scan of another size.
+* **MRC files with an extended header** are read from the right position (the extended
+  header was taken for data), also when opened from a session or the recent files of an
+  earlier version. Images made from such a file before are wrong.
 * **Integer files**: sessions, recent files and batch runs record the data type of the
   file. They recorded the type in memory (32-bit float), so such files were read
   wrongly or not at all when reopened. For files with a header, sessions saved by
@@ -34,14 +41,20 @@ Unreleased
   the two sizes are exchanged and the data read that way, which corrects sizes entered
   the wrong way round (the patterns were transposed). The patterns of a square detector
   are still transposed, now with all custom masks in every mode, and sessions, batch runs,
-  undo, Swap Dataset and exports follow the swap.
+  Swap Dataset and exports follow the swap. The undo history starts again after it.
   A session saved after such a swap by an earlier version does not say so: align the
   beam and place the detectors again.
-* **Math masks** follow the masks they use, and all custom masks follow the
-  transmitted beam when it is moved.
+* **Math masks** follow the masks they use. When the transmitted beam is moved, all
+  custom masks are made again: mirror images, grids and wedges are laid out from the new
+  beam centre, unless their centre axis was moved. The apertures themselves stay where
+  they were placed.
 * **Batch**: datasets of the same name in different folders no longer overwrite each
   other's results (``<folder>_<file>``, then a number), and the session file and the
   datasets are never written over.
+* **Scripts**: ``quant4d.integrateCoM`` mirrors the scan by default
+  (``Boundary="periodic"`` gives the earlier result) and subtracts a background only when
+  asked (``Background="plane"``). ``quant4d.binRange`` takes the radii at the nearest ring
+  edges.
 
 3.8 (2026-12-28)
 ----------------

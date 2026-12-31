@@ -6,7 +6,7 @@ Installation
 MATLAB Requirements
 -------------------
 
-`Quant4D` 3.3 requires MATLAB R2026b or later. Install the following
+`Quant4D` 3.3 and later require MATLAB R2026b or later. Install the following
 MATLAB toolboxes.
 
 #. Image Processing
