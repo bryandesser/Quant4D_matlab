@@ -99,10 +99,14 @@ classdef AnalysisStateTest < matlab.unittest.TestCase
 
         function theSessionsOwnFileGetsEverythingBack(tc)
             header = struct("data_type", "u2", "offset", 3072);
-            imp = struct("data_type", "i2", "offset", 1024);
+            imp = struct("data_type", "i2", "offset", 512);
             tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true), imp);
             imp.data_type = "f4";                   % recorded by 3.8 and earlier for a file of integers
             tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true).data_type, "u2");
+            imp.offset = 1024;                      % recorded by 3.8 and earlier for every MRC file
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true).offset, 3072);
+            header.offset = 1024;                   % no extended header
+            tc.verifyEqual(quant4d.internal.sessionImport(imp, header, true).offset, 1024);
         end
 
         function mathMasksAreEvaluatedInOrder(tc)
