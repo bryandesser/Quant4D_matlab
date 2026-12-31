@@ -15,12 +15,12 @@ Unreleased
   scan of another size.
 * **MRC files with an extended header** are read from the right position (the extended
   header was taken for data).
-* **iCoM/iDPC**: the scan is integrated together with its mirror images, so an image
+* **Results change: iCoM/iDPC**: the scan is integrated together with its mirror images, so an image
   whose opposite edges differ is no longer bent, and a background is subtracted from
   CoM X and Y first: **Plane** (default; removes descan), **Mean** or **None**, in the
   Scanning Direction panel. CoM and dCoM images are of the field as measured. The
   choice is kept in sessions (``icom_background``).
-* **Auto scan direction** ignores descan, and of the two directions 180° apart takes
+* **Results change: Auto scan direction** ignores descan, and of the two directions 180° apart takes
   the one with bright atoms in iCoM. This assumes a thin, atomically resolved
   specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
   turns it. Scans with fewer than 3 positions along an axis no longer raise an error.
