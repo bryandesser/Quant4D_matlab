@@ -69,7 +69,7 @@ html_context = {
     "display_github": True,
     "github_user": "bryandesser",
     "github_repo": "Quant4D_matlab",
-    "github_version": "master",
+    "github_version": "main",
     "conf_py_path": "/docs/source/",
     "edit_on_github_text": "View on GitHub"
 }

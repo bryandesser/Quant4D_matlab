@@ -6,11 +6,11 @@ Python parity development
 Revisions
 ---------
 
-The implementation branch starts at MATLAB master
+The implementation branch starts at MATLAB main
 ``a4bd01f2783962a14f7d3f2802884389c557c627``. The plan's MATLAB reference
 ``b84b404e7a6267d15f8acf70c0f96f53e2713288`` resolves locally and has
-diverged from master. It contains separate SVG icon and test changes.
-The branch uses master's PNG icons and paired App Designer files.
+diverged from main. It contains separate SVG icon and test changes.
+The branch uses main's PNG icons and paired App Designer files.
 Python 1.1.0 at ``2da8796aad1de616646722c20ba459b4a17fa12f`` is the
 scientific comparison revision.
 
