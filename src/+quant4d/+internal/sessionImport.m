@@ -31,6 +31,11 @@ if own
             && header.data_type ~= "unknown"
         out.data_type = header.data_type;
     end
+    % They also recorded offset 1024 for every MRC file; where the file has an extended header,
+    % the data start after it
+    if isequal(double(quant4d.internal.getfieldOr(imp, "offset", 0)), 1024) && header.offset > 1024
+        out.offset = header.offset;
+    end
     return
 end
 for name = ["data_type" "byte_order" "offset" "frame_header" "frame_footer"]
