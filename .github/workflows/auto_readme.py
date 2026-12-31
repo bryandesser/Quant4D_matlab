@@ -42,8 +42,6 @@ def main():
         "(https://github.com/bryandesser/Quant4D_matlab/actions/workflows/matlab-tests.yml)"
         " [![codecov](https://codecov.io/gh/bryandesser/Quant4D_matlab/graph/badge.svg)]"
         "(https://codecov.io/gh/bryandesser/Quant4D_matlab)"
-        " [![GitHub Pages](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml/badge.svg)]"
-        "(https://github.com/bryandesser/Quant4D_matlab/actions/workflows/gh-pages.yml)"
         " [![Automatic push actions](https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml/badge.svg)]"
         "(https://github.com/bryandesser/Quant4D_matlab/actions/workflows/push_actions.yml)",
         overview,
