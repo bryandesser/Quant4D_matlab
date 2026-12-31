@@ -19,10 +19,6 @@ classdef Quant4DSettings < matlab.apps.App
         MathFormula                     matlab.ui.control.TextArea
         EvaluateGrid                    matlab.ui.container.GridLayout
         Evaluate                        matlab.ui.control.Button
-        VariablesTab                    matlab.ui.container.Tab
-        VariablesGrid                   matlab.ui.container.GridLayout
-        VariablesTable                  matlab.ui.control.Table
-        VariablesTree                   matlab.ui.container.Tree
         Settings_FigGrid                matlab.ui.container.GridLayout
         SettingsPanel                   matlab.ui.container.Panel
         SettingsGrid                    matlab.ui.container.GridLayout
@@ -136,11 +132,15 @@ classdef Quant4DSettings < matlab.apps.App
         core                            quant4d.Session
         EnabledListener                 event.listener
         VariablesWindow                                                 % uifigure of Debug > Show All Variables
+        VariablesTree                   matlab.ui.container.Tree        % in VariablesWindow (show_variables_window)
+        VariablesTable                  matlab.ui.control.Table         % in VariablesWindow (show_variables_window)
     end
 
     methods (Access = public)
 
-        function set_optional_tab(app, tab, show)
+        function set_math_tab(app, show)
+            % Show the Math tab in the Settings tabs, or keep it in the hidden BlankTabGroup
+            tab = app.MathTab;
             parent = app.BlankTabGroup;
             if show
                 parent = app.SettingsTabGroup;
@@ -152,10 +152,6 @@ classdef Quant4DSettings < matlab.apps.App
                 app.SettingsTabGroup.SelectedTab = app.DisplayTab;
             end
 
-            if tab ~= app.MathTab
-                show_variables_window(app, show)
-                return
-            end
             names = {"MathTab", "MathGrid", "MathExampleGrid", "MathExample", "MathHelpIcon", ...
                 "FormulaLabel", "MathFormula", "EvaluateGrid", "Evaluate"};
             source = cellfun(@(name) app.(name), names, "UniformOutput", false);
@@ -193,35 +189,11 @@ classdef Quant4DSettings < matlab.apps.App
                     case 'matlab.ui.control.Button'
                         copy = uibutton(owner);
                         attributes = {'Text', 'ButtonPushedFcn'};
-                    case 'matlab.ui.container.Tree'
-                        copy = uitree(owner);
-                        selected = rebuild_nodes(control, copy, control.SelectedNodes);
-                        if ~isempty(selected)
-                            copy.SelectedNodes = selected;
-                        end
-                        attributes = {'SelectionChangedFcn'};
-                    case 'matlab.ui.control.Table'
-                        copy = uitable(owner);
-                        attributes = {'Data', 'RowName', 'ColumnName', 'ColumnWidth'};
                 end
                 set(copy, attributes, get(control, attributes))
                 if isa(owner, "matlab.ui.container.GridLayout")
                     copy.Layout.Row = control.Layout.Row;
                     copy.Layout.Column = control.Layout.Column;
-                end
-            end
-
-            function selected = rebuild_nodes(sourceParent, targetParent, selection)
-                selected = [];
-                for child = reshape(sourceParent.Children, 1, [])
-                    node = uitreenode(targetParent, Text=child.Text, NodeData=child.NodeData, Icon=child.Icon);
-                    if isequal(child, selection)
-                        selected = node;
-                    end
-                    selectedChild = rebuild_nodes(child, node, selection);
-                    if ~isempty(selectedChild)
-                        selected = selectedChild;
-                    end
                 end
             end
         end
@@ -827,6 +799,109 @@ classdef Quant4DSettings < matlab.apps.App
                         event.Source == app.core.MainApp.Mode;
         end
 
+        function kept = swap_xy(app, event, ask)
+            % File > Dataset Operations > Swap Diffraction X/Y or Swap Real-space X/Y.
+            %
+            % A square detector's patterns are transposed, and its alignment, detectors and masks
+            % with them; Alignment mode asks whether the transmitted beam is still right. For
+            % other detectors the two sizes are exchanged and the data read that way, for sizes
+            % entered the wrong way round, and the beam is aligned again. As the Python version.
+            %
+            % Parameters:
+            %    app (Quant4DSettings)
+            %    event : its Source is the menu entry
+            %    ask (bool) : ask about the beam; false keeps the analysis (default true)
+            %
+            % Returns:
+            %    kept (bool) : the analysis was kept
+
+            if nargin < 3
+                ask = true;
+            end
+            kept = false;
+            keep = [];
+            main = app.core.MainApp;
+            main.pause_undo(true)                   % no snapshot half way through
+            cleanup = onCleanup(@() main.pause_undo(false)); %#ok<NASGU>
+            d = app.core.dataset_parameters;
+            if event.Source == main.SwapRealspaceXYMenu
+                % Delete all Real-space ROIs;
+                delete(findobj(app.core.ui_groups.real_axes, "Tag",'Real-space ROI'));
+                app.core.common_parameters.transmitted_beam_init = true;
+                n = [prod(d.n_pixels) d.n_frames];
+                app.core.data = reshape(permute(reshape(app.core.data, n), [1 3 2]), n(1), []);
+                for f = ["n_frames" "n_frames_total" "frames_start"]
+                    app.core.dataset_parameters.(f) = fliplr(d.(f));
+                end
+            else
+                note = "";
+                if diff(d.n_pixels) == 0
+                    keep = main.capture_state(["calibration" "annular" "virtual" "custom" "mode"]);
+                    keep = quant4d.internal.transposeDiffractionState(keep);
+                    % (only what the band-pass needs: the detector would turn the data back)
+                    keep.dataset = struct("import", struct("scan", reshape(double(d.n_frames), 1, [])));
+                    formulas = main.axis_formulas(keep.custom.masks);
+                    if ~isempty(formulas)
+                        note = newline + newline + "The formula of mask " + strjoin(formulas, ", ") + ...
+                            " uses positions along the axes and was not changed: check it.";
+                    end
+                end
+                swap_diffraction_data(app)
+            end
+
+            % Re-prepare the imported data (Alignment, as after an import)
+            app.core.ImportApp.import_callbacks(event)
+            app.DatasetInfo.Value = main.get_import_info();
+            if isempty(keep)
+                return
+            end
+
+            fresh = main.capture_state("calibration");
+            main.apply_state(keep, "calibration")          % the beam where it went
+            kept = ~ask || startsWith(string(main.notification_dialog("quest", ...
+                "The diffraction axes were swapped. Is the beam alignment still valid?" + note, ...
+                "Swap Diffraction X/Y", ["Yes", "No. Align Again"])), "Yes");
+            if ~kept
+                main.apply_state(fresh, "calibration")     % as after an import
+            end
+            if ~isempty(keep.custom.masks)
+                % the masks go with the patterns whatever the answer and the mode in use; they
+                % are made in Custom mode
+                custom = keep;
+                custom.mode = quant4d.internal.stateNames("mode", "toJson", "Custom");
+                for k = 1:numel(custom.custom.masks)
+                    % a mask from a file is made again from its (transposed) image
+                    custom.custom.masks{k}.loaded_mask = custom.custom.masks{k}.file_mask;
+                end
+                main.apply_state(custom, ["custom" "mode"])
+            end
+            if kept
+                % back to the mode with the detectors swapped too
+                main.apply_state(keep, ["annular" "virtual" "mode"])
+            else
+                fresh.mode = quant4d.internal.stateNames("mode", "toJson", "Alignment");
+                main.apply_state(fresh, "mode")
+            end
+        end
+
+        function swap_diffraction_data(app)
+            % Swap the diffraction axes of the loaded data and of what describes them. The patterns
+            % of a square detector are transposed (dataset_parameters.transposed); for others the
+            % data stay as they are, read with the two sizes exchanged.
+            d = app.core.dataset_parameters;
+            if diff(d.n_pixels) == 0
+                n = d.n_pixels;
+                app.core.data = reshape(permute(reshape(app.core.data, n(1), n(2), []), [2 1 3]), prod(n), []);
+                d.transposed = ~quant4d.internal.getfieldOr(d, "transposed", false);
+            end
+            for f = ["n_pixels" "n_pixels_total" "pixels_start"]
+                d.(f) = fliplr(d.(f));
+            end
+            if isfield(d, "calibration") && ~isempty(d.calibration) && ~isempty(d.calibration.beam_xy)
+                d.calibration.beam_xy = fliplr(d.calibration.beam_xy);
+            end
+            app.core.dataset_parameters = d;
+        end
     end
 
 
@@ -1399,57 +1474,7 @@ classdef Quant4DSettings < matlab.apps.App
                     end
 
                 case {app.core.MainApp.SwapDiffractionXYMenu app.core.MainApp.SwapRealspaceXYMenu}
-                    % Diffraction or real-space
-                    main = app.core.MainApp;
-                    keep = [];
-                    if event.Source == main.SwapDiffractionXYMenu
-                        unit = "pixels";
-                        % a square detector: the alignment and masks can follow, transposed
-                        % (feedback 2026-12-22); a non-square one is aligned again
-                        if diff(app.core.dataset_parameters.n_pixels) == 0
-                            keep = quant4d.internal.transposeDiffractionState( ...
-                                main.capture_state(["calibration" "annular" "virtual" "custom" "mode"]));
-                        end
-                    else
-                        % Delete all Real-space ROIs;
-                        unit = "frames";
-                        delete(findobj(app.core.ui_groups.real_axes, "Tag",'Real-space ROI'));
-                        app.core.common_parameters.transmitted_beam_init = true;
-                    end
-
-                    % Swap X/Y dimensions
-                    n = [app.core.dataset_parameters.n_pixels, app.core.dataset_parameters.n_frames];
-                    if unit == "pixels"
-                        order = [2 1 3 4];
-                    else
-                        order = [1 2 4 3];
-                    end
-                    
-                    app.core.data = reshape(permute(reshape(app.core.data, n), order), prod(n(order(1:2))), []);
-                    
-                    for f = "n_" + unit + ["", "_total"]
-                        app.core.dataset_parameters.(f) = fliplr(app.core.dataset_parameters.(f));
-                    end
-                    
-                    app.core.dataset_parameters.(unit + "_start") = fliplr(app.core.dataset_parameters.(unit + "_start"));
-                    
-                    % Re-prepare the imported data (Alignment, as after an import)
-                    app.core.ImportApp.import_callbacks(event)
-                    app.DatasetInfo.Value = app.core.MainApp.get_import_info();
-
-                    if ~isempty(keep)
-                        fresh = main.capture_state("calibration");
-                        main.apply_state(keep, "calibration")          % the beam where it went
-                        answer = main.notification_dialog("quest", ...
-                            "The diffraction axes were swapped. Is the beam alignment still valid?", ...
-                            "Swap Diffraction X/Y", ["Yes", "No. Align Again"]);
-                        if startsWith(string(answer), "Yes")
-                            % back to the mode with the detectors and masks swapped too
-                            main.apply_state(keep, ["annular" "virtual" "custom" "mode"])
-                        else
-                            main.apply_state(fresh, "calibration")     % in Alignment, as after an import
-                        end
-                    end
+                    swap_xy(app, event)
 
                 case app.core.MainApp.PreviewButton
                     % Check data NaN/Inf, without asking to sway byte-order
@@ -1659,7 +1684,7 @@ classdef Quant4DSettings < matlab.apps.App
             end
         end
 
-        % Selection changed function: VariablesTree
+        % Selection changed function of VariablesTree (connected in show_variables_window)
         function variable_viewer(app, event)
             % Refresh the visible variable tree and show the selected value.
             % 

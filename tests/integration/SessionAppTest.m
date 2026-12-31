@@ -71,6 +71,21 @@ classdef SessionAppTest < q4dtest.AppTestCase
             tc.verifyFalse(isfield(tc.App.core.tmp_variables, "after_import"));
         end
 
+        function sessionOfAFileOfIntegers(tc)
+            % the type of the data in memory ("f4") was recorded, and the file then read as that
+            data = uint16(round(1000*q4dtest.makeDataset()/max(q4dtest.makeDataset(), [], "all")));
+            file = q4dtest.writeRaw(fullfile(tc.TempDir, "integers.bin"), data, Precision="uint16");
+            tc.importFile(file, DataType="16-bit Unsigned");
+            tc.verifyClass(gather(tc.App.core.data), "single");
+            state = tc.App.capture_state("mode");
+            tc.verifyEqual(state.dataset.import.data_type, "u2");
+            path = tc.App.save_session(fullfile(tc.TempDir, "integers"));
+            tc.importSynthetic();
+            tc.verifyTrue(tc.App.open_session(path, ask=false));
+            drawnow
+            tc.verifyDataEquals(double(data));
+        end
+
         function notASessionIsRefused(tc)
             p = fullfile(tc.TempDir, "x.q4d.json");
             fid = fopen(p, "w"); fprintf(fid, '{"hello": 1}'); fclose(fid);

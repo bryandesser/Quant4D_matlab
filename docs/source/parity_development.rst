@@ -35,13 +35,17 @@ standard deviation give zero.
 Annular imaging, CoM and DPC use the pixels with inner radius <= distance
 < outer radius. Ring membership is ``floor(distance / pitch)``: the ring
 that starts at the outer radius is not selected, and the radii are at
-least one ring apart. (Python up to 1.5.0 also selected that ring for
-annular imaging and CoM.) DPC computes wedge weights before applying scan
-flip and rotation. CoM normalizes with the Python float32 epsilon floor, producing
+least one ring apart; ``quant4d.binRange`` is the one place with this rule.
+(Python up to 1.5.0 also selected that ring for annular imaging and CoM.)
+DPC computes wedge weights before applying scan flip and rotation. CoM
+normalizes with the Python float32 epsilon floor, producing
 zero vectors for zero counts. CoM components are measured in detector
-pixels. dCoM uses finite differences. On a singleton scan axis the
-pinned Python derivative cannot compute dCoM. MATLAB leaves that image
-empty and preserves the independently defined iCoM result.
+pixels. iCoM is integrated on the mirrored scan (twice the size along each
+axis) after subtracting the background chosen (a plane by default). dCoM is the
+Fourier derivative of the field as measured, with the scan taken as periodic: the
+mirrored form was less accurate at the edges, so dCoM is not exactly the Laplacian
+of iCoM. The 180 degrees that the curl leaves open are chosen by the skewness of the
+divergence (threshold 0.3), the same in both versions.
 
 The existing real and diffraction scale models, calibration controls,
 and cycles-per-scan-width bandpass are shared with the tools.

@@ -33,6 +33,19 @@ classdef AnalysisStateAppTest < q4dtest.AppTestCase
             tc.verifySize(tc.App.core.images.Real, tc.SCAN);
         end
 
+        function iCoMBackgroundRoundTrip(tc)
+            tc.chooseMode("Center of Mass");
+            tc.uiChoose(tc.App.icom_background, "Mean");
+            s = tc.App.capture_state();
+            tc.verifyEqual(s.annular.icom_background, "mean");
+            tc.uiChoose(tc.App.icom_background, "None");
+            tc.App.apply_state(s);
+            tc.verifyEqual(string(tc.App.icom_background.Value), "mean");
+            s.annular = rmfield(s.annular, "icom_background");         % an older session
+            tc.App.apply_state(s);
+            tc.verifyEqual(string(tc.App.icom_background.Value), "plane");
+        end
+
         function jsonRoundTripThroughTheApp(tc)
             tc.chooseMode("Virtual Aperture");
             s = tc.App.capture_state();

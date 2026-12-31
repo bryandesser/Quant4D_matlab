@@ -11,7 +11,7 @@ buildfile.m                     buildtool tasks: check, testUnit, test, testGPU
 .github/workflows/matlab-tests.yml
 src/+quant4d/                   file readers and numerical functions: readRaw, readHDF5,
                                 radialBins/binRange, centerOfMass, segmentMasks/Centroids,
-                                dpcCoM, integrateCoM, minimizeCurl, guessScanShape, ...
+                                dpcCoM, integrateCoM, removeBackground, minimizeCurl, guessScanShape, ...
 src/+quant4d/+internal/         helpers for those (not API)
 tests/
 ├── +q4dtest/                   shared helpers  (≈ conftest.py)

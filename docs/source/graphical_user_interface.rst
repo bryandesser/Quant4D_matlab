@@ -262,7 +262,11 @@ The options of the former **Misc** tab moved to where they are used:
   are in **File > Dataset Operations**. They swap big endian <-> little endian
   or the x,y axes of the loaded data in memory, in case they were selected
   incorrectly on import, without importing the data again. Swapping the axes is
-  most useful for non-square datasets and CoM/DPC.
+  most useful for non-square datasets and CoM/DPC. **Swap Diffraction X/Y**
+  exchanges the two sizes of a detector that is not square and reads the data
+  that way, for sizes entered the wrong way round; the beam is then aligned
+  again. The patterns of a square detector are transposed, with the beam and
+  the detectors, and a question asks whether the alignment is still right.
 * **Detector coordinate options** (polar or Cartesian; relative to the
   transmitted beam or absolute; pixel or angular units) are on the
   **Custom Detectors** page.

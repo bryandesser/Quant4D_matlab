@@ -269,13 +269,15 @@ classdef Quant4D < matlab.apps.App
         EnableallUIsMenu                matlab.ui.container.Menu
         CDDelContext                    matlab.ui.container.ContextMenu
         CDDelResetMenu                  matlab.ui.container.Menu
+        CDDelDuplicateMenu              matlab.ui.container.Menu
     end
 
     % Shared state and the registry of the other apps (see `quant4d.Session`)
     properties (Access = public)
         core                            quant4d.Session
-        custom_detector_duplicate                                      % Menu item for copying the selected mask
         diffraction_dropdown                                            % matlab.ui.control.DropDown : how patterns are combined (sum, mean, ...); created on the Diffraction window in create_other_windows()
+        scan_sign_label                                                 % matlab.ui.control.Label : how sure the scan direction's 180 degrees are (setup_com_controls)
+        icom_background                                                 % matlab.ui.control.DropDown : background subtracted from the CoM field for iCoM (setup_com_controls)
         roi_numbers struct = struct()                                   % the real-space ROI's number fields, Edit button and flap (setup_real_roi_numbers)
         recent_menu                                                     % matlab.ui.container.Menu : File > Open Recent (refresh_recent_menu)
         shortcuts_window                                                % matlab.ui.Figure : Help > Keyboard Shortcuts (show_shortcuts)
@@ -447,6 +449,43 @@ classdef Quant4D < matlab.apps.App
             refresh_real_roi_numbers(app)
         end
 
+
+        function setup_com_controls(app)
+            % Rows below the scan direction (CoM and DPC): the 180-degree turn beside Auto with a
+            % note on the sign, and the background subtracted for iCoM
+            grid = app.ScanDirectionGrid;
+            grid.RowHeight = {24, 24, 24};
+            app.scan_sign_label = uilabel(grid, "Text", "", "Tag", "ScanSign", "HorizontalAlignment", "right");
+            app.scan_sign_label.Layout.Row = 2;
+            app.scan_sign_label.Layout.Column = [1 4];
+            turn = uibutton(grid, "Text", "+180°", "Tag", "ScanTurn", ...
+                "Tooltip", "Turn the scan direction by 180°: inverts iCoM and dCoM. The curl cannot tell the two " + ...
+                "apart; Auto takes the one with bright atoms in iCoM, which assumes a thin, atomically resolved specimen", ...
+                "ButtonPushedFcn", @(~,~) turn_scan_direction(app));
+            turn.Layout.Row = 2;
+            turn.Layout.Column = [5 6];
+            tip = "Subtracted from CoM X and Y for iCoM only: a plane removes the descan, which " + ...
+                "otherwise swamps iCoM. The CoM and dCoM images are not changed";
+            label = uilabel(grid, "Text", "iCoM background", "Tag", "ICoMBackgroundLabel", ...
+                "HorizontalAlignment", "right", "Tooltip", tip);
+            label.Layout.Row = 3;
+            label.Layout.Column = [1 3];
+            app.icom_background = uidropdown(grid, "Items", {'Plane', 'Mean', 'None'}, ...
+                "ItemsData", {'plane', 'mean', 'none'}, "Value", 'plane', "Tag", "ICoMBackground", ...
+                "Tooltip", tip, "ValueChangedFcn", @(~,~) mock_UI_callbacks(app, app.UpdateImages));
+            app.icom_background.Layout.Row = 3;
+            app.icom_background.Layout.Column = [4 6];
+        end
+
+        function turn_scan_direction(app)
+            % The scan direction turned by 180 degrees (the +180° button)
+            direction = mod(app.ScanDirectionSlider.Value + 360, 360) - 180;
+            set([app.ScanDirectionSlider app.ScanDirectionSpinner], "Value", direction)
+            app.core.common_parameters.scan_direction_initialized = true;
+            annular_detector_callbacks(app, struct("Source", app.ScanDirectionSlider, ...
+                "EventName", "ValueChanged", "Value", direction))
+            mock_UI_callbacks(app, app.core.SettingsApp.ShowDiffractionAxes)
+        end
 
         function open_scan_step(app)
             % The scan step field: Settings (shown if closed) > Windows > Real-space, the field focused
@@ -1458,12 +1497,14 @@ classdef Quant4D < matlab.apps.App
             else
                 width = app.AnnularStep.Value/max(app.mradPx.Value, eps);
             end
-            app.AnnularStep.Value = app.mradPx.Value * quant4d.internal.fitRingStep(width, radius, app.mradPx.Value);
-
-            % whole rings, up to one that takes in the farthest corner
-            ring_edges = quant4d.internal.ringEdges(app.AnnularStep.Value/app.mradPx.Value, ...
-                app.core.common_parameters.max_radius);
-            app.AnnularRadiusRange.Limits = ring_edges([1 end]);
+            width = quant4d.internal.fitRingStep(width, radius, app.mradPx.Value);
+            app.AnnularStep.Value = app.mradPx.Value * width;
+            edges = quant4d.internal.ringEdges(width, app.core.common_parameters.max_radius);
+            full = app.AnnularRadiusRange.Value(2) >= app.AnnularRadiusRange.Limits(2);
+            app.AnnularRadiusRange.Limits = [0 edges(end)];       % the outermost ring included
+            if full                                               % a detector out to the last ring stays that
+                app.AnnularRadiusRange.Value = [min(app.AnnularRadiusRange.Value(1), width*(numel(edges)-2)) edges(end)];
+            end
 
             % Update ROI
             set(app.core.annotations.TransBeam,"Center",trans_beam_center,'Radius',radius)
@@ -1555,6 +1596,8 @@ classdef Quant4D < matlab.apps.App
                 v = meta.(k);
                 if isstring(v)
                     v = char(v);
+                elseif islogical(v)
+                    v = uint8(v);               % (h5writeatt does not take logical values)
                 end
                 h5writeatt(file, "/metadata", k, v);
             end
@@ -1575,6 +1618,7 @@ classdef Quant4D < matlab.apps.App
                 "detector_start_xy", pixels_start - 1, ...
                 "detector_count_xy", n_pixels, ...
                 "detector_binning", pixels_dist, ...
+                "detector_xy_swapped", logical(quant4d.internal.getfieldOr(d, "transposed", false)), ...
                 "scan_step", d.scan_step * frames_dist, ...
                 "scan_step_units", d.scan_units, ...
                 "accelerating_voltage_kV", d.kV);
@@ -1664,7 +1708,7 @@ classdef Quant4D < matlab.apps.App
         function kmax = bandpass_max(app)
             % The corner of the scan's Fourier transform, in Fourier pixels
             n = app.core.dataset_parameters.n_frames;
-            kmax = max(1, ceil(n(1) * hypot(floor(n(1)/2)/n(1), floor(n(2)/2)/n(2))));
+            kmax = max(1, ceil(double(n(1)) * hypot(0.5, 0.5)));         % half a cycle per pixel along x and y
         end
 
         function line = describe_scan_step(app)
@@ -2252,6 +2296,11 @@ classdef Quant4D < matlab.apps.App
             params = app.core.dataset_parameters;
             previous_params = app.core.tmp_variables.prev_D;
 
+            swapped = "";
+            if quant4d.internal.getfieldOr(params, "transposed", false)
+                swapped = ", X and Y swapped";
+            end
+
             % create a notes string with important info
             notes = "File: " + replace(params.file_path, "\", "\\");
 
@@ -2266,7 +2315,7 @@ classdef Quant4D < matlab.apps.App
                     + "Byte Order: " + app.core.sys_constants.endian_text.(params.byte_orer) + "\n"...
                     + "Data Type: " + params.data_type + "\n"...
                     + "Byte Size: " + app.core.byte_size.(params.data_type) + " bytes\n" ...
-                    + sprintf("Diffraction size (X×Y): %d×%d\n",params.n_pixels) ...
+                    + sprintf("Diffraction size (X×Y): %d×%d",params.n_pixels) + swapped + "\n" ...
                     + sprintf("Real-spaces size (X×Y): %d×%d\n",params.n_frames) ...
                     + "Scan step: " + describe_scan_step(app) + "\n" ...
                     + "Accelerating voltage: " + params.kV + " kV\n\n" ...
@@ -2378,6 +2427,14 @@ classdef Quant4D < matlab.apps.App
 
             debug_toc(app, event, "", debug_time)
 
+            % Swap Dataset: the detectors kept are for swapped diffraction axes
+            if quant4d.internal.getfieldOr(app.core.dataset_parameters, "transpose_import", false)
+                app.core.dataset_parameters = rmfield(app.core.dataset_parameters, "transpose_import");
+                if diff(app.core.dataset_parameters.n_pixels) == 0
+                    app.core.SettingsApp.swap_diffraction_data()
+                end
+            end
+
             % Prepare imported data
             quant4d.internal.trace("import: prepare the data")
             if app.core.dataset_parameters.keep_parameters
@@ -2437,6 +2494,9 @@ classdef Quant4D < matlab.apps.App
             n_pixels = app.core.dataset_parameters.n_pixels;
             frames_start = app.core.dataset_parameters.frames_start;
             n_frames = app.core.dataset_parameters.n_frames;
+
+            % the type in the file; data_type and byte_size follow the data in memory
+            app.core.dataset_parameters.file_data_type = dtype;
 
             % convert to single/double if int/uint
             dtype1 = dtype;
@@ -2571,6 +2631,7 @@ classdef Quant4D < matlab.apps.App
             % Reset alignments
             app.core.common_parameters.scan_direction_initialized = false;
             app.core.common_parameters.com_radius_init = false;
+            app.scan_sign_label.Text = "";
 
             % Prepare to enter alignment mode
             app.Mode.Value = "Alignment";
@@ -4244,9 +4305,6 @@ classdef Quant4D < matlab.apps.App
             vertical_center = (screen_bottom+screen_top)/2;
 
             app.CustomDetectorTable.ContextMenu = app.CDDelContext;
-            app.custom_detector_duplicate = uimenu(app.CDDelContext, ...
-                Text="Duplicate Selected Mask", Tag="DuplicateCustomDetector", ...
-                MenuSelectedFcn=@app.custom_detector_callbacks);
 
             % Create other UI Windows
             % The Settings, Import and Save/Export apps were created in `startup_function()`; show their windows with the others
@@ -4420,6 +4478,7 @@ classdef Quant4D < matlab.apps.App
             setup_window_buttons(app)
             setup_state_buttons(app)
             setup_real_roi_numbers(app)
+            setup_com_controls(app)
             apply_main_theme(app, string(getpref("Quant4D", "Theme", "auto")))
             debug_toc(app, [], "", debug_time)
 
@@ -5512,7 +5571,8 @@ classdef Quant4D < matlab.apps.App
             if ~isempty(opts.dataset)
                 target = opts.dataset;
             end
-            if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target)
+            if ~isempty(app.core.data) && same_file(string(app.core.dataset_parameters.file_path), target) && ...
+                    quant4d.internal.sameDataset(target, ds)
                 % the same file: applied now if imported the same way (size, parts, sub-image);
                 % another import of it is imported again with the session's settings
                 loaded = capture_dataset_state(app);
@@ -5531,12 +5591,7 @@ classdef Quant4D < matlab.apps.App
             % import it with the session's settings, then apply the session (import_finished)
             mock_UI_callbacks(app, app.ShowImportWindow)
             imp = app.core.ImportApp;
-            imp.ImportFilePath.Value = char(target);
-            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
-                                          "EventName", "ValueChanged"))
-            if isfield(ds, "import") && isstruct(ds.import)
-                imp.apply_import_settings(ds.import)
-            end
+            state = imp.select_for_session(target, state);
             job = @(a) apply_session_now(a, state, path);
             jobs = {};
             if isfield(app.core.tmp_variables, "after_import")
@@ -5615,6 +5670,31 @@ classdef Quant4D < matlab.apps.App
         end
 
         %% Undo / redo: snapshots of the calibration, detector, mask and ROI settings
+        function pause_undo(app, value)
+            % Record no undo steps (value = true) while the dataset and its settings are changed
+            if isvalid(app) && ~isempty(app.core) && isvalid(app.core)
+                app.core.tmp_variables.restoring_undo = value;
+            end
+        end
+
+        function ids = axis_formulas(app, masks)
+            % IDs of the Math masks in `masks` (capture_state) that need checking once the
+            % diffraction axes are swapped
+            ids = strings(1, 0);
+            formulas = strings(1, 0);
+            for k = 1:numel(masks)
+                if string(masks{k}.type) == "Math"
+                    ids(end+1) = string(masks{k}.id); %#ok<AGROW>
+                    formulas(end+1) = string(masks{k}.formula); %#ok<AGROW>
+                end
+            end
+            if ~isempty(ids) && isfield(app.core.masks, "Custom") && isstruct(app.core.masks.Custom)
+                ids = quant4d.internal.axisFormulas(ids, formulas, app.core.masks.Custom);
+            else
+                ids = strings(1, 0);
+            end
+        end
+
         function added = record_undo(app)
             % Take a snapshot when the state has settled (the same at two checks in a row, so a
             % drag is one step); called by the undo timer. Returns true when a step was added.
@@ -5762,8 +5842,12 @@ classdef Quant4D < matlab.apps.App
             state = capture_state(app, ["calibration" "mode" "annular" "virtual" "custom" "roi"]);
             ds = quant4d.internal.getfieldOr(state, "dataset", struct());
             dataset = string(jsonencode(struct("path", quant4d.internal.getfieldOr(ds, "path", ""), ...
-                "size_bytes", quant4d.internal.getfieldOr(ds, "size_bytes", []), "mtime", quant4d.internal.getfieldOr(ds, "mtime", []))));
+                "size_bytes", quant4d.internal.getfieldOr(ds, "size_bytes", []), "mtime", quant4d.internal.getfieldOr(ds, "mtime", []), ...
+                "detector", app.core.dataset_parameters.n_pixels, ...      % Swap Diffraction X/Y starts again
+                "transposed", quant4d.internal.getfieldOr(app.core.dataset_parameters, "transposed", false))));
             state = rmfield(state, intersect(fieldnames(state), {'dataset', 'app_version'}));
+            % the bandpass limits count cycles per scan width, which Swap Real X/Y changes
+            state.dataset = struct("import", struct("scan", reshape(double(app.core.dataset_parameters.n_frames), 1, [])));
             text = string(quant4d.internal.stateJson("encode", state));
         end
 
@@ -6050,6 +6134,7 @@ classdef Quant4D < matlab.apps.App
                 opts.OnError (1,1) string {mustBeMember(opts.OnError, ["skip" "stop"])} = "skip"
                 opts.Progress = []
                 opts.Hide (1,1) logical = false
+                opts.Session string = strings(1, 0)        % the session's file: not written over
             end
             formats = replace(lower(erase(opts.Formats, ".")), "tiff", "tif");
             if isempty(formats) || ~all(ismember(formats, ["tif" "png"]))
@@ -6059,6 +6144,7 @@ classdef Quant4D < matlab.apps.App
                 mkdir(out);
             end
             files = reshape(files, 1, []);
+            stems = quant4d.internal.batchNames(files, out, [files, reshape(opts.Session, 1, [])]);
             columns = ["file" "status" "seconds" "beam_x" "beam_y" "outputs" "message"];
             rows = strings(0, numel(columns));
             quiet = app.quiet_dialogs;
@@ -6072,7 +6158,7 @@ classdef Quant4D < matlab.apps.App
                 row = [files(i) "" "" "" "" "" ""];
                 started = tic;
                 try
-                    [outputs, beam] = batch_one(app, state, files(i), out, opts.Images, formats, opts.RefindBeam, opts.Hide);
+                    [outputs, beam] = batch_one(app, state, files(i), fullfile(out, stems(i)), opts.Images, formats, opts.RefindBeam, opts.Hide);
                     row(2) = "ok";
                     row(4:5) = compose("%.3f", beam);
                     row(6) = strjoin(outputs, ";");
@@ -6100,21 +6186,15 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
-        function [outputs, beam] = batch_one(app, state, file, out, images, formats, refind, hide)
-            % One file of run_batch: import, find the beam, apply, save
+        function [outputs, beam] = batch_one(app, state, file, target, images, formats, refind, hide)
+            % One file of run_batch: import, find the beam, apply, save (as <target>_<image>.tif, ...)
             if ~isfile(file)
                 error("Quant4D:batch", "file not found");
             end
             % import with the session's settings, as open_session does
             mock_UI_callbacks(app, app.ShowImportWindow)
             imp = app.core.ImportApp;
-            imp.ImportFilePath.Value = char(file);
-            imp.import_select_file(struct("Source", imp.ImportFilePath, "Value", imp.ImportFilePath.Value, ...
-                                          "EventName", "ValueChanged"))
-            ds = quant4d.internal.getfieldOr(state, "dataset", struct());
-            if isstruct(ds) && isfield(ds, "import") && isstruct(ds.import)
-                imp.apply_import_settings(ds.import)
-            end
+            state = imp.select_for_session(file, state);
             jobs = {};
             if isfield(app.core.tmp_variables, "after_import")
                 jobs = app.core.tmp_variables.after_import;
@@ -6128,6 +6208,7 @@ classdef Quant4D < matlab.apps.App
             if ~app.core.tmp_variables.batch_imported || isempty(app.core.data)
                 error("Quant4D:batch", "the import did not finish (check the session's import settings against this file)");
             end
+            orient_dataset(app, state)          % before the beam is looked for
             if hide
                 hide_windows(app)
             end
@@ -6157,12 +6238,11 @@ classdef Quant4D < matlab.apps.App
             if isempty(ids)
                 error("Quant4D:batch", "no images were computed");
             end
-            [~, stem] = fileparts(file);
             exporter = app.core.ExportApp;
             text = exporter.state_text();
             outputs = strings(1, 0);
             for id = ids
-                base = fullfile(out, stem + "_" + id);
+                base = target + "_" + id;
                 if ismember("tif", formats)
                     t = Tiff(char(base + ".tif"), "w");
                     im = single(app.core.images.(id).');
@@ -6184,7 +6264,7 @@ classdef Quant4D < matlab.apps.App
                     outputs(end+1) = base + ".png"; %#ok<AGROW>
                 end
             end
-            session = fullfile(out, stem + ".q4d.json");
+            session = target + ".q4d.json";
             quant4d.internal.writeSessionFile(session, quant4d.internal.stateJson("encode", capture_state(app)));
             outputs(end+1) = session;
             outputs = arrayfun(@(p) string(regexprep(char(p), '^.*[\\/]', '')), outputs);
@@ -6267,7 +6347,8 @@ classdef Quant4D < matlab.apps.App
                             "rotation_deg", app.DetectorRotationSlider.Value, ...
                             "scan_dir_deg", mod(app.ScanDirectionSlider.Value, 360), ...
                             "scan_y_flip", logical(app.FlipScanDirectionY.Value), ...
-                            "scan_dir_unlocked", logical(app.ScanDirectionLock.Value));
+                            "scan_dir_unlocked", logical(app.ScanDirectionLock.Value), ...
+                            "icom_background", string(app.icom_background.Value));
                     case "virtual"
                         c = app.core.common_parameters.virtual_aperture_center;
                         if ~isempty(c)
@@ -6346,6 +6427,9 @@ classdef Quant4D < matlab.apps.App
             check_state_shape(app, state)
             sections = sections(arrayfun(@(s) isfield(state, s) && ~isempty(state.(s)), sections));
             geometry = ["calibration" "mode" "annular" "virtual" "custom" "roi"];
+            if any(ismember(setdiff(geometry, "roi"), sections))
+                orient_dataset(app, state)
+            end
 
             if ismember("calibration", sections)
                 c = state.calibration;
@@ -6375,7 +6459,10 @@ classdef Quant4D < matlab.apps.App
                 end
                 band = quant4d.internal.getfieldOr(c, "bandpass", []);
                 if numel(band) == 2
-                    app.core.common_parameters.bandpass = reshape(band, 1, 2);
+                    app.core.common_parameters.bandpass = quant4d.internal.bandpassFor(band, ...
+                        quant4d.internal.getfieldOr(quant4d.internal.getfieldOr(state, "dataset", struct()), "import", struct()), ...
+                        app.core.dataset_parameters.n_frames, app.core.dataset_parameters.scan_step, ...
+                        app.core.dataset_parameters.scan_units, bandpass_max(app));
                 end
                 app.core.common_parameters.transmitted_beam_init = true;   % first-visit defaults must not replace the state's radii
                 transmitted_beam_callbacks(app, struct("Source", app.TransBeamX, "EventName", "ValueChanged", "Value", app.TransBeamX.Value))
@@ -6384,7 +6471,15 @@ classdef Quant4D < matlab.apps.App
                 a = state.annular;
                 lim = app.AnnularRadiusRange.Limits;
                 radii = sort(clip([quant4d.internal.getfieldOr(a, "inner_px", 0) quant4d.internal.getfieldOr(a, "outer_px", lim(2))], lim(1), lim(2)));
+                if radii(2) >= app.core.common_parameters.max_radius
+                    radii(2) = lim(2);                % the farthest pixel's radius: the whole pattern
+                end
                 app.AnnularRadiusRange.Value = radii;
+                background = string(quant4d.internal.getfieldOr(a, "icom_background", "plane"));
+                if ~ismember(background, string(app.icom_background.ItemsData))
+                    background = "plane";
+                end
+                app.icom_background.Value = char(background);
                 quant4d.internal.setIf(app.NSeg, quant4d.internal.getfieldOr(a, "segments", []))
                 quant4d.internal.setIf(app.NRung, quant4d.internal.getfieldOr(a, "rungs", []))
                 quant4d.internal.setIf(app.DetectorRotationSlider, quant4d.internal.getfieldOr(a, "rotation_deg", []))
@@ -6397,6 +6492,7 @@ classdef Quant4D < matlab.apps.App
                     end
                     app.ScanDirectionSlider.Value = sd;
                     app.ScanDirectionSpinner.Value = sd;
+                    app.scan_sign_label.Text = "";
                 end
                 app.FlipScanDirectionY.Value = logical(quant4d.internal.getfieldOr(a, "scan_y_flip", false));
                 app.ScanDirectionLock.Value = logical(quant4d.internal.getfieldOr(a, "scan_dir_unlocked", app.ScanDirectionLock.Value));
@@ -6455,6 +6551,27 @@ classdef Quant4D < matlab.apps.App
             end
         end
 
+        function orient_dataset(app, state)
+            % Transpose the patterns, and the detectors in use, if `state` was saved with the
+            % diffraction axes the other way round (Swap Diffraction X/Y on a square detector)
+            imp = [];
+            if isfield(state, "dataset") && isstruct(state.dataset) && isfield(state.dataset, "import")
+                imp = state.dataset.import;
+            end
+            if ~isstruct(imp) || ~isfield(imp, "detector")
+                return
+            end
+            d = app.core.dataset_parameters;
+            if isequal(quant4d.internal.getfieldOr(imp, "transposed", false), true) == ...
+                    quant4d.internal.getfieldOr(d, "transposed", false)
+                return
+            end
+            if diff(d.n_pixels) ~= 0
+                error("Quant4D:state", "The state's diffraction axes were swapped, which needs a square detector")
+            end
+            app.core.SettingsApp.swap_xy(struct("Source", app.SwapDiffractionXYMenu, "EventName", "MenuSelected"), false);
+        end
+
         function set_real_roi_geometry(app, g)
             % Set the real-space ROI from numbers (1-based frames, as real_roi_geometry returns them),
             % then update as a drag would
@@ -6503,6 +6620,12 @@ classdef Quant4D < matlab.apps.App
             frStart = reshape(double(quant4d.internal.getfieldOr(d, "frames_start", [1 1])), 1, []) - 1;
             nPx = reshape(double(quant4d.internal.getfieldOr(d, "n_pixels", pixels)), 1, []);
             nFr = reshape(double(quant4d.internal.getfieldOr(d, "n_frames", frames)), 1, []);
+            transposed = quant4d.internal.getfieldOr(d, "transposed", false);
+            if transposed
+                % as in the file: transposed again after an import (orient_dataset)
+                pixels = fliplr(pixels);
+                pxStart = fliplr(pxStart);
+            end
             binning = double(quant4d.internal.getfieldOr(d, "pixels_binning", 1));
             sampling = double(quant4d.internal.getfieldOr(d, "frames_sampling", 1));
             detectorPart = [];
@@ -6519,7 +6642,7 @@ classdef Quant4D < matlab.apps.App
             end
             imp = struct("axis_order", axisOrder, ...
                 "byte_order", string(quant4d.internal.getfieldOr(d, "byte_orer", "l")), ...
-                "data_type", quant4d.internal.stateNames("dtype", "toJson", string(quant4d.internal.getfieldOr(d, "data_type", "single"))), ...
+                "data_type", quant4d.internal.stateNames("dtype", "toJson", string(quant4d.internal.getfieldOr(d, "file_data_type", "single"))), ...
                 "offset", quant4d.internal.getfieldOr(d, "offset", 0), "frame_header", quant4d.internal.getfieldOr(d, "header", 0), ...
                 "frame_footer", quant4d.internal.getfieldOr(d, "footer", 0), "detector", pixels, "scan", frames, ...
                 "sub_image", string(quant4d.internal.getfieldOr(d, "subimage", "")), ...
@@ -6527,6 +6650,9 @@ classdef Quant4D < matlab.apps.App
                 "kV", quant4d.internal.getfieldOr(d, "kV", []), "scan_step", quant4d.internal.getfieldOr(d, "scan_step_file", 1), ...
                 "scan_units", string(quant4d.internal.getfieldOr(d, "scan_units", "pixels")), ...
                 "detector_part", detectorPart, "scan_part", scanPart);
+            if transposed
+                imp.transposed = true;
+            end
             ds = struct("path", path, "size_bytes", sizeBytes, "mtime", mtime, "import", imp);
         end
 
@@ -6587,7 +6713,8 @@ classdef Quant4D < matlab.apps.App
         function apply_custom_state(app, c)
             % Restore custom masks: every mask is created as the user would ("New ..."), its
             % table settings, colour and geometry are set, then it is redrawn from them, as when Mirror is
-            % pressed. A File mask needs its file, so it is left out and a warning lists it.
+            % pressed. A File mask needs its file, so it is left out and a warning lists it, unless
+            % its image is given as loaded_mask (Swap Diffraction X/Y).
             if ~isstruct(c)
                 return
             end
@@ -6609,13 +6736,13 @@ classdef Quant4D < matlab.apps.App
             buttons = struct("Circle", app.CustomDetectorNewCircle, "Grid", app.CustomDetectorNewGrid, ...
                 "GridNoCenter", app.CustomDetectorNewGridNoCenter, "Bandpass", app.CustomDetectorNewBandpass, ...
                 "Wedge", app.CustomDetectorNewWedge, "Polygon", app.CustomDetectorNewPolygon, ...
-                "Math", app.CustomDetectorNewMath);
+                "Math", app.CustomDetectorNewMath, "File", app.CustomDetectorNewFromFile);
             field = @(m, name, default) quant4d.internal.getfieldOr(m, name, default);
             skipped = strings(0);
             for k = 1:numel(masks)
                 m = masks{k};
                 typ = string(m.type);
-                if ~isfield(buttons, typ)
+                if ~isfield(buttons, typ) || (typ == "File" && isempty(field(m, "loaded_mask", [])))
                     skipped(end+1) = string(m.id) + " (" + typ + ")"; %#ok<AGROW>
                     continue
                 end
@@ -6631,6 +6758,9 @@ classdef Quant4D < matlab.apps.App
                         continue
                     end
                     app.core.tmp_variables.next_polygon = vertices + 1;   % drawn there, not by mouse
+                end
+                if typ == "File"
+                    app.core.tmp_variables.next_file_mask = m.loaded_mask;  % used there, not a file
                 end
                 if typ == "Math"
                     app.core.SettingsApp.MathFormula.Value = char(string(field(m, "formula", "1")));
@@ -7340,8 +7470,7 @@ classdef Quant4D < matlab.apps.App
             set(app.core.ui_groups.detector_ui, "Visible", "off");
             
             settings = app.core.SettingsApp;
-            settings.set_optional_tab(settings.MathTab, ...
-                dmod == "Custom" && any(app.CustomDetectorTable.Data.Type == "Math"))
+            settings.set_math_tab(dmod == "Custom" && any(app.CustomDetectorTable.Data.Type == "Math"))
             app.RealPanel.Visible = "on";
             
             switch dmod
@@ -7709,17 +7838,34 @@ classdef Quant4D < matlab.apps.App
                     mock_UI_callbacks(app, app.core.SettingsApp.ShowDiffractionAxes)
 
                 case app.AutoCurl
+                    comX = app.core.images.CoMX;
+                    if min(size(comX)) < 3 || ~any(isfinite(comX(:)) & isfinite(app.core.images.CoMY(:)))
+                        app.scan_sign_label.Text = "Auto needs 3 × 3 positions";
+                        return
+                    end
+
                     % display a progress dialog for user
                     app.core.tmp_variables.progress_dialog = progress_dialog(app, sprintf('Automatically estimating scan \norientation by minimizing curl...'), "Auto scan orientation");
                     
                     % find the scan rotation / y flip that makes the CoM field curl-free,
                     % then recompute; see quant4d.minimizeCurl
-                    [scan_deg, flip_y] = quant4d.minimizeCurl(app.core.images.CoMX, app.core.images.CoMY, ...
+                    [scan_deg, flip_y, ~, ambiguous] = quant4d.minimizeCurl(app.core.images.CoMX, app.core.images.CoMY, ...
                         app.ScanDirectionSlider.Value, app.FlipScanDirectionY.Value);
                     set([app.ScanDirectionSlider app.ScanDirectionSpinner], "Value", scan_deg);
                     app.FlipScanDirectionY.Value = flip_y;
                     move_annular_detector(app.ScanDirectionSlider, ...
                         struct("Source", app.ScanDirectionSlider, "EventName", "ValueChanged", "Value", scan_deg))
+                    if ambiguous
+                        app.scan_sign_label.Text = "Sign ambiguous: check it, or";
+                        app.scan_sign_label.FontWeight = "bold";
+                        app.scan_sign_label.Tooltip = "The data do not tell this direction from the opposite one, " + ...
+                            "which inverts iCoM and dCoM; the one nearer the previous direction was kept";
+                    else
+                        app.scan_sign_label.Text = "Sign assumed: bright atoms";
+                        app.scan_sign_label.FontWeight = "normal";
+                        app.scan_sign_label.Tooltip = "Of the two opposite directions, the one with bright atoms in " + ...
+                            "iCoM was taken: this assumes a thin, atomically resolved specimen";
+                    end
                     
                     % automatically close out the scan direction routine
                     app.ScanDirectionLock.Value = false;
@@ -7736,13 +7882,17 @@ classdef Quant4D < matlab.apps.App
             % Function to update Annular detector UI limits/labels when coordinate options change
             function limitAnnUI()
                 scale = app.core.diff_scale;
-                pixelStep = app.AnnularStep.Value/app.mradPx.Value;
+                edges = app.core.common_parameters.annular_edges;
+                pixelStep = edges(2);
                 slider = app.AnnularRadiusRange;
-                ring_edges = quant4d.internal.ringEdges(pixelStep, app.core.common_parameters.max_radius);
-                radii = quant4d.internal.snapRadii(slider.Value, ring_edges);
-                slider.Limits = [0 max(ring_edges(end), slider.Limits(2))];     % the new radii fit
+                radii = slider.Value;
+                if radii(2) >= slider.Limits(2)             % out to the last ring: it stays that
+                    radii(2) = edges(end);
+                end
+                radii = quant4d.internal.snapRadii(radii, edges);
+                slider.Limits = [0 max(edges(end), slider.Limits(2))];     % the new radii fit
                 slider.Value = radii;
-                slider.Limits = ring_edges([1 end]);
+                slider.Limits = [0 edges(end)];
                 set([app.InnerAnnularRadiusSpinner app.OuterAnnularRadiusSpinner], ...
                     "ValueDisplayFormat", "%.2f " + app.core.SettingsApp.detector_coordinate_unit())
                 set([app.InnerAnnularRadiusSpinner; app.OuterAnnularRadiusSpinner], ...
@@ -7756,8 +7906,10 @@ classdef Quant4D < matlab.apps.App
                 % Enable segmented panel
                 set(app.SegmentedDetectorGrid.Children, "Enable",switch_on_off(app, dmod == "DPC"))
 
-                % Change Enable state of scan direction UIs, except `app.ScanDirectionLock`
-                set(setdiff(app.ScanDirectionGrid.Children,app.ScanDirectionLock), ...
+                % Change Enable state of scan direction UIs, except `app.ScanDirectionLock` (and the
+                % rows below it, see setup_com_controls)
+                set([app.ScanDirectionSlider; app.ScanDirectionSpinner; app.FlipScanDirectionY; ...
+                    app.AutoCurl; app.ScanDirLabel], ...
                     "Enable", ...
                     switch_on_off(app, app.ScanDirectionLock.Value))
 
@@ -7781,6 +7933,7 @@ classdef Quant4D < matlab.apps.App
                 elseif contains(source.Tag,'SegDetr')
                     move_segmented_detector()
                 elseif contains(source.Tag,'ScanDir')
+                    app.scan_sign_label.Text = "";         % about the direction of Auto (set after this)
                     move_scan()
                 else % app.Mode app.UpdateImages
                     moveAnnR();
@@ -7797,9 +7950,7 @@ classdef Quant4D < matlab.apps.App
                     % annular radii are not changed
                     if is_different_to_previous(app,'AnnR',radii) || is_static_event(app, event)
                         % rings with inner <= r < outer: the detector ends at the circles drawn
-                        edges = app.core.common_parameters.annular_edges;
-                        limits = quant4d.internal.snapRadii(radii, edges);
-                        k = quant4d.binRange(edges, limits(1), limits(2));
+                        k = quant4d.binRange(app.core.common_parameters.annular_edges, radii(1), radii(2));
                         index = app.core.masks.annular_index;
                         mask_ann = reshape(index >= k(1) & index <= k(end), app.core.dataset_parameters.n_pixels);
                         app.core.images.DiffractionMask = mask_ann;
@@ -7831,10 +7982,10 @@ classdef Quant4D < matlab.apps.App
                 % Sub sub function for annular radii
                 function moveAnnR()
                     slider = app.AnnularRadiusRange;
-                    maximum = slider.Limits(2);
+                    edges = app.core.common_parameters.annular_edges;
+                    maximum = edges(end);
                     scale = app.core.diff_scale;
-                    pixelStep = app.AnnularStep.Value/app.mradPx.Value;
-                    ring_edges = quant4d.internal.ringEdges(pixelStep, app.core.common_parameters.max_radius);
+                    pixelStep = edges(2);
                     thumb = 0;
 
                     switch source
@@ -7860,13 +8011,13 @@ classdef Quant4D < matlab.apps.App
                     end
 
                     if thumb ~= 0 && app.AnnularRadiusLink.Value
-                        width = min(app.core.common_parameters.detector_width, maximum);
+                        width = min(max(app.core.common_parameters.detector_width, pixelStep), maximum);
                         moved = quant4d.internal.roundEven(radii(thumb)/pixelStep)*pixelStep;
                         inner = clip(moved - (thumb - 1)*width, 0, maximum - width);
                         radii = inner + [0 width];
                     end
                     % whole rings, at least one: the radius being moved stops at the other one
-                    radii = quant4d.internal.snapRadii(radii, ring_edges, thumb);
+                    radii = quant4d.internal.snapRadii(radii, edges, thumb);
                     if thumb == 0
                         app.core.common_parameters.detector_width = diff(radii);
                     end
@@ -8169,7 +8320,8 @@ classdef Quant4D < matlab.apps.App
                 % iCoM/iDPC and dCoM/dDPC (Lazic et al., doi:10.1016/j.ultramic.2015.10.011),
                 % band-passed by feature size in scan pixels; see quant4d.integrateCoM
                 band = app.core.common_parameters.bandpass / app.core.dataset_parameters.n_frames(1);   % cycles/pixel
-                [app.core.images.iCoM, app.core.images.dCoM] = quant4d.integrateCoM(CoMX, CoMY, band);
+                [app.core.images.iCoM, app.core.images.dCoM] = quant4d.integrateCoM(CoMX, CoMY, band, ...
+                    Background=string(app.icom_background.Value));
 
                 debug_toc(app, [], "", debug_time)
 
@@ -8178,9 +8330,8 @@ classdef Quant4D < matlab.apps.App
                     % CoM / DPC images in mrad; see quant4d.centerOfMass, quant4d.dpcCoM
                     n = app.core.dataset_parameters;
                     edges = app.core.common_parameters.annular_edges;
-                    pitch = edges(2);
-                    limits = quant4d.internal.snapRadii([inner_radius outer_radius], edges);
-                    key = {app.core.dataRevision, transmitted_beam_center, n.n_frames, pitch, ...
+                    k = quant4d.binRange(edges, inner_radius, outer_radius);     % the rings of the annular detector
+                    key = {app.core.dataRevision, transmitted_beam_center, n.n_frames, edges(2), ...
                         dmod, inner_radius, outer_radius};
                     if dmod == "DPC"
                         key = [key, {detector_rotation, app.NSeg.Value, app.NRung.Value}];
@@ -8190,7 +8341,6 @@ classdef Quant4D < matlab.apps.App
                         if dmod == "CoM"
                             cached = app.core.images.annular_images;
                             if isfield(cached, "x")
-                                k = quant4d.binRange(edges, limits(1), limits(2));
                                 power = max(sum(cached.intensity(:, k), 2, "double"), ...
                                     double(eps("single")), "includemissing");
                                 x = reshape(sum(cached.x(:, k), 2, "double")./power, n.n_frames);
@@ -8202,10 +8352,10 @@ classdef Quant4D < matlab.apps.App
                         else
                             % The displayed detector rotation denotes the first wedge edge.
                             wedgeCenter = detector_rotation + 180/app.NSeg.Value;
-                            masks = quant4d.segmentMasks(n.n_pixels, transmitted_beam_center, ...
+                            limits = edges([k(1) k(end)+1]);
+                            mask = app.core.masks.annular;
+                            masks = quant4d.internal.detectorSegments(mask, transmitted_beam_center, ...
                                 app.NSeg.Value, app.NRung.Value, limits(1), limits(2), wedgeCenter);
-                            masks = masks & reshape(app.core.masks.annular, 1, []);
-                            mask = reshape(any(masks, 1), n.n_pixels);
                             centroids = quant4d.segmentCentroids(app.NSeg.Value, app.NRung.Value, ...
                                 limits(1), limits(2), wedgeCenter);
                             [x, y] = quant4d.dpcCoM(app.core.data, masks, mask, centroids, n.n_frames);
@@ -8366,6 +8516,10 @@ classdef Quant4D < matlab.apps.App
                     move_custom_ROI(ROI{1}, event);
 
                 case {app.UpdateImages app.CustomDetectorInterMask}
+                    if event.Source == app.UpdateImages
+                        follow_beam(event)
+                    end
+
                     % Update ROI/mask/images
                     move_custom_ROI(ROI{1}, event);
 
@@ -8379,6 +8533,9 @@ classdef Quant4D < matlab.apps.App
                     
                     % Update Enable/Show states of all ROI groups
                     update_enable_show_ROI()
+
+                    % The beam may have been moved in another mode
+                    follow_beam(event)
                     
                     % Update for selection change
                     if ~isempty(ROI)
@@ -8487,9 +8644,9 @@ classdef Quant4D < matlab.apps.App
                       app.CustomDetectorNewFromFile;
                       app.CustomDetectorNewMath;
                       app.CustomDetectorDuplicateMask;
-                      app.custom_detector_duplicate}
+                      app.CDDelDuplicateMenu}
                     duplicating = event.Source == app.CustomDetectorDuplicateMask || ...
-                        event.Source == app.custom_detector_duplicate;
+                        event.Source == app.CDDelDuplicateMenu;
                     if duplicating && isempty(sel)
                         return
                     end
@@ -8524,7 +8681,7 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorIntraMask.Value = "Union";
 
                     switch event.Source
-                        case {app.CustomDetectorDuplicateMask, app.custom_detector_duplicate}
+                        case {app.CustomDetectorDuplicateMask, app.CDDelDuplicateMenu}
                             roi_type = string(sel.Type);
                             if roi_type == "File"
                                 app.core.masks.CustomFile.(id) = app.core.masks.CustomFile.(sel.ID);
@@ -8549,7 +8706,13 @@ classdef Quant4D < matlab.apps.App
                             roi_type = "Polygon";
                         
                         case app.CustomDetectorNewFromFile, roi_type = "File";
-                            mask = import_mask(app, "Diffraction");
+                            if isfield(app.core.tmp_variables, "next_file_mask")
+                                % restored by apply_custom_state
+                                mask = app.core.tmp_variables.next_file_mask;
+                                app.core.tmp_variables = rmfield(app.core.tmp_variables, "next_file_mask");
+                            else
+                                mask = import_mask(app, "Diffraction");
+                            end
                             % Early return if `[]` (failed/canceled)
                             if isempty(mask)
                                 return
@@ -8871,9 +9034,8 @@ classdef Quant4D < matlab.apps.App
                 end
                 
                 settings = app.core.SettingsApp;
-                settings.set_optional_tab(settings.MathTab, ...
-                    any(app.CustomDetectorTable.Data.Type == "Math"))
-                app.custom_detector_duplicate.Enable = ~isempty(app.CustomDetectorTable.Selection);
+                settings.set_math_tab(any(app.CustomDetectorTable.Data.Type == "Math"))
+                app.CDDelDuplicateMenu.Enable = ~isempty(app.CustomDetectorTable.Selection);
 
                 % Coordinate options apply to the whole page, even before the first mask.
                 maskControls = [app.CustomDetectorToolsGrid.Children; app.CustomDetectorDetailsTable];
@@ -9177,7 +9339,7 @@ classdef Quant4D < matlab.apps.App
                         settings = app.core.SettingsApp;
                         settings.MathFormula.Value = user_data.Math;
                         settings.Settings_Fig.Visible = "on";
-                        settings.set_optional_tab(settings.MathTab, true)
+                        settings.set_math_tab(true)
                         open_settings_tab(app, settings.MathTab)
                 end
                 
@@ -9372,7 +9534,6 @@ classdef Quant4D < matlab.apps.App
                 % Retrieve ROIs of the current interacted-with
                 ROI = app.core.annotations.Custom.(replace(source.Tag, "Custom ",""));
                 user_data = ROI{1}.UserData;
-                ax0 = mask_axis(ROI);      % mirror centre, grid origin, wedge apex
 
                 % Change selected mask based on the one the user is interacting with
                 if isempty(app.CustomDetectorTable.Selection) || ...
@@ -9380,6 +9541,70 @@ classdef Quant4D < matlab.apps.App
                     app.CustomDetectorTable.Selection = find(app.CustomDetectorTable.Data.ID == user_data.ID);
                     update_custom_detector_UI();
                 end
+
+                if ~update_custom_mask(string(user_data.ID), event, true)
+                    return
+                end
+
+                % Math masks that use this mask follow it
+                if app.core.SettingsApp.to_update_image(event) || is_static_event(app, event)
+                    update_math_masks(string(user_data.ID), event)
+                end
+
+                plot_custom_mask(event, user_data.ID)
+                debug_toc(app, event, "", debug_time)
+            end
+
+            % Every mask is made again when the beam centre has moved since the last time: mirrors,
+            % grids and wedges are laid out from it
+            function follow_beam(event)
+                key = {app.core.center, app.core.dataset_parameters.n_pixels};
+                if isfield(app.core.previous_values, "custom_beam") && ...
+                        isequal(app.core.previous_values.custom_beam, key)
+                    return
+                end
+                app.core.previous_values.custom_beam = key;
+                chosen = ROI;              % (update_custom_mask uses the same variable)
+                rows = app.CustomDetectorTable.Data;
+                drawn = reshape(string(rows.ID(rows.Type ~= "Math")), 1, []);
+                for name = drawn
+                    update_custom_mask(name, event, false);
+                end
+                update_math_masks(drawn, event)
+                ROI = chosen;
+            end
+
+            % Evaluate the Math masks that use the masks `changed` again, directly or through
+            % other Math masks
+            function update_math_masks(changed, event)
+                rows = app.CustomDetectorTable.Data;
+                if ~any(rows.Type == "Math") || ~isfield(app.core.masks, "Custom")
+                    return
+                end
+                formulas = strings(1, height(rows));
+                for row_index = reshape(find(rows.Type == "Math"), 1, [])
+                    member = app.core.annotations.Custom.(rows.ID(row_index));
+                    formulas(row_index) = string(member{1}.UserData.Math);
+                end
+                for name = quant4d.internal.dependentMasks(string(rows.ID), formulas, changed)
+                    if isfield(app.core.masks.Custom, name)        % (else not evaluated yet)
+                        update_custom_mask(name, event, false);
+                    end
+                end
+            end
+
+            % Make one mask from its ROIs or formula and store it.
+            %
+            % `selected`: it is the selected mask, whose positions go to the Details Table and whose
+            % formula comes from the Math tab. Without it nothing but the mask and its outline
+            % changes, and a formula that fails leaves the mask as it was, without a message.
+            %
+            % Returns false if a formula failed
+            function done = update_custom_mask(mask_id, event, selected)
+                done = false;
+                ROI = app.core.annotations.Custom.(mask_id);
+                user_data = ROI{1}.UserData;
+                ax0 = mask_axis(ROI);      % mirror centre, grid origin, wedge apex
 
                 % Get position etc from ROI
                 p1 = [];
@@ -9411,7 +9636,7 @@ classdef Quant4D < matlab.apps.App
                 end
 
                 % Update Detail Table with coordinate options, with maybe reduced calculation policy
-                if is_static_event(app, event) || app.CalculationPolicy == 2
+                if selected && (is_static_event(app, event) || app.CalculationPolicy == 2)
                     if ~isempty(p1)
                         p1t = p1(:, 1:2);
                     end
@@ -9666,8 +9891,12 @@ classdef Quant4D < matlab.apps.App
                         message = strings(0);
                         
                         % Get/Store formula
-                        equ0 = string(strjoin(app.core.SettingsApp.MathFormula.Value));
-                        ROI{1}.UserData.Math = equ0;
+                        if selected
+                            equ0 = string(strjoin(app.core.SettingsApp.MathFormula.Value));
+                            ROI{1}.UserData.Math = equ0;
+                        else
+                            equ0 = string(user_data.Math);
+                        end
                         
                         % Extract "A" "AB" etc
                         ms = unique(string(regexp(equ0, "\<[A-Z]+\>", "match")));
@@ -9709,10 +9938,12 @@ classdef Quant4D < matlab.apps.App
                         
                         % Early return if any error
                         if ~isempty(message)
-                            notification_dialog(app, ...
-                                                "warn", ...
-                                                "Calculation failed!" + sprintf("\n%s",message), ...
-                                                "Evaluation Failed");
+                            if selected
+                                notification_dialog(app, ...
+                                                    "warn", ...
+                                                    "Calculation failed!" + sprintf("\n%s",message), ...
+                                                    "Evaluation Failed");
+                            end
                             return
                         end
 
@@ -9735,9 +9966,9 @@ classdef Quant4D < matlab.apps.App
                         end
                 end
 
-                % bring ROIs to the front
+                % bring ROIs of the selected mask to the front
                 for i_ROI = 3:-1:1
-                    if ismethod(ROI{i_ROI},'bringToFront')
+                    if selected && ismethod(ROI{i_ROI},'bringToFront')
                         bringToFront(ROI{i_ROI});
                     end
                 end
@@ -9757,9 +9988,7 @@ classdef Quant4D < matlab.apps.App
                 if strcmp(app.CustomDetectorInterMask.Value, "Color Mix")
                     app.core.masks.CustomColor.(user_data.ID) = mask.*reshape(app.core.annotations.Custom.(user_data.ID){1}.Color,[1 1 3]);
                 end
-
-                plot_custom_mask(event, user_data.ID)
-                debug_toc(app, event, "", debug_time)
+                done = true;
             end
 
             function plot_custom_mask(event, id)
