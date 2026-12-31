@@ -12,7 +12,8 @@ Matches the Python version 1.7.0.
   whose opposite edges differ is no longer bent, and a background is subtracted from
   CoM X and Y first: **Plane** (default; removes descan), **Mean** or **None**, in the
   Scanning Direction panel. CoM and dCoM images are of the field as measured. The
-  choice is kept in sessions (``icom_background``).
+  choice is kept in sessions (``icom_background``); those saved by an earlier version
+  open with Plane.
 * **Results change: Auto scan direction** ignores descan, and of the two directions 180° apart takes
   the one with bright atoms in iCoM. This assumes a thin, atomically resolved
   specimen; the panel says when the sign was assumed or is ambiguous, and **+180°**
@@ -26,8 +27,12 @@ Matches the Python version 1.7.0.
   (axis order, sub-image, partial import, binning, memory) come from the session, and
   the scan shape where the header gives only the number of frames. Raw files are read
   as the session says, EMPAD files too (the Python version keeps the frame footer and the
-  scan size it finds for an EMPAD file). The iCoM/dCoM bandpass filter keeps its spatial frequencies on a
-  scan of another size.
+  scan size it finds for an EMPAD file).
+  Earlier versions used the session's values for files with a header too, so results they
+  made this way can be wrong, and they stored those values with the file: run such batches
+  again from the original session, do not reuse the ``.q4d.json`` files they wrote, and
+  choose **File > Open Recent > Clear Recent** before importing those files again.
+  The iCoM/dCoM bandpass filter keeps its spatial frequencies on a scan of another size.
 * **MRC files with an extended header** are read from the right position (the extended
   header was taken for data), also when opened from a session or the recent files of an
   earlier version. Images made from such a file before are wrong.
