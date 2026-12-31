@@ -29,7 +29,7 @@ App Designer keeps only the blocks it knows in a window's `.m` file: the propert
 
 ## Making a change
 
-1. Branch from `master`, for example `fix/com-rotation` or `feature/new-reader`.
+1. Branch from `main`, for example `fix/com-rotation` or `feature/new-reader`.
 2. Keep each pull request to one fix or feature.
 3. Add or update tests.
 4. Add an entry to `docs/source/changelog.rst` for any change a user would notice.
@@ -39,7 +39,7 @@ Short commit subjects with a prefix are preferred, for example `fix:`, `feat:`, 
 
 ### Files to leave alone
 
-- `README.md` is generated from `docs/source/` when changes reach `master`. Edit `index.rst`, `installation.rst` or `acknowledgement.rst` instead, or `.github/workflows/auto_readme.py` for the layout.
+- `README.md` is generated from `docs/source/` when changes reach `main`. Edit `index.rst`, `installation.rst` or `acknowledgement.rst` instead, or `.github/workflows/auto_readme.py` for the layout.
 - `app_installer/Quant4D.mltbx` is rebuilt by the maintainer at release time.
 
 ### App Designer icon paths
@@ -56,7 +56,7 @@ buildtool testUnit   % unit tests only, no windows
 buildtool testGPU    % GPU parity tests
 ```
 
-GPU tests run in CI only after a merge to `master`, so say in your pull request whether you ran them.
+GPU tests run in CI only after a merge to `main`, so say in your pull request whether you ran them.
 
 See [tests/README.md](tests/README.md) for the test layout and conventions. To build the documentation:
 

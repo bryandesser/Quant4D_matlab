@@ -29,7 +29,7 @@ Installing Quant4D App
     :align: right
     
 The simplest way to install `Quant4D` is via the application installer file
-(`Quant4D.mltbx <https://github.com/bryandesser/Quant4D_matlab/blob/master/app_installer/Quant4D.mltbx>`_).
+(`Quant4D.mltbx <https://github.com/bryandesser/Quant4D_matlab/blob/main/app_installer/Quant4D.mltbx>`_).
 Download and open the file, which will open MATLAB and ask to install `Quant4D`
 into **My Apps** (see below). Click `Install` and then open the app from the
 **Apps** tab on the MATLAB Toolstrip. The app may be buried on the list - if
@@ -44,7 +44,7 @@ additional functionality. Running from source needs MATLAB R2026b or newer,
 because the app is saved in App Designer's plain-text format: the code is in
 ``Quant4D.m`` and the component layout in ``Quant4D.xml`` (keep the two files
 together). To do this, first download the
-`source code <https://github.com/bryandesser/Quant4D_matlab/tree/master/src>`_.
+`source code <https://github.com/bryandesser/Quant4D_matlab/tree/main/src>`_.
 Then open MATLAB, navigate to the downloaded source code directory, and add the
 directory and subdirectories to the MATLAB path by right-clicking on the parent
 directory and clicking `Add to Path > Selected Folders and Subfolders`.
