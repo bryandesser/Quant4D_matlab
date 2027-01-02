@@ -52,15 +52,24 @@ classdef VideoTrial < q4dtest.AppTestCase
     end
 
     methods
-        function pick(~, dropdown, label)
+        function pick(tc, dropdown, label)
             % open the list with the mouse and choose with the keyboard: the position of an item
             % in a drop-down's list is not available in MATLAB
+            wanted = string(dropdown.ItemsData(string(dropdown.Items) == label));
             steps = find(string(dropdown.Items) == label) - find(string(dropdown.ItemsData) == string(dropdown.Value));
+            fig = ancestor(dropdown, "figure");
+            fprintf("VIDEO click %s; figure %s; component %s; screen %s\n", mat2str(VideoTrial.onComponent(dropdown)), ...
+                mat2str(fig.InnerPosition), mat2str(round(getpixelposition(dropdown, true))), mat2str(get(groot, "ScreenSize")))
             VideoTrial.mouse("click", VideoTrial.onComponent(dropdown));
             VideoTrial.wait(.5)
+            VideoTrial.shot("open_" + label)
             key = "Down"; if steps < 0, key = "Up"; end
             VideoTrial.runMouse("keys " + join([repmat(key, 1, abs(steps)) "Return"]));
             VideoTrial.wait(1.5)
+            if string(dropdown.Value) ~= wanted      % trial: note it and carry on, to see the rest
+                fprintf("VIDEO MISSED %s\n", label)
+                tc.uiChoose(dropdown, char(label));
+            end
         end
     end
 
