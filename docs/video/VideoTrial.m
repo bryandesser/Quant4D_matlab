@@ -59,7 +59,7 @@ classdef VideoTrial < q4dtest.AppTestCase
             VideoTrial.mouse("click", VideoTrial.onComponent(dropdown));
             VideoTrial.wait(.5)
             key = "Down"; if steps < 0, key = "Up"; end
-            VideoTrial.run("keys " + join([repmat(key, 1, abs(steps)) "Return"]));
+            VideoTrial.runMouse("keys " + join([repmat(key, 1, abs(steps)) "Return"]));
             VideoTrial.wait(1.5)
         end
     end
@@ -84,10 +84,10 @@ classdef VideoTrial < q4dtest.AppTestCase
             p = round([inner(1) + xy(1) - 1, screen(4) - (inner(2) + xy(2) - 1)]);
         end
         function mouse(what, varargin)
-            VideoTrial.run(what + " " + join(string([varargin{:}])));
+            VideoTrial.runMouse(what + " " + join(string([varargin{:}])));
             VideoTrial.wait(.8)
         end
-        function run(arguments_)
+        function runMouse(arguments_)
             % in the background: MATLAB must keep processing events while the pointer moves
             done = tempname;
             VideoTrial.sh("(bash docs/video/mouse.sh " + arguments_ + "; touch " + done + ") > /dev/null 2>&1 &");
