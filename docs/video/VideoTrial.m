@@ -14,26 +14,32 @@ classdef VideoTrial < q4dtest.AppTestCase
             figs.Diffraction.Visible = "on";  figs.Real.Visible = "on";
             figs.Diffraction.Position = [left 400 600 620];
             figs.Real.Position = [left+620 400 600 620];
+            app.core.SettingsApp.Settings_Fig.Visible = "off";
             figure(figs.Diffraction); figure(figs.Real); figure(app.Quant4D_Fig)
             VideoTrial.wait(4)
             VideoTrial.shot("1_start")
-            VideoTrial.sh("ffmpeg -y -v error -f x11grab -framerate 30 -video_size 1920x760 -i :99 " + ...
+            VideoTrial.sh("ffmpeg -y -v error -f x11grab -framerate 30 -video_size 1644x696 -i :99 " + ...
                 "-c:v libx264 -preset ultrafast -crf 14 results/raw.mkv < /dev/null > results/ffmpeg.log 2>&1 &");
+            started = tic;  captions = {};
             stop = onCleanup(@() VideoTrial.sh("pkill -INT ffmpeg; sleep 2"));
+            caption("Quant4D (MATLAB): annular detectors and real-space ROIs")
             VideoTrial.wait(2)
-
+            caption("Choose the Annular mode")
             tc.pick(app.Mode, "Annular");                       VideoTrial.shot("2_mode")
             report("mode", app.Mode.Value)
+            caption("Drag the detector's handles on the pattern: the real-space image follows")
+            goal = [38 26];
             for k = 1:2
                 roi = app.core.annotations.outer_annulus;  if k == 2, roi = app.core.annotations.inner_annulus; end
                 before = roi.Radius;
-                p = VideoTrial.onAxes(roi.Parent, roi.Center + [before 0]);
-                q = VideoTrial.onAxes(roi.Parent, roi.Center + [30 - 10*k, 0]);
+                p = VideoTrial.onAxes(roi.Parent, roi.Center + before*[1 -1]/sqrt(2));
+                q = VideoTrial.onAxes(roi.Parent, roi.Center + goal(k)*[1 -1]/sqrt(2));
                 VideoTrial.mouse("drag", p, q);
                 report("radius " + before + " ->", roi.Radius)
             end
             VideoTrial.shot("3_annulus")
 
+            caption("Pick a real-space region: the pattern now comes from those positions only")
             tc.pick(app.RealROIShape, "Ellipse");               VideoTrial.shot("4_ellipse")
             report("roi", app.RealROIShape.Value)
             roi = app.core.annotations.RealROI.Real;
@@ -44,7 +50,12 @@ classdef VideoTrial < q4dtest.AppTestCase
             end
             VideoTrial.shot("5_moved")
             VideoTrial.wait(1)
+            caption([])
+            writelines(jsonencode(captions), "results/captions.json")
 
+            function caption(text)
+                captions{end+1} = {toc(started), text};
+            end
             function report(what, value)
                 fprintf("VIDEO %s %s\n", what, string(value));
             end
@@ -53,18 +64,15 @@ classdef VideoTrial < q4dtest.AppTestCase
 
     methods
         function pick(tc, dropdown, label)
-            % open the list with the mouse and choose with the keyboard: the position of an item
-            % in a drop-down's list is not available in MATLAB
             wanted = string(dropdown.ItemsData(string(dropdown.Items) == label));
-            steps = find(string(dropdown.Items) == label) - find(string(dropdown.ItemsData) == string(dropdown.Value));
-            fig = ancestor(dropdown, "figure");
-            fprintf("VIDEO click %s; figure %s; component %s; screen %s\n", mat2str(VideoTrial.onComponent(dropdown)), ...
-                mat2str(fig.InnerPosition), mat2str(round(getpixelposition(dropdown, true))), mat2str(get(groot, "ScreenSize")))
-            VideoTrial.mouse("click", VideoTrial.onComponent(dropdown));
-            VideoTrial.wait(.5)
-            VideoTrial.shot("open_" + label)
-            key = "Down"; if steps < 0, key = "Up"; end
-            VideoTrial.runMouse("keys " + join([repmat(key, 1, abs(steps)) "Return"]));
+            % MATLAB does not say where a list's items are: measured on R2026b (Linux)
+            at = VideoTrial.onComponent(dropdown);
+            k = find(string(dropdown.Items) == label);
+            if at(2) < 400, item = at + [0, 28 + 26*(k-1)];                  % opens below
+            else, item = at - [20, 25 + 24*(numel(dropdown.Items)-k)];       % opens above
+            end
+            VideoTrial.mouse("click", at);
+            VideoTrial.mouse("click", item);
             VideoTrial.wait(1.5)
             if string(dropdown.Value) ~= wanted      % trial: note it and carry on, to see the rest
                 fprintf("VIDEO MISSED %s\n", label)
@@ -125,8 +133,8 @@ classdef VideoTrial < q4dtest.AppTestCase
                     c = [49 48] + [h k]*turn';
                     disk = double(hypot(x - c(1), y - c(2)) < 4);
                     if h == 0 && k == 0, strong = strong + disk;
-                    elseif mod(h, 2) == 0 && mod(k, 2) == 0, strong = strong + .15*disk;
-                    else, weak = weak + .04*disk;
+                    elseif mod(h, 2) == 0 && mod(k, 2) == 0, strong = strong + .4*disk;
+                    else, weak = weak + .12*disk;
                     end
                 end
             end
